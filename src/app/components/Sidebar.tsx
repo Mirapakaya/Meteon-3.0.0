@@ -1,0 +1,1093 @@
+import {
+  BookOpen,
+  Archive,
+  Bell,
+  CalendarDays,
+  CheckSquare,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  FileUp,
+  FolderOpen,
+  FolderPlus,
+  GraduationCap,
+  Hash,
+  Home,
+  LayoutDashboard,
+  LayoutTemplate,
+  Lock,
+  MoreHorizontal,
+  Network,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Search,
+  Settings,
+  Sparkles,
+  Star,
+  Table2,
+  Trash2,
+  Paperclip,
+  Vault,
+  X,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Fragment, memo, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { displayTitle } from '../../core/model';
+import type { PageId, PageMeta, WorkspaceState } from '../../core/model';
+import { collectTasks } from '../../core/tasks';
+import {
+  ancestorsOf,
+  childrenOf,
+  effectiveParent,
+  isDescendantOf,
+  livePages,
+  archivedPages,
+  trashedPages,
+} from '../../core/tree';
+import { collectCards, dueCards } from '../../core/flashcards';
+import { collectTags } from '../../core/tags';
+import { findTemplatesPage, listTemplates } from '../../core/templates';
+import {
+  addPageToSection,
+  placeInSection,
+  togglePageInSection,
+  useSidebarSections,
+} from '../sidebarSections';
+import { useReviewLog } from '../review';
+import { useUnreadCount } from '../notifications';
+import { formatShortcut, runAction } from '../actions';
+import { t, useTranslation } from '../i18n';
+import { canOpenFolders, desktop } from '../platform/desktop';
+import { useVaultLook, vaultIcon } from '../platform/vault';
+import { chooseVaultFolder, createVault, switchVault } from '../vaults';
+import { getSession } from '../workspace';
+import { createPage, expandPage, importMarkdown, movePage, toggleFavorite, trashPage } from '../operations';
+import { getPreferences, setPreferences, SIDEBAR_GROUPS, usePreferences } from '../platform/preferences';
+import type { SidebarItem, SidebarModule } from '../platform/preferences';
+import { navigate, openPage, useActiveRoute } from '../router';
+import { openDialog, setUi, useUi } from '../ui';
+import { run, useWorkspace } from '../workspace';
+import { Menu } from './Menu';
+import { pageMenuEntries } from './pageMenu';
+import { Emoji } from './Emoji';
+import { Logo } from './primitives';
+import { PAGE_DRAG_TYPE } from '../editor/PageLink';
+import { placeFavorite, sortFavorites, useFavoriteOrder } from '../favoriteOrder';
+
+// a favourite being dragged within favourites, to give it a new place
+const FAVORITE_DRAG_TYPE = 'application/x-meteon-favorite';
+
+type DropZone = 'before' | 'inside' | 'after';
+
+export function pageIcon(page: PageMeta): LucideIcon {
+  if (page.kind === 'journal') return BookOpen;
+  if (page.kind === 'database') return Table2;
+  if (page.kind === 'canvas') return LayoutDashboard;
+  if (page.kind === 'templates') return LayoutTemplate;
+  if (page.dailyDate) return CalendarDays;
+  return FileText;
+}
+
+export function PageIcon({ page }: { page: PageMeta }) {
+  if (page.encrypted) return <Lock size={15} strokeWidth={1.75} className="icon-kind-locked" />;
+  if (page.icon) return <Emoji emoji={page.icon} />;
+  // each kind of page has its own colour when colourful pages are on
+  const kind = page.dailyDate ? 'daily' : page.kind;
+  const props = { size: 15, strokeWidth: 1.75, className: `icon-kind-${kind}` };
+  if (page.kind === 'journal') return <BookOpen {...props} />;
+  if (page.kind === 'database') return <Table2 {...props} />;
+  if (page.kind === 'canvas') return <LayoutDashboard {...props} />;
+  if (page.kind === 'templates') return <LayoutTemplate {...props} />;
+  if (page.dailyDate) return <CalendarDays {...props} />;
+  return <FileText {...props} />;
+}
+
+// the four kinds of page a person can make from the sidebar or a page's menu
+export function newPageEntries(parentId: PageId | null) {
+  return [
+    { label: t('sidebar.page'), icon: FileText, onSelect: () => createPage({ parentId }) },
+    {
+      label: t('sidebar.database'),
+      icon: Table2,
+      onSelect: () => createPage({ parentId, kind: 'database' }),
+    },
+    {
+      label: t('sidebar.canvas'),
+      icon: LayoutDashboard,
+      onSelect: () => createPage({ parentId, kind: 'canvas' }),
+    },
+    {
+      label: t('sidebar.fromTemplate'),
+      icon: LayoutTemplate,
+      onSelect: () => openDialog({ kind: 'template', parentId }),
+    },
+  ];
+}
+
+function NavItem({
+  icon: Icon,
+  label,
+  active,
+  onClick,
+  hint,
+  count,
+  badge,
+}: {
+  icon: LucideIcon;
+  label: string;
+  active?: boolean;
+  onClick: () => void;
+  hint?: string;
+  count?: number;
+  // a count that asks to be looked at, such as unread notifications, in the accent rather than muted
+  badge?: { count: number; label: string };
+}) {
+  return (
+    <button
+      type="button"
+      className={`nav-item${active ? ' is-active' : ''}`}
+      aria-current={active ? 'page' : undefined}
+      onClick={onClick}
+    >
+      <Icon size={16} strokeWidth={1.75} />
+      <span className="nav-label">{label}</span>
+      {count !== undefined && count > 0 && <span className="nav-count">{count}</span>}
+      {badge && badge.count > 0 && (
+        <span className="nav-badge" aria-label={badge.label}>
+          {badge.count > 99 ? '99+' : badge.count}
+        </span>
+      )}
+      {hint && <kbd className="nav-hint">{hint}</kbd>}
+    </button>
+  );
+}
+
+export function Sidebar() {
+  const { t, tp } = useTranslation();
+  // the sidebar catches up just after typing, so its counts and tree never hold up a keystroke
+  const state = useDeferredValue(useWorkspace());
+  const route = useActiveRoute();
+  const prefs = usePreferences();
+  const activeId = route.name === 'page' ? route.id : null;
+  const live = useMemo(() => livePages(state.pages), [state.pages]);
+  const favoriteOrder = useFavoriteOrder();
+  const favorites = useMemo(
+    () =>
+      sortFavorites(
+        live.filter((page) => page.favorite),
+        favoriteOrder,
+        (a, b) => displayTitle(a).localeCompare(displayTitle(b)),
+      ),
+    [live, favoriteOrder],
+  );
+  // where a favourite being dragged would go, above or below another
+  const [favoriteDrop, setFavoriteDrop] = useState<{ id: PageId; zone: 'before' | 'after' } | null>(null);
+  const customSections = useSidebarSections();
+  // a page put in a section of your own moves there from Pages, with its subpages. a hidden section gives
+  // its pages back to Pages, so they never go out of sight
+  const inSections = useMemo(
+    () => new Set(customSections.filter((section) => !section.hidden).flatMap((section) => section.pages)),
+    [customSections],
+  );
+  const [dropSection, setDropSection] = useState<string | null>(null);
+  const [favoriteMenu, setFavoriteMenu] = useState<{ id: PageId; anchor: HTMLElement } | null>(null);
+  // templates have a section of their own rather than sitting among the pages
+  const templatesPage = useMemo(() => findTemplatesPage(state), [state]);
+  const templateCount = useMemo(() => listTemplates(state).length, [state]);
+  const trashCount = useMemo(() => trashedPages(state.pages).length, [state.pages]);
+  const archiveCount = useMemo(() => archivedPages(state.pages).length, [state.pages]);
+  const openTasks = useMemo(() => collectTasks(state).filter((task) => !task.checked).length, [state]);
+  const tagCount = useMemo(() => collectTags(state).length, [state]);
+  const reviewLog = useReviewLog();
+  const cards = useMemo(() => collectCards(state), [state]);
+  const dueCount = useMemo(() => dueCards(cards, reviewLog, new Date()).length, [cards, reviewLog]);
+  const unread = useUnreadCount();
+  const [newMenu, setNewMenu] = useState<HTMLElement | null>(null);
+  const [vaultMenu, setVaultMenu] = useState<{
+    anchor: HTMLElement;
+    recent: Array<{ path: string; name: string; icon?: string | null; exists: boolean }>;
+  } | null>(null);
+  const location = getSession().location;
+  const { name: shownVaultName, icon: shownVaultIcon } = useVaultLook(location);
+  // the journal is lit for its own view and for any daily note open
+  const inJournal =
+    route.name === 'journal' ||
+    (activeId !== null && (!!state.pages[activeId]?.dailyDate || state.pages[activeId]?.kind === 'journal'));
+  const resizing = useRef(false);
+
+  const startResize = (event: React.PointerEvent) => {
+    event.preventDefault();
+    resizing.current = true;
+    const startX = event.clientX;
+    const startWidth = getPreferences().sidebarWidth;
+    const onMove = (move: PointerEvent) => {
+      setPreferences({ sidebarWidth: Math.min(420, Math.max(208, startWidth + move.clientX - startX)) });
+    };
+    const onUp = () => {
+      resizing.current = false;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  const shown = (module: SidebarModule) => !prefs.hiddenModules.includes(module);
+
+  const go = (fn: () => void) => () => {
+    fn();
+    setUi({ mobileSidebar: false });
+  };
+
+  const order = prefs.sidebarOrder;
+  const inGroup = (group: keyof typeof SIDEBAR_GROUPS, item: SidebarItem) =>
+    (SIDEBAR_GROUPS[group] as readonly SidebarItem[]).includes(item);
+  const topItems: Record<TopItem, React.ReactNode> = {
+    search: shown('search') && (
+      <NavItem
+        icon={Search}
+        label={t('common.search')}
+        hint={formatShortcut('Mod+K')}
+        onClick={() => setUi({ palette: true, mobileSidebar: false })}
+      />
+    ),
+    home: (
+      <NavItem
+        icon={Home}
+        label={t('settings.general.startPages.home')}
+        active={route.name === 'home'}
+        onClick={go(() => navigate({ name: 'home' }))}
+      />
+    ),
+    // daily notes live in a view of their own, which writes today's note with one click
+    daily: shown('daily') && (
+      <NavItem
+        icon={BookOpen}
+        label={t('journal.title')}
+        active={inJournal}
+        onClick={go(() => navigate({ name: 'journal' }))}
+      />
+    ),
+    tasks: shown('tasks') && (
+      <NavItem
+        icon={CheckSquare}
+        label={t('sidebar.tasks')}
+        active={route.name === 'tasks'}
+        count={openTasks}
+        onClick={go(() => navigate({ name: 'tasks' }))}
+      />
+    ),
+    // templates open a view of their own with a search, so dozens of them never crowd the sidebar
+    templates: shown('templates') && (
+      <NavItem
+        icon={LayoutTemplate}
+        label={t('dialogs.templates')}
+        active={route.name === 'templates' || (!!templatesPage && activeId === templatesPage.id)}
+        count={templateCount || undefined}
+        onClick={go(() => navigate({ name: 'templates' }))}
+      />
+    ),
+    tags: shown('tags') && (
+      <NavItem
+        icon={Hash}
+        label={t('sidebar.tags')}
+        active={route.name === 'tags' || route.name === 'tag'}
+        count={tagCount}
+        onClick={go(() => navigate({ name: 'tags' }))}
+      />
+    ),
+    review: shown('review') && (
+      <NavItem
+        icon={GraduationCap}
+        label={t('sidebar.review')}
+        active={route.name === 'review'}
+        count={dueCount}
+        onClick={go(() => navigate({ name: 'review' }))}
+      />
+    ),
+    graph: shown('graph') && (
+      <NavItem
+        icon={Network}
+        label={t('sidebar.graph')}
+        active={route.name === 'graph'}
+        onClick={go(() => navigate({ name: 'graph', focus: null }))}
+      />
+    ),
+    files: shown('files') && (
+      <NavItem
+        icon={Paperclip}
+        label={t('files.title')}
+        active={route.name === 'files'}
+        onClick={go(() => navigate({ name: 'files' }))}
+      />
+    ),
+    assistant: prefs.assistant && (desktop?.assistant || desktop?.acp) && (
+      <NavItem
+        icon={Sparkles}
+        label={t('settings.sections.assistant')}
+        active={prefs.assistantOpen || route.name === 'agent'}
+        onClick={go(() => {
+          if (prefs.assistantEngine === 'acp' && desktop?.acp && prefs.acpChatLocation === 'tab') {
+            navigate({ name: 'agent' });
+          } else {
+            setPreferences({ assistantOpen: !prefs.assistantOpen });
+          }
+        })}
+      />
+    ),
+  };
+  // favourites only show once there is something in them
+  const sectionItems: Record<SectionItem, React.ReactNode> = {
+    favorites: shown('favorites') && favorites.length > 0 && (
+      <section className="sidebar-section" aria-label={t('sidebar.favorites')}>
+        <h2 className="sidebar-heading">{t('sidebar.favorites')}</h2>
+        <ul className="flat-list">
+          {favorites.map((page) => {
+            return (
+              <li key={page.id}>
+                <button
+                  type="button"
+                  data-page-id={page.id}
+                  className={`tree-row flat${activeId === page.id ? ' is-active' : ''}${favoriteDrop?.id === page.id ? ` drop-${favoriteDrop.zone}` : ''}`}
+                  onClick={go(() => openPage(page.id))}
+                  draggable
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData(PAGE_DRAG_TYPE, page.id);
+                    event.dataTransfer.setData(FAVORITE_DRAG_TYPE, page.id);
+                    event.dataTransfer.setData('text/plain', displayTitle(page));
+                    event.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragOver={(event) => {
+                    if (!event.dataTransfer.types.includes(FAVORITE_DRAG_TYPE)) return;
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = 'move';
+                    const box = event.currentTarget.getBoundingClientRect();
+                    const zone = event.clientY < box.top + box.height / 2 ? 'before' : 'after';
+                    if (favoriteDrop?.id !== page.id || favoriteDrop.zone !== zone)
+                      setFavoriteDrop({ id: page.id, zone });
+                  }}
+                  onDragLeave={() => setFavoriteDrop((current) => (current?.id === page.id ? null : current))}
+                  onDragEnd={() => setFavoriteDrop(null)}
+                  onDrop={(event) => {
+                    const id = event.dataTransfer.getData(FAVORITE_DRAG_TYPE);
+                    const zone = favoriteDrop?.zone ?? 'after';
+                    setFavoriteDrop(null);
+                    if (!id) return;
+                    event.preventDefault();
+                    void placeFavorite(
+                      favorites.map((item) => item.id),
+                      id,
+                      page.id,
+                      zone,
+                    );
+                  }}
+                  // a favourite has the same menu as the page in the tree
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    setFavoriteMenu({ id: page.id, anchor: event.currentTarget });
+                  }}
+                >
+                  <span className="tree-icon">
+                    <PageIcon page={page} />
+                  </span>
+                  <span className="tree-title">{displayTitle(page)}</span>
+                  {/* the star takes the page out of favourites right here */}
+                  <span
+                    role="button"
+                    tabIndex={-1}
+                    className="favorite-mark"
+                    title={t('pageMenu.removeFromFavorites')}
+                    aria-label={t('pageMenu.removeFromFavorites')}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      toggleFavorite(page.id);
+                    }}
+                  >
+                    <Star size={12} />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ),
+    // sections of your own, each a list of pages like favourites. an empty one shows too, so a page can be
+    // dragged into it from the tree
+    custom: customSections
+      .filter((section) => !section.hidden)
+      .map((section) => {
+        const pages = section.pages
+          .map((id) => state.pages[id])
+          .filter((page): page is PageMeta => !!page && page.trashedAt === null);
+        return (
+          <section
+            key={section.id}
+            className={`sidebar-section${dropSection === section.id ? ' is-drop-target' : ''}`}
+            aria-label={section.name}
+            onDragOver={(event) => {
+              if (!event.dataTransfer.types.includes(PAGE_DRAG_TYPE)) return;
+              event.preventDefault();
+              // the page tree lets its rows only be moved, a drop asking to link them is refused
+              event.dataTransfer.dropEffect = 'move';
+              setDropSection(section.id);
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropSection(null);
+            }}
+            onDrop={(event) => {
+              const id = event.dataTransfer.getData(PAGE_DRAG_TYPE);
+              setDropSection(null);
+              if (!id) return;
+              event.preventDefault();
+              void addPageToSection(section.id, id);
+            }}
+          >
+            <h2 className="sidebar-heading">{section.name}</h2>
+            {pages.length === 0 && <p className="sidebar-section-hint">{t('sidebar.sectionEmpty')}</p>}
+            {/* a tree of its own, each page with its subpages under it, the way Pages shows them */}
+            {pages.length > 0 && (
+              <PageTree
+                state={state}
+                activeId={activeId}
+                expanded={prefs.expanded}
+                label={section.name}
+                roots={pages.map((page) => page.id)}
+                hidden={inSections}
+                onRootDrop={(id, target, zone) => void placeInSection(section.id, id, target, zone)}
+                onRemoveRoot={(id) => void togglePageInSection(section.id, id)}
+                removeLabel={t('sidebar.removeFromSection', { name: section.name })}
+              />
+            )}
+          </section>
+        );
+      }),
+    pages: (
+      <section className="sidebar-section" aria-label={t('sidebar.pagesHeading')}>
+        <div className="sidebar-heading-row">
+          <h2 className="sidebar-heading">{t('sidebar.pagesHeading')}</h2>
+          <button
+            type="button"
+            className="icon-button small"
+            aria-label={t('sidebar.newPageAria')}
+            aria-haspopup="menu"
+            title={t('sidebar.newPageTitle', { shortcut: formatShortcut('Alt+N') })}
+            onClick={(event) => setNewMenu(event.currentTarget)}
+          >
+            <Plus size={15} strokeWidth={1.75} />
+          </button>
+        </div>
+        {live.length === 0 ? (
+          <div className="sidebar-empty">
+            <p>{t('sidebar.noPages')}</p>
+            <button type="button" className="link-button" onClick={() => createPage()}>
+              {t('sidebar.createFirstPage')}
+            </button>
+          </div>
+        ) : (
+          <PageTree state={state} activeId={activeId} expanded={prefs.expanded} hidden={inSections} />
+        )}
+      </section>
+    ),
+  };
+  const bottomItems: Record<BottomItem, React.ReactNode> = {
+    import: shown('import') && (
+      <NavItem icon={FileUp} label={t('sidebar.import')} onClick={() => void importMarkdown()} />
+    ),
+    archive: shown('archive') && (archiveCount > 0 || route.name === 'archive') && (
+      <NavItem
+        icon={Archive}
+        label={t('sidebar.archive')}
+        active={route.name === 'archive'}
+        count={archiveCount}
+        onClick={go(() => navigate({ name: 'archive' }))}
+      />
+    ),
+    // the trash shows once something is in it
+    trash: shown('trash') && (trashCount > 0 || route.name === 'trash') && (
+      <NavItem
+        icon={Trash2}
+        label={t('sidebar.trash')}
+        active={route.name === 'trash'}
+        count={trashCount}
+        onClick={go(() => navigate({ name: 'trash' }))}
+      />
+    ),
+    notifications: shown('notifications') && (
+      <NavItem
+        icon={Bell}
+        label={t('sidebar.notifications')}
+        active={route.name === 'notifications'}
+        badge={{ count: unread, label: tp('notifications.unread', unread, { count: unread }) }}
+        onClick={go(() => navigate({ name: 'notifications' }))}
+      />
+    ),
+    settings: (
+      <NavItem icon={Settings} label={t('settings.title')} onClick={() => openDialog({ kind: 'settings' })} />
+    ),
+  };
+
+  return (
+    <aside
+      className="sidebar"
+      aria-label={t('sidebar.sidebar')}
+      style={{ '--sidebar-width': `${prefs.sidebarWidth}px` } as React.CSSProperties}
+    >
+      <div className="sidebar-header">
+        {location && desktop?.vault ? (
+          <button
+            type="button"
+            className="brand"
+            aria-label={t('sidebar.switchVaultAria', { name: shownVaultName })}
+            title={location}
+            onClick={(event) => {
+              const anchor = event.currentTarget;
+              void desktop?.vault?.state().then((vaults) => setVaultMenu({ anchor, recent: vaults.recent }));
+            }}
+          >
+            {shownVaultIcon ? (
+              <span className="brand-icon" aria-hidden>
+                <Emoji emoji={shownVaultIcon} />
+              </span>
+            ) : (
+              <Logo size={20} />
+            )}
+            <span className="brand-name">{shownVaultName}</span>
+            <ChevronDown size={13} className="brand-chevron" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="brand"
+            onClick={go(() => navigate({ name: 'home' }))}
+            aria-label={t('sidebar.meteonHome')}
+          >
+            <Logo size={20} />
+            <span className="brand-name">Meteon</span>
+          </button>
+        )}
+        {/* shown over the page while hidden, the button keeps it open rather than hiding it */}
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={prefs.sidebarOpen ? t('sidebar.collapseSidebar') : t('topBar.showSidebar')}
+          title={`${prefs.sidebarOpen ? t('sidebar.collapseSidebar') : t('topBar.showSidebar')} (${formatShortcut('Mod+\\')})`}
+          onClick={() => runAction('view.sidebar')}
+        >
+          {prefs.sidebarOpen ? (
+            <PanelLeftClose size={16} strokeWidth={1.75} />
+          ) : (
+            <PanelLeftOpen size={16} strokeWidth={1.75} />
+          )}
+        </button>
+      </div>
+
+      <nav className="sidebar-nav" aria-label={t('sidebar.main')}>
+        {order
+          .filter((item) => inGroup('top', item))
+          .map((item) => (
+            <Fragment key={item}>{topItems[item as TopItem]}</Fragment>
+          ))}
+      </nav>
+
+      <div className="sidebar-scroll">
+        {order
+          .filter((item) => inGroup('sections', item))
+          .map((item) => (
+            <Fragment key={item}>{sectionItems[item as SectionItem]}</Fragment>
+          ))}
+      </div>
+
+      <div className="sidebar-footer">
+        {order
+          .filter((item) => inGroup('bottom', item))
+          .map((item) => (
+            <Fragment key={item}>{bottomItems[item as BottomItem]}</Fragment>
+          ))}
+      </div>
+      {favoriteMenu && (
+        <Menu
+          anchor={favoriteMenu.anchor}
+          label={t('pageMenu.pageOptions')}
+          entries={pageMenuEntries(favoriteMenu.id, () => {
+            // renaming happens in the tree, where the page is opened to it
+            openPage(favoriteMenu.id);
+            setUi({ renaming: favoriteMenu.id });
+          })}
+          onClose={() => setFavoriteMenu(null)}
+        />
+      )}
+      {newMenu && (
+        <Menu
+          anchor={newMenu}
+          label={t('common.add')}
+          entries={newPageEntries(null)}
+          onClose={() => setNewMenu(null)}
+        />
+      )}
+      {vaultMenu && (
+        <Menu
+          anchor={vaultMenu.anchor}
+          label={t('sidebar.vaultsMenu')}
+          onClose={() => setVaultMenu(null)}
+          entries={[
+            { heading: t('sidebar.vaultsHeading') },
+            ...vaultMenu.recent
+              .filter((item) => item.exists)
+              .map((item) => ({
+                label: item.name,
+                // each vault has an icon, its own or a plain one, so its name lines up with the rows below
+                icon: Vault,
+                emoji: vaultIcon(item.icon),
+                checked: item.path === location,
+                onSelect: () => {
+                  if (item.path !== location) void switchVault(item.path);
+                },
+              })),
+            { separator: true },
+            ...(!canOpenFolders
+              ? []
+              : [
+                  {
+                    label: t('sidebar.openAnotherFolder'),
+                    icon: FolderOpen,
+                    onSelect: () => void chooseVaultFolder(),
+                  },
+                ]),
+            { label: t('sidebar.createNewVault'), icon: FolderPlus, onSelect: () => void createVault() },
+            {
+              label: t('sidebar.showVaultFolder'),
+              icon: FolderOpen,
+              onSelect: () => void desktop?.vault?.reveal(''),
+            },
+            { separator: true },
+            {
+              label: t('settings.general.startPages.home'),
+              icon: Home,
+              onSelect: () => navigate({ name: 'home' }),
+            },
+          ]}
+        />
+      )}
+      <div
+        className="sidebar-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t('sidebar.resizeSidebar')}
+        onPointerDown={startResize}
+      />
+    </aside>
+  );
+}
+
+type TopItem = (typeof SIDEBAR_GROUPS.top)[number];
+type SectionItem = (typeof SIDEBAR_GROUPS.sections)[number];
+type BottomItem = (typeof SIDEBAR_GROUPS.bottom)[number];
+
+interface TreeProps {
+  state: WorkspaceState;
+  activeId: PageId | null;
+  expanded: string[];
+  // the tree's name for screen readers, Pages unless it is a section's
+  label?: string;
+  // the pages at the top of the tree, in this order. without them, the top pages of the vault
+  roots?: PageId[];
+  // pages shown in a section of their own, left out everywhere else in the tree
+  hidden?: ReadonlySet<PageId>;
+  // a page dropped above or below one at the top of a section's tree, which orders the section
+  onRootDrop?: (id: PageId, target: PageId, zone: 'before' | 'after') => void;
+  onRemoveRoot?: (id: PageId) => void;
+  removeLabel?: string;
+}
+
+const SUBPAGES_SHOWN = 50;
+
+const PageTree = memo(function PageTree({
+  state,
+  activeId,
+  expanded,
+  label,
+  roots,
+  hidden,
+  onRootDrop,
+  onRemoveRoot,
+  removeLabel,
+}: TreeProps) {
+  const ui = useUi();
+  const [drop, setDrop] = useState<{ id: PageId; zone: DropZone } | null>(null);
+  const [menu, setMenu] = useState<{ id: PageId; anchor: HTMLElement } | null>(null);
+  const dragging = useRef<PageId | null>(null);
+  const treeRef = useRef<HTMLUListElement>(null);
+  // how many subpages each folder shows, a journal of years opens with its latest days and the rest on request
+  const [limits, setLimits] = useState<Record<string, number>>({});
+
+  const ancestorIds = useMemo(
+    () => new Set(activeId ? ancestorsOf(state.pages, activeId).map((page) => page.id) : []),
+    [activeId, state.pages],
+  );
+  const expandedSet = useMemo(() => {
+    const set = new Set(expanded);
+    // the open page is always revealed
+    if (activeId) for (const ancestor of ancestorsOf(state.pages, activeId)) set.add(ancestor.id);
+    return set;
+  }, [expanded, activeId, state.pages]);
+
+  const toggle = (id: PageId) => {
+    const current = getPreferences().expanded;
+    if (expandedSet.has(id)) {
+      setPreferences({ expanded: current.filter((item) => item !== id) });
+      if (activeId && ancestorsOf(state.pages, activeId).some((page) => page.id === id)) openPage(id);
+    } else setPreferences({ expanded: [...current, id] });
+  };
+
+  const onDrop = (target: PageMeta, zone: DropZone) => {
+    const id = dragging.current;
+    dragging.current = null;
+    setDrop(null);
+    if (!id || id === target.id) return;
+    // the top of a section's tree is in the section's own order, not where the pages are in the vault
+    if (zone !== 'inside' && onRootDrop && roots?.includes(target.id)) {
+      onRootDrop(id, target.id, zone);
+      return;
+    }
+    if (zone === 'inside') {
+      if (movePage(id, target.id)) expandPage(target.id);
+      return;
+    }
+    const parentId = effectiveParent(state.pages, target);
+    const siblings = childrenOf(state.pages, parentId).filter((page) => page.id !== id);
+    const index = siblings.findIndex((page) => page.id === target.id) + (zone === 'after' ? 1 : 0);
+    movePage(id, parentId, index);
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    const rows = Array.from(treeRef.current?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? []);
+    const current = document.activeElement as HTMLElement | null;
+    const index = rows.indexOf(current as HTMLElement);
+    if (index === -1) return;
+    const id = current!.dataset.pageId!;
+    const page = state.pages[id];
+    if (!page) return;
+    const hasChildren = childrenOf(state.pages, id).length > 0;
+    const focus = (row: HTMLElement | undefined) => row?.focus();
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        focus(rows[index + 1]);
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        focus(rows[index - 1]);
+        break;
+      case 'ArrowRight':
+        event.preventDefault();
+        if (hasChildren && !expandedSet.has(id)) toggle(id);
+        else if (hasChildren) focus(rows[index + 1]);
+        break;
+      case 'ArrowLeft':
+        event.preventDefault();
+        if (hasChildren && expandedSet.has(id)) toggle(id);
+        else if (page.parentId) focus(rows.find((row) => row.dataset.pageId === page.parentId));
+        break;
+      case 'Enter':
+        event.preventDefault();
+        openPage(id);
+        setUi({ mobileSidebar: false });
+        break;
+      case 'F2':
+        event.preventDefault();
+        setUi({ renaming: id });
+        break;
+      case 'Delete':
+        event.preventDefault();
+        trashPage(id);
+        break;
+      case 'ContextMenu':
+        event.preventDefault();
+        setMenu({ id, anchor: current! });
+        break;
+      case 'F10':
+        if (!event.shiftKey) break;
+        event.preventDefault();
+        setMenu({ id, anchor: current! });
+        break;
+    }
+  };
+
+  const renderLevel = (parentId: PageId | null, depth: number): React.ReactNode => {
+    // daily notes are in the journal's own view, so the journal and the templates leave the tree
+    const all =
+      parentId === null && roots
+        ? roots
+            .map((id) => state.pages[id])
+            .filter((page): page is PageMeta => !!page && page.trashedAt === null && page.archivedAt === null)
+        : childrenOf(state.pages, parentId).filter(
+            (page) =>
+              page.archivedAt === null &&
+              !hidden?.has(page.id) &&
+              (parentId !== null || (page.kind !== 'journal' && page.kind !== 'templates')),
+          );
+    if (all.length === 0) return null;
+    const key = parentId ?? '';
+    let limit = limits[key] ?? SUBPAGES_SHOWN;
+    // the open page and the folders on its way always show
+    const needed = all.findIndex(
+      (page) => page.id === activeId || (expandedSet.has(page.id) && ancestorIds.has(page.id)),
+    );
+    if (needed >= limit) limit = needed + 1;
+    const children = all.length > limit ? all.slice(0, limit) : all;
+    const rest = all.length - children.length;
+    const rows = children.map((page) => {
+      const hasChildren = childrenOf(state.pages, page.id).some(
+        (child) => child.archivedAt === null && !hidden?.has(child.id),
+      );
+      const isOpen = expandedSet.has(page.id);
+      return (
+        <li key={page.id} role="none">
+          <TreeRow
+            page={page}
+            depth={depth}
+            hasChildren={hasChildren}
+            isOpen={isOpen}
+            active={page.id === activeId}
+            tabbable={
+              activeId ? page.id === activeId : depth === 0 && page === children[0] && parentId === null
+            }
+            renaming={ui.renaming === page.id}
+            dropZone={drop?.id === page.id ? drop.zone : null}
+            menuOpen={menu?.id === page.id}
+            onToggle={toggle}
+            onMenu={(anchor) => setMenu({ id: page.id, anchor })}
+            onDragStart={() => (dragging.current = page.id)}
+            onDragOverZone={(zone) => {
+              const id = dragging.current;
+              if (!id || id === page.id || isDescendantOf(state.pages, page.id, id)) {
+                setDrop(null);
+                return false;
+              }
+              if (drop?.id !== page.id || drop.zone !== zone) setDrop({ id: page.id, zone });
+              return true;
+            }}
+            onDragLeave={() => setDrop((current) => (current?.id === page.id ? null : current))}
+            onDrop={(zone) => onDrop(page, zone)}
+            {...(depth === 0 && onRemoveRoot
+              ? { onRemove: () => onRemoveRoot(page.id), removeLabel: removeLabel ?? '' }
+              : {})}
+          />
+          {hasChildren && isOpen && (
+            <ul role="group" className="tree-group">
+              {renderLevel(page.id, depth + 1)}
+            </ul>
+          )}
+        </li>
+      );
+    });
+    if (rest > 0)
+      rows.push(
+        <li key="more" role="none">
+          <button
+            type="button"
+            className="tree-row tree-more"
+            style={{ '--depth': depth } as React.CSSProperties}
+            onClick={() => setLimits((current) => ({ ...current, [key]: limit + SUBPAGES_SHOWN * 4 }))}
+          >
+            {t('common.showMore', { count: Math.min(rest, SUBPAGES_SHOWN * 4) })}
+          </button>
+        </li>,
+      );
+    return rows;
+  };
+
+  return (
+    <>
+      <ul
+        className="page-tree"
+        role="tree"
+        aria-label={label ?? t('sidebar.pagesHeading')}
+        ref={treeRef}
+        onKeyDown={onKeyDown}
+        onDragEnd={() => setDrop(null)}
+      >
+        {renderLevel(null, 0)}
+      </ul>
+      {menu && (
+        <Menu
+          anchor={menu.anchor}
+          label={t('pageMenu.pageOptions')}
+          entries={pageMenuEntries(menu.id, () => setUi({ renaming: menu.id }))}
+          onClose={() => setMenu(null)}
+        />
+      )}
+    </>
+  );
+});
+
+interface RowProps {
+  page: PageMeta;
+  depth: number;
+  hasChildren: boolean;
+  isOpen: boolean;
+  active: boolean;
+  tabbable: boolean;
+  renaming: boolean;
+  dropZone: DropZone | null;
+  menuOpen: boolean;
+  onToggle: (id: PageId) => void;
+  onMenu: (anchor: HTMLElement) => void;
+  onDragStart: () => void;
+  onDragOverZone: (zone: DropZone) => boolean;
+  onDragLeave: () => void;
+  onDrop: (zone: DropZone) => void;
+  // a page at the top of a section's tree can be taken out of the section, back to Pages
+  onRemove?: () => void;
+  removeLabel?: string;
+}
+
+const TreeRow = memo(function TreeRow(props: RowProps) {
+  const { page, depth, hasChildren, isOpen, active, tabbable, renaming, dropZone, menuOpen } = props;
+
+  const zoneFor = (event: React.DragEvent): DropZone => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const y = (event.clientY - rect.top) / rect.height;
+    return y < 0.28 ? 'before' : y > 0.72 ? 'after' : 'inside';
+  };
+
+  return (
+    <div
+      role="treeitem"
+      aria-label={displayTitle(page)}
+      tabIndex={tabbable ? 0 : -1}
+      aria-level={depth + 1}
+      aria-selected={active}
+      aria-expanded={hasChildren ? isOpen : undefined}
+      data-page-id={page.id}
+      className={`tree-row${active ? ' is-active' : ''}${menuOpen ? ' is-menu-open' : ''}${dropZone ? ` drop-${dropZone}` : ''}`}
+      style={{ '--depth': depth } as React.CSSProperties}
+      draggable={!renaming}
+      onClick={() => {
+        if (renaming) return;
+        openPage(page.id);
+        setUi({ mobileSidebar: false });
+      }}
+      onDoubleClick={(event) => {
+        event.preventDefault();
+        setUi({ renaming: page.id });
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        props.onMenu(event.currentTarget as HTMLElement);
+      }}
+      onDragStart={(event) => {
+        event.dataTransfer.setData(PAGE_DRAG_TYPE, page.id);
+        event.dataTransfer.setData('text/plain', displayTitle(page));
+        event.dataTransfer.effectAllowed = 'move';
+        props.onDragStart();
+      }}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes(PAGE_DRAG_TYPE)) return;
+        if (props.onDragOverZone(zoneFor(event))) {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
+        }
+      }}
+      onDragLeave={props.onDragLeave}
+      onDrop={(event) => {
+        event.preventDefault();
+        props.onDrop(zoneFor(event));
+      }}
+    >
+      <button
+        type="button"
+        tabIndex={-1}
+        className={`tree-toggle${hasChildren ? '' : ' is-empty'}`}
+        aria-label={isOpen ? t('common.collapse') : t('common.expand')}
+        onClick={(event) => {
+          event.stopPropagation();
+          if (hasChildren) props.onToggle(page.id);
+        }}
+      >
+        <ChevronRight size={14} strokeWidth={2} className={isOpen ? 'is-open' : ''} />
+      </button>
+      <span className="tree-icon">
+        <PageIcon page={page} />
+      </span>
+      {renaming ? <RenameInput page={page} /> : <span className="tree-title">{displayTitle(page)}</span>}
+      {!renaming && (
+        <span className="tree-actions">
+          <button
+            type="button"
+            tabIndex={-1}
+            className="icon-button tiny"
+            aria-label={t('sidebar.pageOptions', { title: displayTitle(page) })}
+            title={t('sidebar.pageOptions', { title: displayTitle(page) })}
+            onClick={(event) => {
+              event.stopPropagation();
+              props.onMenu(event.currentTarget);
+            }}
+          >
+            <MoreHorizontal size={14} />
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            className="icon-button tiny"
+            aria-label={t('sidebar.addSubpageTo', { title: displayTitle(page) })}
+            title={t('sidebar.addSubpageTo', { title: displayTitle(page) })}
+            onClick={(event) => {
+              event.stopPropagation();
+              createPage({ parentId: page.id });
+            }}
+          >
+            <Plus size={14} />
+          </button>
+          {props.onRemove && (
+            <button
+              type="button"
+              tabIndex={-1}
+              className="icon-button tiny"
+              aria-label={props.removeLabel}
+              title={props.removeLabel}
+              onClick={(event) => {
+                event.stopPropagation();
+                props.onRemove?.();
+              }}
+            >
+              <X size={14} />
+            </button>
+          )}
+        </span>
+      )}
+    </div>
+  );
+});
+
+function RenameInput({ page }: { page: PageMeta }) {
+  const [value, setValue] = useState(page.title);
+  const done = useRef(false);
+  const finish = (save: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    if (save && value !== page.title)
+      run({ type: 'page.rename', id: page.id, title: value, now: Date.now() });
+    setUi({ renaming: null });
+    document.querySelector<HTMLElement>(`[role="treeitem"][data-page-id="${page.id}"]`)?.focus();
+  };
+  return (
+    <input
+      className="tree-rename"
+      aria-label={t('page.titleAria')}
+      value={value}
+      autoFocus
+      onFocus={(event) => event.currentTarget.select()}
+      onChange={(event) => setValue(event.target.value)}
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === 'Enter') finish(true);
+        if (event.key === 'Escape') finish(false);
+      }}
+      onBlur={() => finish(true)}
+    />
+  );
+}

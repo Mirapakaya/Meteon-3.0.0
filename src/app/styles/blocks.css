@@ -1,0 +1,1806 @@
+/* columns */
+
+.prose .columns {
+  display: flex;
+  gap: 28px;
+  margin: 8px 0;
+}
+.prose .column {
+  /* a column's share of the row, the preview while its edge is dragged and then the share it was given */
+  flex: var(--column-preview, var(--column-width, 1)) 1 0;
+  min-width: 0;
+  position: relative;
+}
+.ProseMirror[contenteditable='true'] .column {
+  border-radius: var(--radius-sm);
+  outline: 1px dashed transparent;
+  outline-offset: 6px;
+  transition: outline-color 120ms var(--ease);
+}
+.ProseMirror[contenteditable='true'] .columns:hover > .column {
+  outline-color: var(--border);
+}
+.prose .column > :first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 720px) {
+  .prose .columns {
+    flex-direction: column;
+  }
+  .prose .column {
+    flex: none;
+  }
+}
+
+/* table of contents */
+
+.prose .toc {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 10px 0;
+  padding: 8px 0;
+}
+.prose .toc-item {
+  cursor: pointer;
+}
+.toc-item {
+  text-align: left;
+  color: var(--text-muted);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+.toc-item:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.toc-2 {
+  padding-left: 24px;
+}
+.toc-3 {
+  padding-left: 40px;
+}
+.toc-empty {
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+/* date mentions */
+
+.date-mention {
+  display: inline;
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: var(--accent-strong);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.date-mention:hover {
+  background: var(--accent-soft);
+}
+.date-mention.is-past {
+  color: var(--text-muted);
+}
+.date-mention.is-today {
+  background: var(--accent-soft);
+}
+
+/* mermaid diagrams */
+
+.code-block.is-mermaid {
+  position: relative;
+  container-type: inline-size;
+}
+/* editing a diagram puts its code beside the drawing when there is room, so changes show as you type */
+@container (min-width: 620px) {
+  .code-block.is-mermaid:not(.hide-code) .code-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+  .code-block.is-mermaid:not(.hide-code) .code-split > pre {
+    margin: 0;
+  }
+  .code-block.is-mermaid:not(.hide-code) .mermaid-diagram {
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+}
+.code-block.hide-code pre {
+  display: none;
+}
+.code-block.hide-code .code-language {
+  display: none;
+}
+.mermaid-diagram {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  overflow-x: auto;
+}
+.mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+.mermaid-diagram.is-error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+  justify-content: flex-start;
+}
+.code-block:not(.is-mermaid) .mermaid-diagram {
+  display: none;
+}
+/* an html block drawn as a page, in a frame as tall as what it draws */
+.code-block.is-preview .mermaid-diagram {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+}
+.html-preview {
+  display: block;
+  width: 100%;
+  height: 24px;
+  border: 0;
+  background: transparent;
+}
+/* obsidian bases: the pages a base finds, under its yaml, as wide as the page */
+.code-block.is-base .code-split {
+  display: block;
+}
+.code-block.is-base:not(.hide-code) .code-split > pre {
+  margin: 0 0 8px;
+}
+.code-block.is-base .mermaid-diagram {
+  display: block;
+  padding: 4px 0 0;
+  border: 0;
+  font-size: var(--text-sm);
+}
+.base-view-name {
+  margin: 8px 0 6px;
+  font-weight: 600;
+}
+.base-view-name span {
+  margin-left: 4px;
+  color: var(--text-faint);
+  font-weight: 400;
+}
+.base-table {
+  overflow-x: auto;
+}
+.base-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.base-table th,
+.base-table td {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.base-table th {
+  background: var(--bg-sidebar);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.base-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+.base-card {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.base-card > a {
+  font-weight: 600;
+}
+.base-card span {
+  margin-right: 6px;
+  color: var(--text-muted);
+}
+.base-list {
+  margin: 0;
+  padding-left: 20px;
+}
+.base-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  cursor: pointer;
+}
+.base-empty,
+.base-error {
+  color: var(--text-muted);
+}
+.base-error {
+  color: var(--danger);
+}
+.code-toggle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  opacity: 0;
+  transition: opacity 120ms var(--ease);
+}
+.code-block:hover .code-toggle,
+.code-toggle:focus-visible {
+  opacity: 1;
+}
+.code-block.is-mermaid:not(.hide-code) .code-toggle {
+  right: 150px;
+}
+
+/* audio, video and pdf players */
+
+.media-block {
+  margin: 8px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+.media-block audio {
+  display: block;
+  width: 100%;
+  padding: 10px 12px 0;
+  box-sizing: border-box;
+}
+.media-block video {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+  background: #000;
+}
+.media-block iframe {
+  display: block;
+  width: 100%;
+  height: 560px;
+  border: 0;
+  background: var(--bg);
+}
+/* a pdf shown by meteon: a bar for highlighting above the pages, which scroll inside their own frame */
+.media-pdf .pdf-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.media-pdf .pdf-mode[aria-pressed='true'],
+.media-pdf .pdf-full-button[aria-pressed='true'] {
+  background: var(--accent-soft, var(--hover));
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.media-pdf .pdf-status {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.media-pdf .pdf-frame {
+  position: relative;
+  height: 560px;
+  background: var(--bg-subtle, var(--hover));
+}
+.media-pdf .pdf-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+}
+/* pdf.js's highlight toolbar sits inside the page's text, whose letters are sized to the pdf, and its buttons
+   would take that size and push their icons out of view */
+.media-pdf .editToolbar {
+  font-size: 13px;
+  line-height: normal;
+}
+.media-pdf.is-loading {
+  min-height: 120px;
+}
+/* pdf.js names its pages .page like meteon's own page, whose width they must not take */
+.media-pdf .pdfViewer .page {
+  max-width: none;
+}
+/* the pdf over the whole window, with its name in the bar */
+.media-pdf .pdf-name {
+  display: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.pdf-full {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.pdf-full .pdf-bar {
+  flex: none;
+  padding: 8px 12px;
+  background: var(--surface, var(--bg));
+}
+.pdf-full .pdf-name {
+  display: block;
+  margin-right: 8px;
+}
+.media-pdf.pdf-full .pdf-frame {
+  flex: 1;
+  height: auto;
+}
+/* a note being written on a page shows where text goes */
+.media-pdf.is-noting .pdf-scroll {
+  cursor: text;
+}
+/* writing a note on what is highlighted, and a note shown beside its button */
+.pdf-note-dialog,
+.pdf-note-popup {
+  position: fixed;
+  z-index: 80;
+  width: 280px;
+  padding: 10px;
+  font-size: 13px;
+}
+.pdf-note-dialog textarea {
+  display: block;
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.pdf-note-dialog textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.pdf-note-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+.pdf-note-popup {
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+.pdf-note-dialog[hidden],
+.pdf-note-popup[hidden] {
+  display: none;
+}
+/* a post on x has its own card and frame, without the box around other players */
+.media-block.media-post {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.media-block .file-block.is-compact {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+.media-block.is-missing audio,
+.media-block.is-missing video,
+.media-block.is-missing iframe {
+  display: none;
+}
+
+/* databases inside pages */
+
+.prose .page-embed.is-live {
+  display: block;
+  margin: 4px 0 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.prose .page-embed.is-live > .page-link {
+  display: none;
+}
+.prose .page-embed.is-live .page-embed-body {
+  font-size: inherit;
+  display: block;
+  border: 0;
+  padding: 0;
+  background: none;
+  max-height: none;
+  overflow: visible;
+}
+.inline-database {
+  white-space: normal;
+}
+.inline-database-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.inline-database-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.15em;
+  font-weight: 700;
+  color: var(--text);
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: var(--radius-sm);
+}
+.inline-database-title:hover {
+  background: var(--hover);
+}
+
+/* canvases inside pages */
+
+.inline-canvas {
+  white-space: normal;
+  line-height: normal;
+}
+.inline-canvas-frame {
+  position: relative;
+  display: flex;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.inline-canvas-frame > .canvas-view {
+  height: 100%;
+}
+.inline-canvas-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  z-index: 3;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(
+    135deg,
+    transparent 45%,
+    var(--border-strong) 45%,
+    var(--border-strong) 52%,
+    transparent 52%,
+    transparent 68%,
+    var(--border-strong) 68%,
+    var(--border-strong) 75%,
+    transparent 75%
+  );
+}
+
+/* pdf export prints the page alone */
+
+@media print {
+  /* paper is plain white, and whatever the pointer or selection was resting on when printing began is
+     not part of the page */
+  :root {
+    --bg: #fff;
+    --bg-sidebar: #fff;
+    --surface: #fff;
+    --hover: transparent;
+    --selection: transparent;
+    color-scheme: light !important;
+  }
+  .prose .ProseMirror-selectednode,
+  .prose .is-selected {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  /* the hover tint is gone on paper, header cells keep a fill of their own */
+  .prose th {
+    background: #f1f1ef !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .prose tr:not(:first-child) > th:first-child {
+    background: #f1f1ef !important;
+  }
+  html,
+  body,
+  #root,
+  .app,
+  .main,
+  .panes,
+  .pane,
+  .view,
+  .page-scroll,
+  .page,
+  .editor-host,
+  .editor-surface,
+  .prose {
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
+    background: #fff !important;
+  }
+  .sidebar,
+  .sidebar-resizer,
+  .topbar,
+  .scrim,
+  .toasts,
+  .page-header-actions,
+  .block-handle,
+  .inline-canvas-resize,
+  .inline-canvas .canvas-toolbar,
+  .add-tag,
+  .tag-remove,
+  .page-section,
+  .code-toggle,
+  .code-language,
+  .backlinks,
+  .page-outline,
+  .find-bar {
+    display: none !important;
+  }
+  .page {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .page-cover {
+    border-radius: 8px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  pre,
+  .callout,
+  figure,
+  table,
+  .mermaid-diagram {
+    break-inside: avoid;
+  }
+}
+
+/* tabs */
+
+.tab-bar {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 8px;
+  height: 46px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-sidebar);
+  -webkit-app-region: drag;
+}
+/* reaches over the bar's bottom border, so the active tab can cover it */
+.tab-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  height: calc(100% + 1px);
+  margin-bottom: -1px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.tab-strip > * {
+  -webkit-app-region: no-drag;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 72px;
+  max-width: 200px;
+  flex: 0 1 200px;
+  height: 31px;
+  padding: 0 6px 0 10px;
+  border-radius: 8px 8px 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  cursor: default;
+  user-select: none;
+  position: relative;
+  top: 1px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+}
+.tab:hover {
+  background: var(--hover);
+}
+/* a pinned tab is just its icon */
+.tab.is-pinned {
+  min-width: 0;
+  flex: none;
+  justify-content: center;
+  padding-inline: 10px;
+}
+.tab.is-active {
+  background: var(--bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+.tab-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+}
+.tab-icon .emoji-img {
+  width: 15px;
+  height: 15px;
+}
+.tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab-close {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  color: var(--text-faint);
+  opacity: 0;
+}
+.tab:hover .tab-close,
+.tab.is-active .tab-close {
+  opacity: 1;
+}
+.tab-close:hover {
+  background: var(--active);
+  color: var(--text);
+}
+/* sits on the same line as the middle of the tabs, outside the strip so it stays in view */
+.tab-new {
+  flex: none;
+  -webkit-app-region: no-drag;
+  align-self: flex-end;
+  margin: 0 0 2px 2px;
+}
+.tab-split {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--accent);
+}
+@media (max-width: 800px) {
+  .tab-bar.is-single {
+    display: none;
+  }
+}
+.app.focus-mode .tab-bar {
+  display: none;
+}
+/* a pdf of a split tab shows only the side with the page */
+html[data-print-pane='main'] .pane[data-pane='side'],
+html[data-print-pane='side'] .pane[data-pane='main'],
+html.is-printing .split-resizer {
+  display: none !important;
+}
+/* the pointer lets go of whatever it was hovering, so no hover highlight is printed */
+html.is-printing body {
+  pointer-events: none;
+}
+@media print {
+  .tab-bar {
+    display: none !important;
+  }
+}
+
+/* markdown source */
+
+.source-banner {
+  margin: 8px 0 12px;
+}
+.source-editor {
+  margin-top: 4px;
+}
+.source-text {
+  width: 100%;
+  min-height: 320px;
+  resize: none;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  padding: 16px 18px;
+  tab-size: 2;
+}
+.source-text:focus {
+  outline: none;
+  border-color: var(--accent-line);
+}
+.source-error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+/* custom css setting */
+
+.css-input {
+  width: 100%;
+  min-height: 160px;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+/* board columns tinted by their group, like notion */
+
+.db-column.color-gray {
+  --solid: var(--solid-gray);
+}
+.db-column.color-brown {
+  --solid: var(--solid-brown);
+}
+.db-column.color-orange {
+  --solid: var(--solid-orange);
+}
+.db-column.color-yellow {
+  --solid: var(--solid-yellow);
+}
+.db-column.color-green {
+  --solid: var(--solid-green);
+}
+.db-column.color-blue {
+  --solid: var(--solid-blue);
+}
+.db-column.color-purple {
+  --solid: var(--solid-purple);
+}
+.db-column.color-cyan {
+  --solid: var(--solid-cyan);
+}
+.db-column.color-indigo {
+  --solid: var(--solid-indigo);
+}
+.db-column.color-lime {
+  --solid: var(--solid-lime);
+}
+.db-column.color-pink {
+  --solid: var(--solid-pink);
+}
+.db-column.color-red {
+  --solid: var(--solid-red);
+}
+.db-column {
+  background: color-mix(in srgb, var(--solid, var(--solid-gray)) 9%, var(--bg));
+}
+.db-column-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.db-column-head .muted {
+  margin-left: auto;
+}
+.db-column-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--solid, var(--solid-gray));
+}
+
+/* checklist progress on cards */
+
+.db-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  width: 100%;
+}
+.db-progress-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--active);
+  overflow: hidden;
+}
+.db-progress-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 200ms var(--ease);
+}
+.db-progress-label {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* relations and formulas */
+
+.relation-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0 6px 0 4px;
+  border-radius: 5px;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--active);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.relation-chip .emoji-img,
+.relation-chip svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.relation-chip:hover {
+  background: var(--accent-soft);
+}
+.relation-chip.is-missing {
+  color: var(--text-faint);
+  cursor: default;
+}
+/* properties of a linked row shown after its name, set in the relation's settings */
+.relation-chip-prop {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 5px;
+  border-left: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-decoration: none;
+}
+.relation-chip-prop .chip {
+  line-height: 1.3;
+}
+.relation-show-list {
+  max-height: 180px;
+  margin-top: 0;
+}
+.relation-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.relation-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  font-size: var(--text-sm);
+}
+.relation-option:hover {
+  background: var(--hover);
+}
+.relation-option span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.relation-option.is-on {
+  color: var(--accent-strong);
+}
+/* the same inset as the editable cells beside it */
+.formula-value,
+.formula-error {
+  display: inline-block;
+  padding: 0 8px;
+}
+.formula-value {
+  font-variant-numeric: tabular-nums;
+}
+.formula-error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+.formula-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.db-panel.is-wide {
+  width: min(520px, calc(100vw - 32px));
+}
+.formula-input {
+  min-height: 132px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  resize: vertical;
+}
+.formula-help summary {
+  cursor: pointer;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.formula-examples {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.formula-examples code {
+  font-size: 11.5px;
+}
+
+.page-link .page-link-icon {
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 4px;
+  vertical-align: -0.15em;
+}
+
+/* an inline database keeps its own table look, not the editor's tables */
+.prose .inline-database table.db-table {
+  table-layout: auto;
+  width: auto;
+  min-width: 100%;
+  font-size: inherit;
+  line-height: inherit;
+  margin: 0;
+}
+.prose .inline-database .db-table th,
+.prose .inline-database .db-table td {
+  border-top: 0;
+  border-left: 0;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: none;
+  vertical-align: middle;
+}
+.prose .inline-database .db-table th:last-child,
+.prose .inline-database .db-table td:last-child {
+  border-right: 0;
+}
+/* the colours the view's rules give rows and cells still show, see .db-table tr.has-tint */
+.prose .inline-database .db-table tr.has-tint > td,
+.prose .inline-database .db-table tr > td.has-tint {
+  background-image: linear-gradient(var(--db-tint), var(--db-tint));
+}
+.prose .inline-database .db-table th {
+  padding: 0 8px;
+  font-weight: 500;
+}
+.prose .inline-database .db-table th.db-col-select,
+.prose .inline-database .db-table td.db-col-select {
+  width: 34px;
+  padding: 0;
+  text-align: center;
+}
+.prose .inline-database .db-table td {
+  padding: 0;
+}
+.prose .inline-database .db-table th > *,
+.prose .inline-database .db-table td > * {
+  margin: 0;
+}
+
+/* a youtube video before it plays: its picture with the play button over it, a link to the video */
+.youtube-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-subtle, #000);
+}
+.youtube-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.youtube-card .youtube-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0.9;
+  transition: opacity 120ms;
+}
+.youtube-card:hover .youtube-play {
+  opacity: 1;
+}
+.youtube-card.no-thumbnail img {
+  visibility: hidden;
+}
+
+/* a post on x before it is shown: where it is and a button, then x's own frame as tall as the post */
+.post-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 550px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.post-card:hover {
+  background: var(--hover);
+}
+.post-card-label {
+  font-weight: 600;
+}
+.post-card-link {
+  color: var(--text-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.post-frame {
+  display: block;
+  width: 100%;
+  max-width: 550px;
+  height: 500px;
+  border: 0;
+}
+
+/* a text property that wraps shows all its lines and grows as more are typed */
+.prop-input.prop-wrap {
+  display: block;
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  min-height: 1.45em;
+  font: inherit;
+}
+
+/* a view's rows in groups, each folding under its heading, and the footer under rows not shown yet */
+.db-group + .db-group {
+  margin-top: 14px;
+}
+.db-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-weight: 500;
+}
+.db-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: inherit;
+  text-align: left;
+}
+
+/* what the head of a group works out over its rows, a count unless the view picks another. with none picked
+   it says Calculate only on hover, as a table's foot does */
+.db-group-calc {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+button.db-group-calc:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.db-group-calc-pick {
+  color: var(--text-muted);
+  opacity: 0;
+}
+.db-group-head:hover .db-group-calc-pick,
+.db-column-head:hover .db-group-calc-pick,
+.db-group-calc:focus-visible .db-group-calc-pick {
+  opacity: 1;
+}
+.db-column-head .db-group-calc {
+  margin-left: auto;
+}
+.db-group-chevron {
+  color: var(--text-faint);
+  transition: transform 120ms var(--ease);
+}
+.db-group-chevron.is-open {
+  transform: rotate(90deg);
+}
+.db-load-more {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 2px;
+}
+.db-group-list li {
+  gap: 4px;
+}
+.db-group-list .chip {
+  margin-right: auto;
+}
+
+/* which of its views a database in a page shows */
+.inline-database-view {
+  margin-left: auto;
+  margin-right: 4px;
+  width: auto;
+}
+
+/* a database's dashboard: tiles of numbers and charts in a grid, a wide tile across two columns */
+.dashboard-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 8px 0;
+}
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.dashboard-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg);
+}
+.dashboard-tile.is-wide {
+  grid-column: span 2;
+}
+@media (max-width: 560px) {
+  .dashboard-tile.is-wide {
+    grid-column: auto;
+  }
+}
+.dashboard-title {
+  margin: 0;
+  font: 500 var(--text-sm) var(--font-ui);
+  color: var(--text-muted);
+}
+.dashboard-number {
+  margin: 0;
+  font: 650 2rem / 1.1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 160px;
+}
+.dashboard-bar-col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+.dashboard-bar {
+  width: 100%;
+  max-width: 48px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+}
+.dashboard-label {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dashboard-value {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-hbars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dashboard-hbars li {
+  display: grid;
+  grid-template-columns: minmax(60px, 30%) 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.dashboard-hbar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--hover);
+}
+.dashboard-hbar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.dashboard-donut {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.dashboard-donut svg {
+  flex: none;
+  width: 110px;
+  height: 110px;
+}
+.dashboard-donut-total {
+  fill: var(--text);
+  font: 650 16px var(--font-ui);
+}
+.dashboard-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+}
+.dashboard-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 999px;
+}
+.dashboard-line {
+  width: 100%;
+  height: auto;
+}
+.dashboard-axis {
+  fill: var(--text-faint);
+  font: 9px var(--font-ui);
+}
+.dashboard-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.dashboard-edit select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* a chart view: bars, a line or a donut drawn at the width of the view, marks in the text shade of their colour */
+.db-chart {
+  margin: 8px 0;
+  min-width: 0;
+}
+.db-chart-caption {
+  margin: 0 0 6px;
+}
+.db-chart-svg {
+  display: block;
+  overflow: visible;
+}
+.db-chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.db-chart-grid.is-zero {
+  stroke: var(--border-strong);
+}
+.db-chart-tick {
+  fill: var(--text-muted);
+  font: 11px var(--font-ui);
+}
+.db-chart-svg rect:hover,
+.db-chart-svg circle:hover {
+  filter: brightness(1.15);
+}
+.db-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: var(--text-sm);
+}
+.db-chart-legend.is-column {
+  flex-direction: column;
+  margin: 0;
+}
+.db-chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.db-chart-legend-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.db-chart-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.db-chart-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+}
+.db-chart-donut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+.db-chart-donut svg {
+  flex: none;
+  width: 220px;
+  height: 220px;
+}
+.db-chart-donut-total {
+  fill: var(--text);
+  font: 650 11px var(--font-ui);
+}
+.db-chart-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.db-chart-settings .segmented {
+  align-self: flex-start;
+}
+/* the palettes that are not one colour show a few of the colours they give */
+.menu-swatch.db-chart-palette-auto {
+  background: conic-gradient(var(--c-gray-text) 0 33%, var(--c-blue-text) 0 66%, var(--c-green-text) 0);
+}
+.menu-swatch.db-chart-palette-colorful {
+  background: conic-gradient(
+    var(--c-blue-text) 0 25%,
+    var(--c-orange-text) 0 50%,
+    var(--c-green-text) 0 75%,
+    var(--c-purple-text) 0
+  );
+}
+.menu-swatch.db-chart-palette-colorless {
+  background: var(--c-gray-text);
+}
+
+/* a website shown in the page, loaded only when asked */
+.web-embed {
+  position: relative;
+  margin: 8px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+.web-embed.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
+.web-embed-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  font: var(--text-sm) var(--font-ui);
+  color: var(--text-muted);
+}
+.web-embed-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.web-embed-body {
+  display: grid;
+  place-items: center;
+  background: var(--hover);
+}
+.web-embed-body iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+.web-embed-grip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 8px;
+  cursor: ns-resize;
+}
+
+/* a link as a card with its page's title and description. it is a link, without a link's underline */
+.prose a.bookmark-card,
+.prose a.bookmark-card *,
+.prose a.link-mention {
+  text-decoration: none;
+}
+.bookmark-card {
+  display: flex;
+  margin: 8px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+}
+.bookmark-card:hover {
+  background: var(--hover);
+}
+.bookmark-card.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
+.bookmark-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-family: var(--font-ui);
+}
+.bookmark-title {
+  font-weight: 550;
+  font-size: var(--text-md, 15px);
+}
+.bookmark-description {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bookmark-site,
+.link-mention {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.bookmark-site {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* a link drawn as a chip with its page's title */
+.link-mention {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--hover);
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  vertical-align: baseline;
+}
+.link-mention svg {
+  flex: none;
+  color: var(--text-muted);
+}
+.link-mention:hover {
+  background: var(--accent-soft);
+}
+.link-mention.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
+
+/* a block of another page edited right where it is shown */
+.synced-block {
+  position: relative;
+  margin: 4px 0;
+  padding: 6px 10px 4px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius);
+}
+.synced-block:focus-within {
+  border-color: var(--accent);
+}
+.synced-block-mark {
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px;
+  background: var(--bg);
+  color: var(--accent);
+  font: 500 var(--text-xs) var(--font-ui);
+}
+.synced-block .synced-block-body {
+  outline: none;
+  min-height: 1.5em;
+}
+
+/* the icon of the site a link goes to, or a globe */
+.site-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+}
+.site-icon img {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: contain;
+}
+/* a website that won't be shown in another page: what it is and a button to open it in the browser */
+.web-embed-refused {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 20px 24px;
+  box-sizing: border-box;
+}
+.web-embed-refused-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.web-embed-refused-text {
+  max-width: 560px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* a synced block whose block was deleted in its own page */
+.prose .page-embed-gone {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 0.9em;
+  font-style: italic;
+}
+
+/* a group split again by a second property, its sub-groups set in under it, and a board's lanes */
+.db-subgroup {
+  margin-left: 18px;
+}
+.db-subgroup .db-group-head {
+  font-size: var(--text-sm);
+}
+.db-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.db-lane > .db-group-head {
+  margin-bottom: 6px;
+}
+
+/* the foot of a table, what each column works out. a column without one says Calculate only on hover */
+.db-totals td {
+  border-top: 1px solid var(--border);
+  padding: 0;
+}
+.db-total {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.db-total:disabled {
+  cursor: default;
+}
+.db-total:not(:disabled):hover {
+  background: var(--hover);
+}
+.db-total-kind {
+  color: var(--muted);
+  font-size: var(--text-xs, 0.75rem);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.db-total-pick {
+  color: var(--muted);
+  opacity: 0;
+}
+.db-table:hover .db-total-pick,
+.db-total:focus-visible .db-total-pick {
+  opacity: 1;
+}
+
+/* tabs: a bar of titles over the panels, only the picked panel shows */
+.prose .tabs-block {
+  margin: 0.6em 0;
+}
+.prose .tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  user-select: none;
+}
+.prose .tabs-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.prose .tabs-tab,
+.prose .tabs-add,
+.prose .tabs-close {
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.prose .tabs-tab {
+  padding: 6px 10px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+.prose .tabs-tab:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.prose .tabs-tab.is-active {
+  color: var(--text);
+  font-weight: 600;
+  border-bottom-color: var(--text);
+}
+.prose .tabs-close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  line-height: 14px;
+  border-radius: 50%;
+  font-size: 13px;
+  opacity: 0;
+}
+.prose .tabs-item:hover .tabs-close,
+.prose .tabs-close:focus-visible {
+  opacity: 1;
+}
+.prose .tabs-close:hover,
+.prose .tabs-add:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.prose .tabs-add {
+  padding: 4px 8px;
+  margin-bottom: 3px;
+  border-radius: var(--radius-sm);
+  opacity: 0;
+}
+.prose .tabs-block:hover .tabs-add,
+.prose .tabs-add:focus-visible {
+  opacity: 1;
+}
+.prose .tabs-rename {
+  width: 12ch;
+  margin: 3px 4px 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.prose .tabs-panels {
+  padding-top: 0.4em;
+}
+.prose .tabs-panels > .tabs-panel {
+  display: none;
+}
+.prose .tabs-panels[data-active='1'] > .tabs-panel:nth-child(1),
+.prose .tabs-panels[data-active='2'] > .tabs-panel:nth-child(2),
+.prose .tabs-panels[data-active='3'] > .tabs-panel:nth-child(3),
+.prose .tabs-panels[data-active='4'] > .tabs-panel:nth-child(4),
+.prose .tabs-panels[data-active='5'] > .tabs-panel:nth-child(5),
+.prose .tabs-panels[data-active='6'] > .tabs-panel:nth-child(6),
+.prose .tabs-panels[data-active='7'] > .tabs-panel:nth-child(7),
+.prose .tabs-panels[data-active='8'] > .tabs-panel:nth-child(8),
+.prose .tabs-panels[data-active='9'] > .tabs-panel:nth-child(9),
+.prose .tabs-panels[data-active='10'] > .tabs-panel:nth-child(10),
+.prose .tabs-panels[data-active='11'] > .tabs-panel:nth-child(11),
+.prose .tabs-panels[data-active='12'] > .tabs-panel:nth-child(12),
+.prose .tabs-panels[data-active='13'] > .tabs-panel:nth-child(13),
+.prose .tabs-panels[data-active='14'] > .tabs-panel:nth-child(14),
+.prose .tabs-panels[data-active='15'] > .tabs-panel:nth-child(15),
+.prose .tabs-panels[data-active='16'] > .tabs-panel:nth-child(16),
+.prose .tabs-panels[data-active='17'] > .tabs-panel:nth-child(17),
+.prose .tabs-panels[data-active='18'] > .tabs-panel:nth-child(18),
+.prose .tabs-panels[data-active='19'] > .tabs-panel:nth-child(19),
+.prose .tabs-panels[data-active='20'] > .tabs-panel:nth-child(20),
+.prose .tabs-panels[data-active='21'] > .tabs-panel:nth-child(21),
+.prose .tabs-panels[data-active='22'] > .tabs-panel:nth-child(22),
+.prose .tabs-panels[data-active='23'] > .tabs-panel:nth-child(23),
+.prose .tabs-panels[data-active='24'] > .tabs-panel:nth-child(24),
+.prose .tabs-panels[data-active='25'] > .tabs-panel:nth-child(25),
+.prose .tabs-panels[data-active='26'] > .tabs-panel:nth-child(26),
+.prose .tabs-panels[data-active='27'] > .tabs-panel:nth-child(27),
+.prose .tabs-panels[data-active='28'] > .tabs-panel:nth-child(28),
+.prose .tabs-panels[data-active='29'] > .tabs-panel:nth-child(29),
+.prose .tabs-panels[data-active='30'] > .tabs-panel:nth-child(30) {
+  display: block;
+}
+.prose .tabs-item:has(.tabs-close) .tabs-tab {
+  padding-right: 20px;
+}

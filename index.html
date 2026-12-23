@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f2ea" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#16121f" />
+    <meta
+      name="description"
+      content="Meteon is a free, open source, local first workspace for notes and ideas."
+    />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <title>Meteon</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- says what to update when the web view is too old for meteon, rather than a blank window -->
+    <script src="./webview-check.js"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
