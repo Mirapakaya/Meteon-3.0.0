@@ -5,6 +5,7 @@ import type { Root } from 'react-dom/client';
 import { EmbeddedAgentButton, EmbeddedAgentChat } from '../assistant/EmbeddedAgentBlock';
 import { ButtonBlock } from './ButtonBlock';
 import { onPagesChange, renderBase } from './bases';
+import { SHOW_EVENT } from './showAround';
 import {
   Extension,
   InputRule,
@@ -24,7 +25,7 @@ import type { Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { EditorView } from '@tiptap/pm/view';
 import { common, createLowlight } from 'lowlight';
-import { CALLOUT_TONES, calloutTone, COLORS } from '../../core/model';
+import { calloutEmoji, CALLOUT_TONES, COLORS } from '../../core/model';
 import type { CalloutTone, ColorName } from '../../core/model';
 import { tagClass } from '../../core/tags';
 import { emojiElement } from '../components/Emoji';
@@ -32,6 +33,7 @@ import { getPreferences, setPreferences } from '../platform/preferences';
 import { desktop, openExternal } from '../platform/desktop';
 import { openDialog } from '../ui';
 import { calloutIcon } from '../../core/markdown/serialize';
+import { captionUnder } from './Media';
 import { t } from '../i18n';
 import type { TranslationKey } from '../i18n';
 
@@ -271,7 +273,8 @@ const InlineMathDollar = Extension.create({
 // of everything on a page of maths, which the browser still has to style and lay out when the page opens
 export function mathExtensions() {
   return [
-    InlineMath.configure({
+    // copied as text an equation is what it was written as, between dollar signs
+    InlineMath.extend({ renderText: ({ node }) => `$${String(node.attrs.latex)}$` }).configure({
       katexOptions: { throwOnError: false, strict: false, output: 'html' },
       onClick: (node, pos) => {
         const view = currentView(node);
@@ -712,11 +715,20 @@ export const CodeBlock = CodeBlockLowlight.extend({
         showCode = true;
         layout();
       });
+      dom.addEventListener(SHOW_EVENT, () => {
+        showCode = true;
+        layout();
+      });
       // code and diagram share a row while editing a wide enough block, see blocks.css
       const split = document.createElement('div');
       split.className = 'code-split';
       split.append(pre, diagram);
       dom.append(select, toggle, split);
+      // kept out of what the page itself edits, or the words typed in it would land in the page
+      const foot = document.createElement('div');
+      foot.contentEditable = 'false';
+      dom.append(foot);
+      const caption = captionUnder(foot, current, getPos, editor);
       layout();
       draw();
       const stopWatching = onThemeChange(() => {
@@ -730,6 +742,7 @@ export const CodeBlock = CodeBlockLowlight.extend({
         draw();
       });
       const ours = (target: EventTarget | globalThis.Node | null) =>
+        caption.owns(target) ||
         select.contains(target as globalThis.Node) ||
         toggle.contains(target as globalThis.Node) ||
         diagram.contains(target as globalThis.Node);
@@ -750,6 +763,7 @@ export const CodeBlock = CodeBlockLowlight.extend({
           sync();
           layout();
           draw();
+          caption.show(current);
           return true;
         },
         stopEvent: (event) => ours(event.target),
@@ -765,6 +779,7 @@ export const CodeBlock = CodeBlockLowlight.extend({
           }
           stopWatching();
           stopPages();
+          caption.destroy();
         },
       };
     };
@@ -782,44 +797,6 @@ const TONE_LABELS: Record<CalloutTone, TranslationKey> = {
   warning: 'editor.warning',
   danger: 'editor.danger',
 };
-
-// the emoji each obsidian callout type is shown with
-const KIND_EMOJI: Record<string, string> = {
-  note: '📝',
-  info: 'ℹ️',
-  abstract: '📄',
-  summary: '📄',
-  tldr: '📄',
-  todo: '☑️',
-  tip: '💡',
-  hint: '💡',
-  important: '❗',
-  success: '✅',
-  check: '✅',
-  done: '✅',
-  question: '❓',
-  help: '❓',
-  faq: '❓',
-  warning: '⚠️',
-  caution: '⚠️',
-  attention: '⚠️',
-  failure: '❌',
-  fail: '❌',
-  missing: '❌',
-  danger: '🔥',
-  error: '🛑',
-  bug: '🐞',
-  example: '🧪',
-  quote: '💬',
-  cite: '💬',
-};
-
-// the emoji a callout shows: its own obsidian type's while that still matches the colour, else the colour's
-function calloutEmoji(kind: string, tone: CalloutTone): string {
-  const own = KIND_EMOJI[kind.toLowerCase()];
-
-  return own && calloutTone(kind) === tone ? own : KIND_EMOJI[tone]!;
-}
 
 // callouts keep their obsidian type, an optional title and whether they start folded. the icon sits beside
 // the text like notion's and changes the colour when clicked, the title row only shows when there is one
@@ -864,6 +841,7 @@ export function calloutNodeView(): NodeViewRenderer {
         if (background) dom.dataset.background = background;
         else delete dom.dataset.background;
       }
+      dom.classList.toggle('is-border', current.attrs.border === true && !background);
       const own = calloutIcon(current.attrs.icon);
       icon.hidden = own === 'none';
       dom.classList.toggle('no-icon', icon.hidden);
@@ -894,7 +872,10 @@ export function calloutNodeView(): NodeViewRenderer {
         kind: 'emoji',
         title: t('editor.calloutIcon'),
         current: shown,
-        onPick: (emoji) => setAttrs(editor.view, getPos, { icon: emoji ?? 'none' }),
+        onPick: (emoji) => {
+          setPreferences({ calloutIcon: emoji ?? 'none' });
+          setAttrs(editor.view, getPos, { icon: emoji ?? 'none' });
+        },
       });
     });
     title.addEventListener('change', () =>

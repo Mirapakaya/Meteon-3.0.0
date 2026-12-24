@@ -18,11 +18,19 @@ export interface DesktopVaultApi {
   cloud(): Promise<{ folders: CloudFolder[]; inside: CloudFolder | null }>;
   copyInto(dir: string): Promise<{ ok: boolean; path?: string; error?: string }>;
   createDefault(): Promise<string>;
+  // where a new vault goes unless another folder is picked, null on a phone, which only knows once asked
+  newPlace(): Promise<string | null>;
+  // a new vault's folder in the one given, or where new vaults go. 'exists' when the name is taken there
+  create(name: string, parent: string | null): Promise<string>;
   select(dir: string): Promise<{ ok: boolean; error?: string }>;
   forget(dir: string): Promise<void>;
   // the vaults known to meteon in the order to list them
   reorder?(order: string[]): Promise<void>;
-  open(): Promise<{ ok: boolean; root: string | null }>;
+  // with a file's name when meteon was opened for one markdown file that is in no vault
+  open(): Promise<{ ok: boolean; root: string | null; file?: string | null }>;
+  // a file of a vault the system asked meteon to open, given once
+  takeOpened?(): Promise<{ vault: string; path: string } | null>;
+  onOpened?(listener: () => void): () => void;
   close(): Promise<void>;
   scan(): Promise<unknown>;
   apply(ops: unknown): Promise<unknown>;
@@ -55,6 +63,20 @@ export interface DesktopVaultApi {
   prepareCopy(dir: string, vaultId: string): Promise<{ ok: boolean; error?: string }>;
   syncBase(peerId: string): Promise<Record<string, string>>;
   saveSyncBase(peerId: string, files: Record<string, string>): Promise<void>;
+}
+
+// files picked to import, which can be larger than fits in memory
+export interface DesktopImportsApi {
+  // asks which ones, nothing of them is read yet
+  pick(title: string, label: string): Promise<Array<{ path: string; name: string; size: number }>>;
+  read(path: string): Promise<Uint8Array | null>;
+  // zips are read where they are: first what is in them, as if they were one, then each file on its own
+  openArchives(paths: string[]): Promise<Array<{ path: string; size: number; readable: boolean }>>;
+  readEntries(indexes: number[]): Promise<Array<Uint8Array | null>>;
+  // copies a file from the zip into the vault, false when it is damaged. progress is told its bytes so far
+  saveEntry(index: number, path: string, progress?: (bytes: number) => void): Promise<boolean>;
+  // without keep the files copied so far are taken out of the vault again
+  closeArchives(keep: boolean): Promise<void>;
 }
 
 export interface SyncPeer {
@@ -103,7 +125,8 @@ export interface DesktopSyncApi {
   onEvent(listener: (event: SyncEvent) => void): () => void;
 }
 
-export type AssistantProviderId = 'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'groq' | 'qwen' | 'custom';
+export type AssistantProviderId =
+  'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'groq' | 'qwen' | 'opencode' | 'custom';
 
 export interface AssistantSettings {
   provider: AssistantProviderId;
@@ -119,7 +142,16 @@ export interface AssistantSettings {
     defaultModel: string;
     keyUrl: string;
   }>;
+  search: {
+    provider: AssistantSearchProvider;
+    // where a searxng of one's own answers
+    url: string;
+    hasKey: boolean;
+  };
 }
+
+// who searches the web. auto is the model's own search, or exa for a model without one
+export type AssistantSearchProvider = 'auto' | 'exa' | 'tavily' | 'searxng';
 
 export interface AssistantToolSpec {
   name: string;
@@ -162,6 +194,7 @@ export interface DesktopAssistantApi {
     model?: string;
     baseUrl?: string;
     key?: string | null;
+    search?: { provider?: AssistantSearchProvider; url?: string; key?: string | null };
   }): Promise<AssistantSettings>;
   models(): Promise<{ ok: boolean; models: string[]; error?: string }>;
   turn(request: {
@@ -179,14 +212,27 @@ export interface DesktopAssistantApi {
     tools: AssistantToolSpec[];
     options?: { webSearch?: boolean; reasoning?: boolean };
   }): Promise<AssistantTurnResult>;
+  // searches the web for a model that asked for it, cancelled by its id like a turn
+  search(request: {
+    id: string;
+    query: string;
+  }): Promise<{ ok: true; text: string } | { ok: false; error: string }>;
   cancel(id: string): Promise<void>;
+}
+
+// the start of a web page and the address it came from, which is another one when the link was passed on
+export interface PageHead {
+  url: string;
+  html: string;
 }
 
 export interface UpdateInfo {
   version: string;
   notes: string;
   url: string;
-  // windows installs and linux appimages update themselves, the rest open the release page
+  // the file for this mac, others that do not update themselves go to the release page
+  download?: string | null;
+  // windows installs and linux appimages update themselves
   installable: boolean;
 }
 
@@ -298,6 +344,8 @@ export type AcpStartSessionResult =
       currentModeId: string | null;
       models: AcpSessionModel[];
       currentModelId: string | null;
+      // the choices newer agents offer instead of modes and models, as they sent them
+      configOptions?: unknown;
       agentName?: string;
       agentVersion?: string;
     }
@@ -355,6 +403,11 @@ export interface DesktopAcpApi {
   cancel(clientSessionId: string): Promise<void>;
   setMode(clientSessionId: string, modeId: string): Promise<{ ok: boolean; error?: string }>;
   setModel(clientSessionId: string, modelId: string): Promise<{ ok: boolean; error?: string }>;
+  setConfig(
+    clientSessionId: string,
+    configId: string,
+    value: string,
+  ): Promise<{ ok: boolean; error?: string; configOptions?: unknown }>;
   respondPermission(requestId: string, optionId: string | null): Promise<void>;
   onEvent(listener: (event: AcpEvent) => void): () => void;
 }
@@ -365,8 +418,11 @@ export interface DesktopBridge {
   updates?: DesktopUpdatesApi;
   mcp?: DesktopMcpApi;
   vault?: DesktopVaultApi;
+  imports?: DesktopImportsApi;
   sync?: DesktopSyncApi;
   platform: string;
+  // this is the meteon for intel macs, on a mac with apple silicon
+  intelOnAppleSilicon?: boolean;
   version: string;
   dataPath: string;
   onCommand(listener: (id: string) => void): () => void;
@@ -410,8 +466,9 @@ export interface DesktopBridge {
   spellSuggest?(word: string): Promise<string[]>;
   spellAdd?(word: string): Promise<void>;
   fetchImage?(url: string): Promise<{ type: string; data: ArrayBuffer } | null>;
-  // the top of a web page, read for the title and description of a bookmark or a link mention
-  fetchPageHead?(url: string): Promise<string>;
+  // the top of a web page, read for the title and description of a bookmark or a link mention and for the icon of
+  // its site
+  fetchPageHead?(url: string): Promise<PageHead>;
   // an address searched for on openstreetmap, asked for by the native side the page can't reach the web from
   lookUpPlace?(query: string, language: string): Promise<PlaceMatch[]>;
   // a button's webhook step, posted when the button is clicked, the status the server answered with

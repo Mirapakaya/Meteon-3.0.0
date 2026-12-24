@@ -2761,6 +2761,59 @@ dependencies = [
 ]
 
 [[package]]
+name = "meteon"
+version = "2.5.0"
+dependencies = [
+ "aes-gcm",
+ "arboard",
+ "base64 0.22.1",
+ "cairo-rs",
+ "dirs 5.0.1",
+ "dunce",
+ "flate2",
+ "futures-util",
+ "gethostname 0.5.0",
+ "glib",
+ "gtk",
+ "hkdf",
+ "if-addrs",
+ "image",
+ "keyring",
+ "mime_guess",
+ "notify",
+ "pbkdf2",
+ "percent-encoding",
+ "rand 0.8.8",
+ "rayon",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sha2",
+ "socket2 0.5.10",
+ "spellbook",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-notification",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-window-state",
+ "tiny_http",
+ "tokio",
+ "trash",
+ "url",
+ "uuid",
+ "webkit2gtk",
+ "webview2-com",
+ "which",
+ "windows",
+ "windows-core",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

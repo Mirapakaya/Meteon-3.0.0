@@ -17,12 +17,14 @@ import {
   PAGE_KINDS,
   PROP_TYPES,
   ROLLUP_CALCS,
+  ROW_PLACES,
   SCHEMA_VERSION,
   STATUS_GROUPS,
   TOTALS,
   validCover,
   VIEW_TYPES,
   WIDGET_KINDS,
+  OPEN_ROWS_IN,
 } from './model';
 import type {
   ChartDef,
@@ -46,11 +48,13 @@ import type {
   StatusGroup,
   Total,
   RollupCalc,
+  RowPlace,
   RollupDef,
   ViewDef,
   ViewType,
   Widget,
   WidgetKind,
+  OpenRowsIn,
 } from './model';
 import { fail, ok } from './result';
 import { guessStatusGroup } from './status';
@@ -286,12 +290,17 @@ function normalizeView(raw: Record<string, unknown>): ViewDef | null {
     groupBy: propRef(raw.groupBy),
     ...(propRef(raw.subGroupBy) ? { subGroupBy: propRef(raw.subGroupBy) } : {}),
     ...(raw.linked === true ? { linked: true } : {}),
+    ...(validId(raw.source) ? { source: raw.source } : {}),
+    ...(validId(raw.source) && validId(raw.sourceView) ? { sourceView: raw.sourceView } : {}),
     ...(isRecord(raw.totals) ? normalizeTotals(raw.totals) : {}),
     dateProp: propRef(raw.dateProp),
     ...(propRef(raw.endProp) ? { endProp: propRef(raw.endProp) } : {}),
     hidden: Array.isArray(raw.hidden) ? raw.hidden.filter((id): id is string => propRef(id) !== null) : [],
     ...(isRecord(raw.widths) ? { widths: normalizeWidths(raw.widths) } : {}),
     ...groupSettings(raw),
+    ...(typeof raw.groupStep === 'number' && raw.groupStep >= 0 && Number.isFinite(raw.groupStep)
+      ? { groupStep: raw.groupStep }
+      : {}),
     ...(Array.isArray(raw.widgets) ? { widgets: normalizeWidgets(raw.widgets) } : {}),
     ...(typeof raw.limit === 'number' && Number.isInteger(raw.limit) && raw.limit >= 0 && raw.limit <= 10_000
       ? { limit: raw.limit }
@@ -433,6 +442,14 @@ function normalizeWidths(raw: Record<string, unknown>): Record<string, number> {
   return out;
 }
 
+function rowLayout(raw: unknown): Pick<DatabaseDef, 'layout'> {
+  if (!isRecord(raw)) return {};
+  const places = Object.entries(raw)
+    .slice(0, 500)
+    .filter(([id, place]) => ID_PATTERN.test(id) && ROW_PLACES.includes(place as RowPlace));
+  return places.length ? { layout: Object.fromEntries(places) as Record<string, RowPlace> } : {};
+}
+
 export function normalizeDatabase(raw: unknown): DatabaseDef | null {
   if (!isRecord(raw)) return null;
   return {
@@ -442,10 +459,16 @@ export function normalizeDatabase(raw: unknown): DatabaseDef | null {
       ? { automations: normalizeAutomations(raw.automations) }
       : {}),
     ...(raw.uniqueNames === true ? { uniqueNames: true } : {}),
+    ...(OPEN_ROWS_IN.includes(raw.openIn as OpenRowsIn) ? { openIn: raw.openIn as OpenRowsIn } : {}),
     ...(typeof raw.titleName === 'string' && raw.titleName.trim()
       ? { titleName: raw.titleName.trim().slice(0, 200) }
       : {}),
     ...(validId(raw.defaultTemplate) ? { defaultTemplate: raw.defaultTemplate } : {}),
+    ...(typeof raw.description === 'string' && raw.description.trim()
+      ? { description: raw.description.trim().slice(0, 5000) }
+      : {}),
+    ...(raw.hideDescription === true ? { hideDescription: true } : {}),
+    ...rowLayout(raw.layout),
     ...linkedPairs(raw),
   };
 }

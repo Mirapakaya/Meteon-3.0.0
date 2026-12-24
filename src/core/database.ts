@@ -7,10 +7,12 @@ import {
   formatDateValue,
   parseDateValue,
   parseLooseDate,
+  parseRelativeDays,
+  relativeRange,
   readDateText,
 } from './dates';
 import { looksLikePlaces, placeText } from './place';
-import { AUTO_COLORS, displayTitle, hasOptions, isRowTime, ROLLUP_CALCS, TOTALS } from './model';
+import { AUTO_COLORS, displayTitle, hasOptions, isRowTime, isSourceOf, ROLLUP_CALCS, TOTALS } from './model';
 export { TOTALS } from './model';
 import type {
   ChartDef,
@@ -34,8 +36,8 @@ import type {
   Widget,
   WorkspaceState,
 } from './model';
-import { computeFormula } from './formula';
-import type { FormulaValue } from './formula';
+import { computeFormula, FormulaText } from './formula';
+import type { FormulaAnswer, FormulaInput, FormulaRun, FormulaValue } from './formula';
 import { dateKey } from './daily';
 import { resolveLinkTarget } from './search';
 import { childrenOf } from './tree';
@@ -62,12 +64,11 @@ export const VIEW_LABELS: Record<ViewType, string> = {
 export function filterOpsFor(type: PropType | 'title'): FilterOp[] {
   switch (type) {
     case 'number':
-    case 'date':
       return ['is', 'isNot', 'gt', 'lt', 'empty', 'notEmpty'];
-    // every row has both times, so asking for an empty one finds nothing
+    case 'date':
     case 'createdTime':
     case 'editedTime':
-      return ['is', 'isNot', 'gt', 'lt'];
+      return ['is', 'isNot', 'lt', 'gt', 'lte', 'gte', 'between', 'relative', 'empty', 'notEmpty'];
     // a unique id is found by its number or by the text it shows, such as TASK-12
     case 'uniqueId':
       return ['is', 'isNot', 'gt', 'lt', 'contains', 'notContains', 'empty', 'notEmpty'];
@@ -89,6 +90,15 @@ export function filterOpsFor(type: PropType | 'title'): FilterOp[] {
 const VALUELESS_OPS: ReadonlySet<FilterOp> = new Set<FilterOp>(['empty', 'notEmpty', 'checked', 'unchecked']);
 export function filterNeedsValue(op: FilterOp): boolean {
   return !VALUELESS_OPS.has(op);
+}
+
+// a time a row came with, from the date it had before its column was made a created or an edited time. it
+// stays as it is, meteon only fills in the rows without one
+export function lockedTime(value: PropValue | undefined): number | null {
+  const date = parseDateValue(value);
+  if (!date) return null;
+  const time = new Date(`${date.start}T${date.startTime ?? '00:00'}`).getTime();
+  return Number.isNaN(time) ? null : time;
 }
 
 export function newOption(name: string, index: number, newId: () => string): SelectOption {
@@ -361,12 +371,18 @@ export function defaultDatabase(newId: () => string): DatabaseDef {
 }
 
 export function rowsOf(state: WorkspaceState, databaseId: PageId): PageMeta[] {
-  return childrenOf(state.pages, databaseId);
+  const children = childrenOf(state.pages, databaseId);
+  const database = state.pages[databaseId]?.database;
+  return database?.views?.some((view) => view.source)
+    ? children.filter((page) => !isSourceOf(database, page.id))
+    : children;
 }
 
 export function findDatabaseOf(state: WorkspaceState, page: PageMeta): PageMeta | null {
   const parent = page.parentId ? state.pages[page.parentId] : undefined;
-  return parent?.kind === 'database' && parent.database ? parent : null;
+  return parent?.kind === 'database' && parent.database && !isSourceOf(parent.database, page.id)
+    ? parent
+    : null;
 }
 
 export function valueOf(page: PageMeta, propId: string, database?: DatabaseDef): PropValue {
@@ -375,9 +391,11 @@ export function valueOf(page: PageMeta, propId: string, database?: DatabaseDef):
   if (propId === UPDATED_PROP) return page.updatedAt;
   const prop = database?.properties.find((candidate) => candidate.id === propId);
   if (prop?.type === 'formula') return formulaResult(page, prop, database!).value;
-  // kept for every page rather than in the row's file, so they always have a value and change by themselves
-  if (prop?.type === 'createdTime') return page.createdAt;
-  if (prop?.type === 'editedTime') return page.updatedAt;
+  // kept for every page, so they always have a value and change by themselves, unless the row came with one
+  if (prop && isRowTime(prop.type))
+    return (
+      lockedTime(page.properties[propId]) ?? (prop.type === 'createdTime' ? page.createdAt : page.updatedAt)
+    );
   if (prop?.type === 'rollup') return rollupResult(page, prop, database!).value;
   // a button does something when clicked, it holds no value
   if (prop?.type === 'button') return null;
@@ -693,7 +711,7 @@ export function formulaResult(
   prop: PropDef,
   database: DatabaseDef,
   depth = 0,
-): { value: FormulaValue; error: string | null } {
+): FormulaAnswer & { error: string | null } {
   if (depth > 8) return { value: null, error: FORMULA_LOOP };
   const rollup = (relationName: string, targetName: string, how: string): PropValue => {
     const relation = database.properties.find(
@@ -718,45 +736,80 @@ export function formulaResult(
   };
   return computeFormula(
     prop.formula ?? '',
-    (name) => {
-      const wanted = name.trim().toLowerCase();
-      const other = database.properties.find((candidate) => candidate.name.toLowerCase() === wanted);
-      if (!other) {
-        if (['title', 'name'].includes(wanted)) return displayTitle(page);
-        if (wanted === 'created') return page.createdAt;
-        if (wanted === 'updated' || wanted === 'edited') return page.updatedAt;
-        return null;
-      }
-      // a loop stops the whole formula at once, or a rollup in it would work out every linked row's rows again
-      // at each step round the loop
-      if (other.type === 'formula') {
-        const result = formulaResult(page, other, database, depth + 1);
-        if (result.error === FORMULA_LOOP || result.error === ROLLUP_LOOP) throw new Error(result.error);
-        return result.value;
-      }
-      if (other.type === 'rollup') {
-        const result = rollupResult(page, other, database, depth + 1);
-        if (result.error) throw new Error(result.error);
-        return result.value;
-      }
-      // a created or edited time reads as yyyy-mm-dd hh:mm below, which the date functions take
-      const value = valueOf(page, other.id, database);
-      if (other.type === 'checkbox') return value === true;
-      // a property holding several things is a list, as in notion, so prop("Tags").length() counts them
-      if (other.type === 'multiSelect')
-        return (Array.isArray(value) ? value : [])
-          .map((id) => other.options.find((option) => option.id === id)?.name ?? '')
-          .filter(Boolean);
-      if (other.type === 'relation') return (Array.isArray(value) ? value : value ? [value] : []).map(String);
-      if (other.type === 'number' || typeof value === 'boolean') return value as FormulaValue;
-      // a unique id without a prefix is a plain number, so it can be counted with
-      if (other.type === 'uniqueId' && !other.prefix && typeof value === 'number') return value;
-      const text = formatValue(other, value);
-      return text === '' ? null : text;
-    },
+    (name) => formulaProp(page, database, name, depth),
     new Date(),
     rollup,
+    page.id,
   );
+}
+
+// what prop("Name") gives in a formula for a page, a row of the database it is given with when it is one
+function formulaProp(
+  page: PageMeta,
+  database: DatabaseDef | null,
+  name: string,
+  depth: number,
+): FormulaInput {
+  const wanted = name.trim().toLowerCase();
+  const other = database?.properties.find((candidate) => candidate.name.toLowerCase() === wanted);
+  if (!other || !database) {
+    if (['title', 'name'].includes(wanted)) return displayTitle(page);
+    if (wanted === 'created') return page.createdAt;
+    if (wanted === 'updated' || wanted === 'edited') return page.updatedAt;
+    return null;
+  }
+  // a loop stops the whole formula at once, or a rollup in it would work out every linked row's rows again
+  // at each step round the loop
+  if (other.type === 'formula') {
+    const result = formulaResult(page, other, database, depth + 1);
+    if (result.error === FORMULA_LOOP || result.error === ROLLUP_LOOP) throw new Error(result.error);
+    return result.runs ? new FormulaText(result.runs) : result.value;
+  }
+  if (other.type === 'rollup') {
+    const result = rollupResult(page, other, database, depth + 1);
+    if (result.error) throw new Error(result.error);
+    return result.value;
+  }
+  // a created or edited time reads as yyyy-mm-dd hh:mm below, which the date functions take
+  const value = valueOf(page, other.id, database);
+  if (other.type === 'checkbox') return value === true;
+  // a property holding several things is a list, as in notion, so prop("Tags").length() counts them
+  if (other.type === 'multiSelect')
+    return (Array.isArray(value) ? value : [])
+      .map((id) => other.options.find((option) => option.id === id)?.name ?? '')
+      .filter(Boolean);
+  // the names of the pages, each with its page behind it, so prop("Tasks").map(current.prop("Price")) reads
+  // a property of every one
+  if (other.type === 'relation')
+    return (Array.isArray(value) ? value : value ? [value] : []).map(String).map((title) => {
+      const linked = () => relatedLookup?.([title], other.relation)[0];
+      return new FormulaText([{ text: title }], {
+        id: () => linked()?.page.id ?? null,
+        prop: (of) => {
+          const found = linked();
+          return found ? formulaProp(found.page, found.database, of, depth + 1) : null;
+        },
+      });
+    });
+  if (other.type === 'number' || typeof value === 'boolean') return value as FormulaValue;
+  // a unique id without a prefix is a plain number, so it can be counted with
+  if (other.type === 'uniqueId' && !other.prefix && typeof value === 'number') return value;
+  const text = formatValue(other, value);
+  return text === '' ? null : text;
+}
+
+const STYLES_WORDS = /\b(?:style|link)\s*\(/i;
+
+// a formula's words with the styles and links its style() and link() give them, nothing when it has none. the
+// formula it reads from another property may be the one that has them
+export function formulaRuns(
+  page: PageMeta,
+  prop: PropDef,
+  database: DatabaseDef,
+): readonly FormulaRun[] | null {
+  if (prop.type !== 'formula' || !database.properties.some((item) => STYLES_WORDS.test(item.formula ?? '')))
+    return null;
+  return formulaResult(page, prop, database).runs ?? null;
 }
 
 export function propType(database: DatabaseDef, propId: string): PropType | 'title' | null {
@@ -915,14 +968,18 @@ export function formatValue(prop: PropDef | undefined, value: PropValue, locale?
 }
 
 // a time as local yyyy-mm-dd hh:mm, the same in every language, so it sorts, searches and reads in formulas
+export function isDayAlone(time: Date): boolean {
+  return time.getHours() + time.getMinutes() + time.getSeconds() + time.getMilliseconds() === 0;
+}
 export function timeText(time: number): string {
   const date = new Date(time);
   if (Number.isNaN(date.getTime())) return '';
+  if (isDayAlone(date)) return dateKey(date);
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${dateKey(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function isEmpty(value: PropValue): boolean {
+export function isEmpty(value: PropValue): boolean {
   return value === null || value === '' || value === false || (Array.isArray(value) && value.length === 0);
 }
 
@@ -950,7 +1007,8 @@ export function matchesFilter(page: PageMeta, rule: FilterRule, database: Databa
   const value = valueOf(page, rule.prop, database);
   const text = formatValue(prop, value).toLowerCase();
   const wanted = rule.value;
-  const day = timeDay(page, rule, prop);
+  if (DAY_OPS.has(rule.op)) return matchesDays(rule, prop, value);
+  const day = timeDay(rule, prop, value);
   // a created or edited time is filtered by the day it falls on, the way a date is
   if (day !== null && typeof wanted === 'string' && DAY.test(wanted)) {
     const asked = wanted.slice(0, 10);
@@ -1025,10 +1083,35 @@ const DAY = /^\d{4}-\d{2}-\d{2}/;
 
 // the day a row's created or edited time falls on, for its own properties and the created and updated ones
 // every row has, null for any other property
-function timeDay(page: PageMeta, rule: FilterRule, prop: PropDef | undefined): string | null {
-  if (rule.prop === CREATED_PROP || prop?.type === 'createdTime') return dateKey(new Date(page.createdAt));
-  if (rule.prop === UPDATED_PROP || prop?.type === 'editedTime') return dateKey(new Date(page.updatedAt));
-  return null;
+function timeDay(rule: FilterRule, prop: PropDef | undefined, value: PropValue): string | null {
+  const timed = rule.prop === CREATED_PROP || rule.prop === UPDATED_PROP || isRowTime(prop?.type);
+  return timed ? timeDayKey(value) : null;
+}
+
+const DAY_OPS: ReadonlySet<FilterOp> = new Set<FilterOp>(['gte', 'lte', 'between', 'relative']);
+
+// the conditions only days have. a date that runs over several days is in a stretch when any of them is, and
+// a condition still missing a day lets nothing through, the way before and after do
+function matchesDays(rule: FilterRule, prop: PropDef | undefined, value: PropValue): boolean {
+  const start = timeDay(rule, prop, value) ?? dateStart(value);
+  if (!start) return false;
+  const end = dateEnd(value) ?? start;
+  if (rule.op === 'relative') {
+    const relative = parseRelativeDays(rule.value);
+    if (!relative) return false;
+    const [from, to] = relativeRange(relative);
+    return start <= to && end >= from;
+  }
+  const [first, second] = (Array.isArray(rule.value) ? rule.value : [rule.value]).map((day) =>
+    dateStart(day),
+  );
+  if (!first) return false;
+  if (rule.op === 'gte') return start >= first;
+  if (rule.op === 'lte') return start <= first;
+  if (!second) return false;
+  // the two days work whichever way round they were picked
+  const [from, to] = first <= second ? [first, second] : [second, first];
+  return start <= to && end >= from;
 }
 
 // the number a filter asks for, read from TASK-12 as well as 12 for a unique id
@@ -1069,7 +1152,11 @@ export const NO_TINT: RowTint = { row: null, cells: {} };
 // which ones
 export function matchesColorRule(row: PageMeta, rule: ColorRule, database: DatabaseDef): boolean {
   const ready = rule.conditions.filter(
-    (condition) => !filterNeedsValue(condition.op) || (condition.value !== null && condition.value !== ''),
+    (condition) =>
+      !filterNeedsValue(condition.op) ||
+      (condition.value !== null &&
+        condition.value !== '' &&
+        !(Array.isArray(condition.value) && condition.value.includes(''))),
   );
   if (ready.length === 0) return false;
   const test = (condition: FilterRule) => matchesFilter(row, condition, database);
@@ -1108,6 +1195,8 @@ export interface RowGroup {
   label: string;
   color: ColorName;
   rows: PageMeta[];
+  // for numbers from one to another, both as they show
+  range?: [string, string];
 }
 
 // board columns: one per option in order, rows without a value come first
@@ -1151,6 +1240,39 @@ export function linkedView(database: DatabaseDef, pageTitle: string, newId: () =
   return { ...newView('table', database, newId), name, linked: true };
 }
 
+// a tab for another database's rows, drawn by one of that database's own views
+export function sourceTab(source: PageId, view: ViewDef, name: string, newId: () => string): ViewDef {
+  return {
+    id: newId(),
+    name,
+    type: view.type,
+    filters: [],
+    sorts: [],
+    groupBy: null,
+    dateProp: null,
+    hidden: [],
+    source,
+    sourceView: view.id,
+  };
+}
+
+// the tabs a database gets for each of the views of one merged into it, named after it so they stay apart
+export function mergedTabs(
+  database: DatabaseDef,
+  source: { id: PageId; title: string; database: DatabaseDef },
+  newId: () => string,
+): ViewDef[] {
+  const views = source.database.views.filter((view) => !view.linked);
+  const have = new Set(database.views.map((view) => `${view.source}/${view.sourceView}`));
+  return views.flatMap((view) => {
+    if (view.source) return [{ ...view, id: newId() }];
+    if (have.has(`${source.id}/${view.id}`)) return [];
+    const own = view.name && view.name !== VIEW_LABELS[view.type] ? view.name : null;
+    const name = views.length === 1 ? source.title : `${source.title}: ${own ?? VIEW_LABELS[view.type]}`;
+    return [sourceTab(source.id, view, name, newId)];
+  });
+}
+
 // the property a view's groups are split by again, when it has one that is not the one it groups by
 export function subGroupProp(view: ViewDef, database: DatabaseDef): PropDef | null {
   if (!view.groupBy || !view.subGroupBy || view.subGroupBy === view.groupBy) return null;
@@ -1168,12 +1290,84 @@ export function subGroups(rows: PageMeta[], view: ViewDef, database: DatabaseDef
 export function groupValue(prop: PropDef, key: string | null): PropValue {
   if (prop.type === 'checkbox') return key === 'true';
   if (key === null) return null;
+  // a range's key starts with its first number
+  if (prop.type === 'number') return Number.parseFloat(key);
   return prop.type === 'multiSelect' ? [key] : key;
 }
 
-export function groupRows(rows: PageMeta[], propId: string | null, database: DatabaseDef): RowGroup[] {
+// what a view can be grouped by
+export function canGroupBy(prop: PropDef): boolean {
+  return hasOptions(prop.type) || prop.type === 'checkbox' || prop.type === 'number';
+}
+
+// a round number, 1, 2 or 5 and noughts, that cuts what lies between two numbers into about five
+function niceStep(from: number, to: number): number {
+  const rough = (to - from) / 5;
+  if (!(rough > 0)) return 1;
+  const ten = 10 ** Math.floor(Math.log10(rough));
+  return ([1, 2, 5].find((step) => step * ten >= rough * 0.99) ?? 10) * ten;
+}
+
+const MAX_RANGES = 100;
+
+// a group for every number, or for the numbers from one round number to the next, such as 0 to 500
+function numberGroups(rows: PageMeta[], prop: PropDef, step: number | undefined): RowGroup[] {
+  const none: RowGroup = {
+    key: null,
+    label: `No ${prop.name.toLowerCase() || 'value'}`,
+    color: 'gray',
+    rows: [],
+  };
+  const valued: Array<{ row: PageMeta; value: number }> = [];
+  for (const row of rows) {
+    const value = row.properties[prop.id];
+    if (typeof value === 'number' && Number.isFinite(value)) valued.push({ row, value });
+    else none.rows.push(row);
+  }
+  if (!valued.length) return [none];
+  const values = valued.map((item) => item.value);
+  const [min, max] = values.reduce(
+    ([low, high], value) => [Math.min(low, value), Math.max(high, value)],
+    [Infinity, -Infinity],
+  );
+  const groups = new Map<number, RowGroup>();
+  if (step === 0) {
+    for (const value of [...new Set(values)].sort((a, b) => a - b))
+      groups.set(value, { key: String(value), label: formatValue(prop, value), color: 'gray', rows: [] });
+    for (const { row, value } of valued) groups.get(value)!.rows.push(row);
+    return [none, ...groups.values()];
+  }
+  const size = step ?? niceStep(min, max);
+  // 0.1 three times is not quite 0.3
+  const round = (value: number) => Number(value.toPrecision(12));
+  const place = (value: number) => Math.floor(round(value / size));
+  const first = place(min);
+  // a highest number right at the end of a range is the end of it rather than the start of one more
+  const last = Math.max(first, round(max / size) === place(max) ? place(max) - 1 : place(max));
+  const at = (value: number) => Math.min(last, place(value));
+  // very small ranges over a long way are only made where there are rows
+  const places =
+    last - first < MAX_RANGES
+      ? Array.from({ length: last - first + 1 }, (_, index) => first + index)
+      : [...new Set(values.map(at))].sort((a, b) => a - b);
+  for (const index of places) {
+    const [from, to] = [round(index * size), round((index + 1) * size)];
+    const range: [string, string] = [formatValue(prop, from), formatValue(prop, to)];
+    groups.set(index, { key: `${from}:${to}`, label: range.join(' to '), color: 'gray', rows: [], range });
+  }
+  for (const { row, value } of valued) groups.get(at(value))!.rows.push(row);
+  return [none, ...groups.values()];
+}
+
+export function groupRows(
+  rows: PageMeta[],
+  propId: string | null,
+  database: DatabaseDef,
+  step?: number,
+): RowGroup[] {
   const prop = database.properties.find((candidate) => candidate.id === propId);
   if (!prop) return [{ key: null, label: 'All', color: 'gray', rows }];
+  if (prop.type === 'number') return numberGroups(rows, prop, step);
   if (prop.type === 'checkbox') {
     return [
       {
@@ -1255,14 +1449,17 @@ export function convertValue(from: PropDef, to: PropDef, value: PropValue): Prop
             .filter(Boolean)
         : null;
     // a unique id's numbers are given out by the database itself, see core/uniqueId, and every row has its
-    // own created and edited times
+    // own created and edited times, which are the ones a column of dates already had
+    case 'createdTime':
+    case 'editedTime': {
+      const date = parseDateValue(parseLooseDate(text));
+      return date ? formatDateValue({ ...date, end: null, endTime: null }) : null;
+    }
     case 'formula':
     case 'rollup':
     case 'button':
     case 'files':
     case 'uniqueId':
-    case 'createdTime':
-    case 'editedTime':
       return null;
     default:
       return text || null;

@@ -772,6 +772,16 @@ textarea.text-input.small {
   flex: 1;
   min-width: 0;
 }
+/* a stretch of days or one counted from today takes a second line */
+.db-rule.is-long {
+  flex-wrap: wrap;
+}
+.db-rule.is-long > select:nth-child(-n + 2) {
+  flex-basis: 40%;
+}
+.db-rule > .db-rule-count {
+  flex: 0 0 56px;
+}
 /* a new relation's choices sit under its name and type */
 .db-new-prop {
   display: flex;
@@ -780,6 +790,12 @@ textarea.text-input.small {
 }
 .db-new-prop .field-inline {
   margin-top: 0;
+}
+.db-setting-help {
+  margin: 0;
+}
+.db-setting-place > span {
+  flex: none;
 }
 .db-prop-list {
   list-style: none;
@@ -799,6 +815,20 @@ textarea.text-input.small {
   width: 100%;
   max-width: none;
 }
+.db-option-tools {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+.db-option-tools .checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.db-option-list li > input[type='checkbox'] {
+  flex: none;
+}
 .db-option-list li {
   gap: 4px;
   border-radius: var(--radius-sm, 6px);
@@ -812,6 +842,17 @@ textarea.text-input.small {
 .db-option-list .drag-grip {
   cursor: grab;
   color: var(--text-faint, var(--muted));
+}
+.select-button .menu-swatch {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+.select-option > .menu-swatch {
+  flex: none;
+}
+.select-option > .menu-swatch + .select-option-text {
+  margin-right: auto;
 }
 .db-prop-list .select-button {
   flex: none;
@@ -939,6 +980,14 @@ textarea.text-input.small {
 .db-table td > .formula-check {
   display: block;
   margin: 0 auto;
+}
+/* words a formula puts a colour behind, and its words in the preview under the formula */
+.formula-shade {
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.formula-preview {
+  color: var(--text);
 }
 /* nobody can tick a formula's box, so it does not look like it can be clicked */
 .formula-check {
@@ -1648,8 +1697,9 @@ span.prop-place-cell {
   flex: none;
   color: var(--text-faint);
 }
-/* every value starts at the same place, whatever it is: words, a link, a box to tick */
-.row-prop-value > .prop-url {
+/* every value starts at the same place, whatever it is: words, a link, a box to tick. a field to type in
+   has room of its own before its words */
+.row-prop-value > .prop-url > a {
   padding-left: 8px;
 }
 .row-prop-value > .prop-checkbox {
@@ -1672,6 +1722,119 @@ span.prop-place-cell {
 .row-prop-button:hover {
   background: var(--hover);
   color: var(--text);
+}
+.row-prop-tools {
+  display: flex;
+  flex-wrap: wrap;
+}
+/* the properties a database puts right under the title of its rows, side by side with their names above */
+.row-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+}
+.row-top .row-prop {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: 110px;
+  max-width: 260px;
+  padding: 2px 0;
+}
+.row-top .row-prop-name,
+.row-side .row-prop-name {
+  font-size: var(--text-xs);
+  height: 22px;
+}
+/* and the ones beside the text, under it all where there is no room at the side */
+.row-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
+}
+.row-side .row-prop {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media not print {
+  .pane:not([data-size='narrow']) .page.has-side {
+    position: relative;
+    max-width: calc(var(--page-width) + 112px + 252px);
+    padding-right: 308px;
+  }
+  .pane:not([data-size='narrow']) .page.has-side.width-full {
+    max-width: none;
+  }
+  .pane:not([data-size='narrow']) .has-side .row-side {
+    position: absolute;
+    top: 86px;
+    right: 56px;
+    width: 224px;
+    margin: 0;
+  }
+}
+.db-description {
+  display: flex;
+  align-items: start;
+  gap: 4px;
+  margin: 2px 0 18px;
+}
+.db-description-text {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font: inherit;
+  line-height: 1.5;
+}
+.db-description-text:focus {
+  outline: none;
+}
+.db-description > .icon-button {
+  opacity: 0;
+}
+.db-description:hover > .icon-button,
+.db-description > .icon-button:focus-visible {
+  opacity: 1;
+}
+.db-setting-layout > summary {
+  cursor: pointer;
+}
+.db-setting-layout[open] > summary {
+  margin-bottom: 6px;
+}
+.db-row-layout {
+  display: grid;
+  gap: 6px;
+}
+.db-row-layout .text-input {
+  flex: none;
+  width: 170px;
+}
+.db-row-layout-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.db-setting-place > .db-row-layout-name {
+  flex: 1;
+}
+.db-row-layout-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .row-prop-add {
   align-self: flex-start;
@@ -2068,10 +2231,79 @@ span.prop-place-cell {
   width: 200px;
   font-size: var(--text-sm);
 }
+.graph-controls {
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+}
+.graph-controls > * {
+  flex: none;
+}
 .graph-controls .checkbox-row {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.graph-tools {
+  display: flex;
+  gap: 2px;
+  margin: -4px -4px 0;
+}
+.graph-tools > :last-child {
+  margin-left: auto;
+}
+.graph-open {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.graph-section {
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+.graph-section[open] {
+  display: grid;
+  gap: 6px;
+}
+.graph-section summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.graph-slider {
+  display: grid;
+  gap: 2px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.graph-slider input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.graph-group {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.graph-group-row {
+  display: flex;
+  gap: 2px;
+}
+.graph-group-row .text-input {
+  flex: 1;
+  min-width: 0;
+}
+.graph-group .db-color-swatches {
+  gap: 3px;
+}
+.graph-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.graph-color.is-picked {
+  box-shadow:
+    0 0 0 1.5px var(--surface),
+    0 0 0 3px var(--accent);
 }
 
 /* outline, mentions and focus mode */
@@ -2228,6 +2460,56 @@ span.prop-place-cell {
   .vault-actions {
     grid-template-columns: 1fr;
   }
+}
+/* how far an import is */
+.import-dialog .dialog-header h2 {
+  overflow-wrap: anywhere;
+}
+.import-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hover);
+  overflow: hidden;
+}
+.import-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 160ms linear;
+}
+.import-bar.is-waiting > span {
+  width: 30%;
+  animation: import-waiting 1.4s ease-in-out infinite alternate;
+}
+@keyframes import-waiting {
+  to {
+    transform: translateX(233%);
+  }
+}
+.import-step {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.new-vault {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.new-vault .text-input {
+  color: var(--text);
+}
+.new-vault-place {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.new-vault-path {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
 }
 .vault-legacy {
   display: flex;
@@ -2574,13 +2856,39 @@ span.prop-place-cell {
 [data-desktop] .app.has-assistant .tab-bar {
   padding-right: 8px;
 }
-.assistant-model {
+/* the model in a chat, plain words until it is pointed at */
+.model-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   min-width: 0;
+  max-width: 200px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.model-button > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.model-button svg {
+  flex: none;
+  width: 12px;
   color: var(--text-faint);
-  font-size: var(--text-xs);
+}
+.model-button:hover:not(:disabled),
+.model-button[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--text);
+}
+.select-note {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 .assistant-header-actions {
   margin-left: auto;
@@ -2807,6 +3115,20 @@ span.prop-place-cell {
   font: inherit;
   padding: 4px 0;
   field-sizing: content;
+}
+/* the model and the switches go under the words */
+.assistant-input.has-tools {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.assistant-input.has-tools textarea {
+  flex-basis: 100%;
+}
+.assistant-input.has-tools .model-button {
+  margin-left: -6px;
+}
+.assistant-input.has-tools .assistant-options {
+  margin-left: auto;
 }
 .assistant-options {
   flex: none;
@@ -5592,6 +5914,30 @@ video.file-preview-player {
   gap: 12px;
 }
 .csv-dialog p {
+  margin: 0;
+}
+.csv-place {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.csv-place .select-button {
+  max-width: none;
+  width: 100%;
+}
+.csv-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-top: 6px;
+}
+.csv-step h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.csv-step .field-inline {
   margin: 0;
 }
 .csv-map {

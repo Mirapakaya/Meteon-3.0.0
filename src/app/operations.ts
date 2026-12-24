@@ -1,7 +1,7 @@
 import { docToDocx } from '../core/docx';
 import type { DocxPicture } from '../core/docx';
-import { htmlFileToMarkdown } from './htmlImport';
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { strToU8, zipSync } from 'fflate';
+import { drawIcons, iconsInDoc } from './iconExport';
 import { mathFonts, mathStyles, renderMathHtml, usesMath } from './mathExport';
 import {
   dailyInsertIndex,
@@ -11,18 +11,30 @@ import {
   findJournal,
   JOURNAL_TITLE,
 } from '../core/daily';
-import { fileIdsInDoc, remapFileIds } from '../core/doc';
-import { parseCsv, planArchiveImport } from '../core/importer';
-import type { ArchiveEntry } from '../core/importer';
+import { fileIdsInDoc, isBlankBlock, isBlankDoc, remapFileIds } from '../core/doc';
+import { parseCsv } from '../core/importer';
 import { canvasDoc, emptyCanvas } from '../core/canvas';
+import type { CanvasData, CanvasMode } from '../core/canvas';
+import { mindMap } from '../core/mindmap';
 import type { Command } from '../core/commands';
 import { applyCsvMapping, databaseFromCsv } from '../core/csvMerge';
 import type { CsvTarget } from '../core/csvMerge';
 import { defaultDatabase, fileIdsInProperties, findDatabaseOf, rowsOf } from '../core/database';
-import { displayTitle } from '../core/model';
-import type { FileId, FileMeta, PageId, PageKind, PropValue, Snapshot } from '../core/model';
+import { displayTitle, isRowTime } from '../core/model';
+import type {
+  DocNode,
+  FileId,
+  FileMeta,
+  PageId,
+  PageKind,
+  PageMeta,
+  PropValue,
+  Snapshot,
+  WorkspaceState,
+} from '../core/model';
 import { databaseFromSubpages, fieldsForMove, releaseRow } from '../core/properties';
-import { buildSite, docToHtml, standalonePage } from '../core/site';
+import { buildSite, commentsHtml, docToHtml, standalonePage } from '../core/site';
+import type { RenderContext } from '../core/site';
 import {
   applyTemplate,
   dailyTemplate,
@@ -43,7 +55,6 @@ import {
   createBackup,
   pageMarkdown,
   parseBackup,
-  planMarkdownImport,
   planRestore,
   referencedFileIds,
   safeFileName,
@@ -57,9 +68,9 @@ import { storeFiles } from './platform/attachments';
 import { desktop } from './platform/desktop';
 import { newId, pickFiles, saveFile, stamp } from './platform/files';
 import { getPreferences, setPreferences } from './platform/preferences';
-import { navigate, openPage, parseRoute } from './router';
+import { activeRoute, navigate, openPage, parseRoute } from './router';
 import type { Route } from './router';
-import { getTabs } from './tabs';
+import { closePeek, getTabs, targetPane } from './tabs';
 import type { PaneId } from './tabs';
 import { dateLocale, t, tp } from './i18n';
 import { confirmAction, openDialog, setUi, toast } from './ui';
@@ -72,26 +83,44 @@ export function expandPage(id: PageId | null): void {
   if (!expanded.includes(id)) setPreferences({ expanded: [...expanded, id] });
 }
 
+// a mind map and handwriting are canvases, shown their own way
+export type NewPageKind = PageKind | CanvasMode;
+
+function newCanvas(kind: NewPageKind): CanvasData | null {
+  if (kind === 'mindmap') return mindMap(newId);
+  if (kind === 'handwriting') return { ...emptyCanvas(), mode: 'handwriting' };
+  return kind === 'canvas' ? emptyCanvas() : null;
+}
+
 export function createPage(
-  options: { parentId?: PageId | null; title?: string; index?: number; open?: boolean; kind?: PageKind } = {},
+  options: {
+    parentId?: PageId | null;
+    title?: string;
+    index?: number;
+    open?: boolean;
+    kind?: NewPageKind;
+  } = {},
 ): PageId | null {
   const id = newId();
   const parentId = options.parentId ?? null;
   const kind = options.kind ?? 'page';
+  const canvas = newCanvas(kind);
   const result = run({
     type: 'page.create',
     id,
     parentId,
     now: Date.now(),
     title: options.title ?? '',
-    kind,
+    kind: canvas ? 'canvas' : (kind as PageKind),
     ...(kind === 'database' ? { database: defaultDatabase(newId) } : {}),
-    ...(kind === 'canvas' ? { doc: canvasDoc(emptyCanvas()) } : {}),
+    ...(canvas ? { doc: canvasDoc(canvas) } : {}),
     ...(options.index !== undefined ? { index: options.index } : {}),
   });
   if (!result.ok) return null;
   expandPage(parentId);
-  if (options.open !== false) {
+  // there is nothing to open in a folder, it is named where it shows
+  if (kind === 'folder') setUi({ renaming: id });
+  else if (options.open !== false) {
     setUi({ focusTitle: id, mobileSidebar: false });
     openPage(id);
   }
@@ -121,7 +150,7 @@ export function movePage(id: PageId, parentId: PageId | null, index?: number): b
 export function turnIntoDatabase(id: PageId): void {
   const state = getState();
   const page = state.pages[id];
-  if (!page || page.kind !== 'page' || page.encrypted || page.dailyDate) return;
+  if (!page || (page.kind !== 'page' && page.kind !== 'folder') || page.encrypted || page.dailyDate) return;
   const now = Date.now();
   const adopted = databaseFromSubpages(state.pages, id, newId, () => defaultDatabase(newId));
   const result = runAll([
@@ -155,8 +184,12 @@ export function turnIntoDatabase(id: PageId): void {
 export function turnIntoPage(id: PageId): void {
   const state = getState();
   const page = state.pages[id];
-  if (!page || page.kind !== 'database' || !page.database) return;
   const now = Date.now();
+  if (page?.kind === 'folder') {
+    if (run({ type: 'page.setKind', id, kind: 'page', now }).ok) openPage(id);
+    return;
+  }
+  if (!page || page.kind !== 'database' || !page.database) return;
   const database = page.database;
   runAll([
     ...childrenOf(state.pages, id).map((row): Command => ({
@@ -506,6 +539,8 @@ export function saveAsTemplate(id: PageId): void {
   const rowValues = parent?.database
     ? Object.fromEntries(
         parent.database.properties.flatMap((prop) => {
+          // a row made from the template is made then, not when this one was
+          if (isRowTime(prop.type)) return [];
           const written = writeProperty(prop, page.properties[prop.id]);
           return written === undefined ? [] : [[prop.name, written]];
         }),
@@ -534,11 +569,12 @@ export function revealPage(id: PageId): void {
   if (path !== null) void desktop?.vault?.reveal(path);
 }
 
-// the sides of the open tab that show something, a split tab has two
+// the sides of the open tab that show something, a split tab has two. the window over them comes first
 function panesShowing(match: (route: Route) => boolean): PaneId[] {
   const { tabs, active } = getTabs();
   const side = tabs.find((tab) => tab.id === active)?.side;
   const panes: PaneId[] = [];
+  if (targetPane() === 'peek' && match(activeRoute())) panes.push('peek');
   if (match(parseRoute(window.location.hash))) panes.push('main');
   if (side && match(parseRoute(side.hash))) panes.push('side');
   return panes;
@@ -555,7 +591,9 @@ export function trashPage(id: PageId): void {
   );
   const result = run({ type: 'page.trash', id, now: Date.now() });
   if (!result.ok) return;
+  if (affected[0] === 'peek') closePeek();
   for (const pane of affected) {
+    if (pane === 'peek') continue;
     if (page.parentId && !isEffectivelyTrashed(result.value.pages, page.parentId))
       navigate({ name: 'page', id: page.parentId, find: null }, { pane });
     else navigate({ name: 'home' }, { pane });
@@ -565,7 +603,9 @@ export function trashPage(id: PageId): void {
       label: t('toasts.undo'),
       run: () => {
         const restored = run({ type: 'page.restore', id });
-        if (restored.ok) for (const pane of affected) navigate({ name: 'page', id, find: null }, { pane });
+        if (!restored.ok) return;
+        for (const pane of affected)
+          if (pane !== 'peek') navigate({ name: 'page', id, find: null }, { pane });
       },
     },
   });
@@ -790,22 +830,36 @@ export async function exportPageHtml(id: PageId): Promise<void> {
     if (file)
       pictures.set(fileId, `data:${file.meta.type};base64,${bytesToBase64(new Uint8Array(file.data))}`);
   }
-  const body = docToHtml(doc, {
+  const renderIcon = await drawIcons([page.icon, ...iconsInDoc(doc)]);
+  const context: RenderContext = {
     titleOf: (other) => (state.pages[other] ? displayTitle(state.pages[other]!) : null),
-    // other pages are not in the file, their links stay as their names
-    href: () => null,
+    // other pages are not in the file, a link to one goes to the file it would be exported to beside this one
+    href: (other) =>
+      state.pages[other] && !state.pages[other]!.encrypted && !isEffectivelyTrashed(state.pages, other)
+        ? `${encodeURIComponent(safeFileName(displayTitle(state.pages[other]!)))}.html`
+        : null,
     assetPath: (fileId) => pictures.get(fileId) ?? '',
     renderMath: renderMathHtml,
-  });
+    renderIcon,
+    toFile: true,
+  };
+  const body = docToHtml(doc, context);
+  const comments = commentsHtml(doc, context);
   const title = displayTitle(page);
   let styles = '';
-  if (usesMath(body)) {
+  if (usesMath(body + comments)) {
     const fonts = await mathFonts();
     styles = mathStyles(
       (name) => `data:font/woff2;base64,${bytesToBase64(fonts.get(name) ?? new Uint8Array())}`,
     );
   }
-  const html = standalonePage(title, body, { font: getPreferences().font, icon: page.icon, styles });
+  const html = standalonePage(title, body, {
+    font: getPreferences().font,
+    icon: page.icon,
+    renderIcon,
+    styles,
+    comments,
+  });
   saveFile(`${safeFileName(title)}.html`, html, 'text/html;charset=utf-8');
 }
 
@@ -894,6 +948,11 @@ export async function exportPagePdf(id: PageId): Promise<void> {
   const spelling = root.spellcheck;
   root.spellcheck = false;
   for (const [element] of checked) element.spellcheck = false;
+  // the page's title names the pdf itself, its bookmarks are the headings under it
+  const titles = document.querySelectorAll('.page-title-heading');
+  for (const title of titles) title.setAttribute('role', 'presentation');
+  const windowTitle = document.title;
+  document.title = displayTitle(page);
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   try {
     const result = await desktop.exportPdf(displayTitle(page));
@@ -902,6 +961,8 @@ export async function exportPagePdf(id: PageId): Promise<void> {
   } finally {
     root.classList.remove('is-printing');
     delete root.dataset.printPane;
+    document.title = windowTitle;
+    for (const title of titles) title.removeAttribute('role');
     root.spellcheck = spelling;
     for (const [element, was] of checked) {
       if (was === null) element.removeAttribute('spellcheck');
@@ -973,11 +1034,18 @@ export async function publishSite(rootId: PageId | null = null): Promise<void> {
       ? (location.split(/[\\/]/).filter(Boolean).pop() ?? 'Meteon')
       : 'Meteon';
   try {
+    const shown = (root ? [root, ...descendantsOf(state.pages, root.id)] : livePages(state.pages)).filter(
+      (page) => !page.encrypted,
+    );
+    const renderIcon = await drawIcons(
+      shown.flatMap((page) => [page.icon, ...iconsInDoc(state.docs[page.id])]),
+    );
     const site = buildSite(state, {
       font: getPreferences().font,
       rootId,
       title,
       renderMath: renderMathHtml,
+      renderIcon,
     });
     const folder = safeFileName(title);
     const entries: Record<string, Uint8Array> = {};
@@ -1003,49 +1071,70 @@ export async function publishSite(rootId: PageId | null = null): Promise<void> {
   }
 }
 
-const MAX_IMPORT_BYTES = 500 * 1024 * 1024;
+// what is read whole has to fit in memory. a zip on a computer is not, see importFiles
+export const MAX_IMPORT_BYTES = 500 * 1024 * 1024;
 
-// notion exports sometimes wrap their parts in further zips
-function unzipAll(data: Uint8Array, depth = 0): ArchiveEntry[] {
-  const entries: ArchiveEntry[] = [];
-  for (const [path, bytes] of Object.entries(unzipSync(data))) {
-    if (path.endsWith('/')) continue;
-    if (/\.zip$/i.test(path) && depth < 2) entries.push(...unzipAll(bytes, depth + 1));
-    else entries.push({ path, data: bytes });
-  }
-  return entries;
-}
-
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`;
-}
-
-function message(error: unknown): string {
+export function message(error: unknown): string {
   return error instanceof Error ? error.message : 'unknown error';
 }
 
 // a csv has at most this many of its lines read, so a huge file can't stall the app
 const MAX_CSV_ROWS = 5000;
 
-// a picked csv's header and lines, or null once a toast has said why there is nothing to read
-async function readCsvFile(
-  file: File,
-): Promise<{ fileName: string; header: string[]; rows: string[][]; dropped: number } | null> {
+export interface CsvFile {
+  fileName: string;
+  lines: string[][];
+  // how many lines were past the most that are read
+  dropped: number;
+}
+
+// a picked csv's lines, or null once a toast has said why there is nothing to read
+async function readCsvFile(file: Pick<File, 'name' | 'size' | 'text'>): Promise<CsvFile | null> {
   if (file.size > MAX_IMPORT_BYTES) {
     toast(t('toasts.importTooLarge'), { tone: 'error' });
     return null;
   }
-  const [header, ...body] = parseCsv(await file.text());
-  if (!header || body.length === 0) {
+  const lines = parseCsv(await file.text());
+  if (lines.length === 0) {
     toast(t('toasts.csvEmpty'), { tone: 'error' });
     return null;
   }
-  return {
-    fileName: file.name,
-    header,
-    rows: body.slice(0, MAX_CSV_ROWS),
-    dropped: Math.max(0, body.length - MAX_CSV_ROWS),
-  };
+  // the first line is most often the names of the columns
+  const kept = lines.slice(0, MAX_CSV_ROWS + 1);
+  return { fileName: file.name, lines: kept, dropped: lines.length - kept.length };
+}
+
+// whether the rows of a csv can go on a page itself: into a database, or on an ordinary page as a database shown
+// there. the text of a locked page can't be added to
+export function takesCsv(page: PageMeta | undefined): boolean {
+  return page?.kind === 'database' ? page.database !== null : page?.kind === 'page' && !page.encrypted;
+}
+
+// asks for a csv's columns to be mapped. on a page that has something on it already it first asks whether the
+// rows go there or on a page of their own, the way notion does
+export async function importCsv(
+  file: Pick<File, 'name' | 'size' | 'text'>,
+  pageId: PageId | null,
+): Promise<void> {
+  const csv = await readCsvFile(file);
+  if (!csv) return;
+  commitEditors();
+  const state = getState();
+  const page = pageId ? state.pages[pageId] : undefined;
+  const open = (here: boolean) => openDialog({ kind: 'csv', ...csv, into: { pageId, here } });
+  if (!page || !takesCsv(page)) return open(false);
+  const started =
+    page.kind === 'database' ? rowsOf(state, page.id).length > 0 : !isBlankDoc(state.docs[page.id]);
+  if (!started) return open(true);
+  confirmAction({
+    title: t('csvImport.askTitle'),
+    body: t(page.kind === 'database' ? 'csvImport.askDatabase' : 'csvImport.askPage', {
+      page: displayTitle(page),
+    }),
+    confirmLabel: t('csvImport.askNew'),
+    onConfirm: () => open(false),
+    other: { label: t('csvImport.askHere'), run: () => open(true) },
+  });
 }
 
 // the rows of a csv added to a database, once its columns are mapped to the database's properties
@@ -1053,9 +1142,7 @@ export async function importCsvIntoDatabase(dbId: PageId): Promise<void> {
   const page = getState().pages[dbId];
   if (page?.kind !== 'database' || !page.database) return;
   const [file] = await pickFiles('.csv,text/csv', false);
-  if (!file) return;
-  const csv = await readCsvFile(file);
-  if (csv) openDialog({ kind: 'csv', ...csv, into: { dbId } });
+  if (file) await importCsv(file, dbId);
 }
 
 // the mapped rows of a csv added to a database. with matchByName a line naming a row the database has fills
@@ -1112,17 +1199,38 @@ export function mergeCsvIntoDatabase(
   return true;
 }
 
-// a csv as a database of its own under parentId, named after its file, its columns mapped to new properties
+// where a page made beside another goes: in the same place, or beside the database when the other is one of its rows
+export function besidePage(pages: WorkspaceState['pages'], pageId: PageId | null): PageId | null {
+  let parentId = pageId ? (pages[pageId]?.parentId ?? null) : null;
+  while (parentId && pages[parentId]?.kind === 'database') parentId = pages[parentId]!.parentId;
+  return parentId;
+}
+
+// a csv as a database of its own, named after its file, its columns mapped to new properties. it goes under
+// parentId, or is shown at the end of the page given as on, which is then the one it is under
 export function importCsvAsDatabase(
-  parentId: PageId | null,
+  place: { parentId: PageId | null } | { on: PageId },
   title: string,
   header: string[],
   rows: string[][],
   mapping: CsvTarget[],
 ): PageId | null {
+  const on = 'on' in place ? place.on : null;
+  const parentId = 'on' in place ? place.on : place.parentId;
+  // what is being written on the page is kept, the database goes after it
+  commitEditors();
+  const below = on ? (getState().docs[on]?.content ?? []) : [];
+  const last = below[below.length - 1];
   const made = databaseFromCsv(header, rows, mapping, newId);
   const id = newId();
   const now = Date.now();
+  const link: DocNode = { type: 'pageLink', attrs: { id, label: title, embed: true } };
+  const content: DocNode[] = [
+    ...(last && isBlankBlock(last) ? below.slice(0, -1) : below),
+    { type: 'paragraph', content: [link] },
+    { type: 'paragraph' },
+  ];
+  const shown: Command[] = on ? [{ type: 'page.setDoc', id: on, doc: { type: 'doc', content }, now }] : [];
   const result = runAll([
     {
       type: 'page.create',
@@ -1143,106 +1251,13 @@ export function importCsvAsDatabase(
       properties: row.values,
       index,
     })),
+    ...shown,
   ]);
   if (!result.ok) return null;
   expandPage(parentId);
-  openPage(id);
+  openPage(on ?? id);
   toast(t('toasts.csvImported', { count: made.rows.length, database: displayTitle({ title }) }));
   return id;
-}
-
-export async function importMarkdown(parentId: PageId | null = null): Promise<void> {
-  const picked = await pickFiles(
-    '.md,.markdown,.mdown,.txt,.html,.htm,.csv,.pdf,.zip,text/markdown,text/plain,text/html,text/csv,application/pdf,application/zip',
-    true,
-  );
-  if (picked.length === 0) return;
-  // a csv picked on its own has its columns mapped first, a csv in a folder or an archive comes in as it is
-  if (picked.length === 1 && /\.csv$/i.test(picked[0]!.name)) {
-    const csv = await readCsvFile(picked[0]!);
-    if (csv) openDialog({ kind: 'csv', ...csv, into: { parentId } });
-    return;
-  }
-  const tooLarge = picked.filter((file) => file.size > MAX_IMPORT_BYTES);
-  const files = picked.filter((file) => file.size <= MAX_IMPORT_BYTES);
-  try {
-    const entries: ArchiveEntry[] = [];
-    const texts: Array<{ name: string; text: string }> = [];
-    for (const file of files) {
-      if (/\.zip$/i.test(file.name)) entries.push(...unzipAll(new Uint8Array(await file.arrayBuffer())));
-      // a csv becomes a database with a row for each line, the way notion's csv export does
-      else if (/\.csv$/i.test(file.name))
-        entries.push({ path: file.name, data: new Uint8Array(await file.arrayBuffer()) });
-      // a pdf becomes a page of its words, its headings, paragraphs and lists as they look
-      else if (/\.pdf$/i.test(file.name)) {
-        const { pdfToMarkdown } = await import('./pdfImport');
-        const title = file.name.replace(/\.pdf$/i, '');
-        texts.push({
-          name: `${title}.md`,
-          text: `# ${title}\n\n${await pdfToMarkdown(new Uint8Array(await file.arrayBuffer()))}`,
-        });
-      }
-      // html pages come in as the markdown they say, named the same
-      else if (/\.html?$/i.test(file.name))
-        texts.push({
-          name: file.name.replace(/\.html?$/i, '.md'),
-          text: htmlFileToMarkdown(await file.text(), file.name.replace(/\.html?$/i, '')),
-        });
-      else texts.push({ name: file.name, text: await file.text() });
-    }
-    // html pages in a zip, such as notion's html export, are read as markdown beside the files they use
-    for (const [index, entry] of entries.entries()) {
-      if (!/\.html?$/i.test(entry.path)) continue;
-      const name = entry.path
-        .split('/')
-        .pop()!
-        .replace(/\.html?$/i, '');
-      entries[index] = {
-        path: entry.path.replace(/\.html?$/i, '.md'),
-        data: strToU8(htmlFileToMarkdown(strFromU8(entry.data), name)),
-      };
-    }
-    if (entries.length === 0 && texts.length === 0) throw new Error(t('toasts.importTooLarge'));
-    const state = getState();
-    const now = Date.now();
-    const archive = entries.length ? planArchiveImport(state, entries, parentId, newId, now) : null;
-    const loose = texts.length ? planMarkdownImport(state, texts, parentId, newId, now) : null;
-    // attachments are saved first so no imported page points at a file that is not stored
-    const fileIds = new Map<string, string>();
-    if (archive && archive.files.length > 0) {
-      const stored = await getSession().addFiles(
-        archive.files.map((file) => ({ meta: file.meta, data: file.data.slice().buffer as ArrayBuffer })),
-      );
-      if (!stored.ok) throw new Error(stored.error);
-      archive.files.forEach((file, index) => fileIds.set(file.meta.id, stored.value[index]!.id));
-    }
-    const pages = [...(archive?.pages ?? []), ...(loose?.pages ?? [])];
-    if (pages.length === 0) throw new Error(t('toasts.noMarkdownFound'));
-    const docs = Object.fromEntries(
-      Object.entries({ ...archive?.docs, ...loose?.docs }).map(([id, doc]) => [
-        id,
-        remapFileIds(doc, fileIds),
-      ]),
-    );
-    const result = run({ type: 'pages.insert', pages, docs });
-    if (!result.ok) return;
-    expandPage(parentId);
-    const notes = [
-      tooLarge.length ? `${plural(tooLarge.length, 'file')} too large` : '',
-      archive?.files.length ? plural(archive.files.length, 'attachment') : '',
-      ...(archive?.problems ?? []),
-    ].filter(Boolean);
-    const notesStr = notes.length ? ` (${notes.join(', ')})` : '';
-    toast(
-      pages.length === 1
-        ? t('toasts.importedSingle', { notes: notesStr })
-        : t('toasts.importedPlural', { count: pages.length, notes: notesStr }),
-    );
-    const top = pages.filter((page) => page.parentId === parentId);
-    if (top.length === 1) openPage(top[0]!.id);
-  } catch (error) {
-    toast(t('toasts.importFailed', { error: message(error) }), { tone: 'error' });
-  }
 }
 
 export async function restoreBackup(): Promise<void> {

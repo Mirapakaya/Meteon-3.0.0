@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { PageId } from '../core/model';
+import type { ImportJob } from './importJob';
 
 export type SettingsSection =
   'general' | 'language' | 'appearance' | 'assistant' | 'sync' | 'vault' | 'plugins' | 'about';
@@ -8,6 +9,7 @@ export type Dialog =
   | { kind: 'settings'; section?: SettingsSection }
   | { kind: 'shortcuts' }
   | { kind: 'welcome' }
+  | { kind: 'newVault' }
   | { kind: 'move'; pageId: PageId }
   | { kind: 'history'; pageId: PageId }
   | { kind: 'icon'; pageId: PageId }
@@ -41,11 +43,17 @@ export type Dialog =
   | {
       kind: 'csv';
       fileName: string;
-      header: string[];
-      rows: string[][];
+      lines: string[][];
       dropped: number;
-      into: { dbId: PageId } | { parentId: PageId | null };
+      into: CsvPlace;
     };
+
+// where the rows of a csv go: into the page it was imported on, or a page of their own. there is no such page
+// when it was imported from the sidebar
+export interface CsvPlace {
+  pageId: PageId | null;
+  here: boolean;
+}
 
 // a question asked before something that can't be undone. it opens over whatever dialog is showing, such
 // as settings, which is still there once it is answered
@@ -57,6 +65,8 @@ export interface Confirm {
   onConfirm: () => void;
   // when it is turned down or closed, so whatever waits on the answer hears no too
   onCancel?: () => void;
+  // another way to go ahead, offered in place of the button that turns it down
+  other?: { label: string; run: () => void };
 }
 
 export interface Toast {
@@ -72,6 +82,8 @@ export interface UiState {
   paletteForSide: boolean;
   dialog: Dialog | null;
   confirm: Confirm | null;
+  // an import that takes long enough to show how far it is
+  importing: ImportJob | null;
   toasts: Toast[];
   mobileSidebar: boolean;
   // the hidden sidebar shown over the page while the pointer is on it
@@ -90,6 +102,7 @@ let state: UiState = {
   paletteForSide: false,
   dialog: null,
   confirm: null,
+  importing: null,
   toasts: [],
   mobileSidebar: false,
   sidebarPeek: false,

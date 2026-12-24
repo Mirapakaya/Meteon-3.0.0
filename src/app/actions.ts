@@ -28,6 +28,7 @@ import {
   History,
   Home,
   LayoutDashboard,
+  Waypoints,
   LayoutTemplate,
   BookOpen,
   Maximize2,
@@ -57,7 +58,6 @@ import {
   exportBackup,
   exportPageMarkdown,
   exportPagePdf,
-  importMarkdown,
   openToday,
   publishSite,
   restoreBackup,
@@ -85,6 +85,7 @@ import { activeRoute, navigate } from './router';
 import { pluginActions } from './plugins/registry';
 import { getUi, openDialog, setUi, toast } from './ui';
 import { t } from './i18n';
+import { importMarkdown } from './importFiles';
 import { getState } from './workspace';
 import {
   createAcpSession,
@@ -249,8 +250,24 @@ export const ACTIONS: Action[] = [
     label: 'New canvas',
     group: 'General',
     icon: LayoutDashboard,
-    keywords: 'whiteboard board diagram mind map',
+    keywords: 'whiteboard board diagram',
     run: () => createPage({ kind: 'canvas' }),
+  },
+  {
+    id: 'page.newMindMap',
+    label: 'New mind map',
+    group: 'General',
+    icon: Waypoints,
+    keywords: 'mind map tree brainstorm topics branches',
+    run: () => createPage({ kind: 'mindmap' }),
+  },
+  {
+    id: 'page.newHandwriting',
+    label: 'New handwriting',
+    group: 'General',
+    icon: PenLine,
+    keywords: 'pen stylus ink sketch draw notebook paper',
+    run: () => createPage({ kind: 'handwriting' }),
   },
   {
     id: 'page.fromTemplate',

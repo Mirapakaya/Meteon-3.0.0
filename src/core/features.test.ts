@@ -5,7 +5,7 @@ import type { Command } from './commands';
 import { fileIdsInDoc } from './doc';
 import { MAX_SNAPSHOTS_PER_PAGE, snapshotDue, snapshotsToPrune, SNAPSHOT_INTERVAL_MS } from './history';
 import { inlineText } from './doc';
-import { parseCsv, planArchiveImport, readImportedFile } from './importer';
+import { archiveImportSteps, pageLinks, parseCsv, planArchiveImport, readImportedFile } from './importer';
 import { markdownToDoc } from './markdown/parse';
 import { docToMarkdown } from './markdown/serialize';
 import { emptyWorkspace, newPageMeta, SCHEMA_VERSION } from './model';
@@ -244,6 +244,44 @@ describe('notion and folder imports', () => {
     expect(plan.docs[byTitle('Middlemarch').id]).toEqual({ type: 'doc', content: [{ type: 'paragraph' }] });
   });
 
+  it('needs only the size of a file that is not a page, and gives back where it is', () => {
+    const archive = [
+      { path: 'Trip/Plan.md', data: encode('![Map](map.png)\n\n[Ticket](ticket.pdf)') },
+      { path: 'Trip/map.png', size: 5_000_000_000, index: 1 },
+      { path: 'Trip/ticket.pdf', size: 12, index: 2 },
+      { path: 'Trip/unused.mov', size: 900, index: 3 },
+    ];
+    let m = 0;
+    const steps = archiveImportSteps(emptyWorkspace(), archive, null, () => `p${m++}`, 5);
+    // a step for each page, with how much text has been read
+    expect(steps.next()).toEqual({ done: false, value: archive[0]!.data!.length });
+    const end = steps.next();
+    expect(end.done).toBe(true);
+    const files = (end.value as ReturnType<typeof planArchiveImport<(typeof archive)[number]>>).files;
+    expect(files.map(({ meta, entry }) => [meta.name, meta.size, entry.index])).toEqual([
+      ['map.png', 5_000_000_000, 1],
+      ['ticket.pdf', 12, 2],
+    ]);
+  });
+
+  it('gives rows of the same name their own pages in turn', () => {
+    const table = [
+      { path: `List ${id('a')}.csv`, data: encode('Name,Count\nSame,1\nSame,2\nSame,3\n') },
+      { path: `List/Same ${id('b')}.md`, data: encode('# Same\n\nCount: 1\n\nfirst') },
+      { path: `List/Same ${id('c')}.md`, data: encode('# Same\n\nCount: 2\n\nsecond') },
+    ];
+    let m = 0;
+    const made = planArchiveImport(emptyWorkspace(), table, null, () => `p${m++}`, 5);
+    const list = made.pages.find((page) => page.kind === 'database')!;
+    const rows = made.pages.filter((page) => page.parentId === list.id);
+    const count = list.database!.properties[0]!.id;
+    expect(rows.map((row) => [row.properties[count], inlineText(made.docs[row.id]!.content![0]!)])).toEqual([
+      [1, 'first'],
+      [2, 'second'],
+      [3, ''],
+    ]);
+  });
+
   it('produces pages the insert command accepts', () => {
     const state = run(emptyWorkspace(), { type: 'pages.insert', pages: plan.pages, docs: plan.docs });
     expect(livePages(state.pages)).toHaveLength(7);
@@ -254,6 +292,136 @@ describe('notion and folder imports', () => {
       ['a', 'b "c"', 'd'],
       ['1', '2', '3'],
     ]);
+  });
+});
+
+describe("notion exports that leave the id off a page's folder", () => {
+  const id = (n: number) => String(n).repeat(32).slice(0, 32);
+  const importing = (files: Record<string, string>) => {
+    let n = 0;
+    const entries = Object.entries(files).map(([path, text]) => ({ path, data: encode(text) }));
+    const plan = planArchiveImport(emptyWorkspace(), entries, null, () => `p${n++}`, 5);
+    const titleOf = (pageId: string | null) => plan.pages.find((page) => page.id === pageId)?.title ?? null;
+    return { plan, tree: plan.pages.map((page) => [page.title, titleOf(page.parentId)]).sort() };
+  };
+
+  it('puts the pages in a folder under the page of its name, however deep they go', () => {
+    const { plan, tree } = importing({
+      [`Trip ${id(1)}.md`]: `# Trip\n\n[Packing](Trip/Packing%20${id(2)}.md)`,
+      [`Trip/Packing ${id(2)}.md`]: '# Packing\n\nSocks',
+      [`Trip/Packing/Shoes ${id(3)}.md`]: '# Shoes',
+      [`Trip/Packing/Shoes/Boots ${id(4)}.md`]: '# Boots',
+      'Plain.md': '# Plain',
+      'Plain/Inside.md': '# Inside',
+      'Loose/Note.md': '# Note',
+    });
+    expect(tree).toEqual([
+      ['Boots', 'Shoes'],
+      ['Inside', 'Plain'],
+      ['Loose', null],
+      ['Note', 'Loose'],
+      ['Packing', 'Trip'],
+      ['Plain', null],
+      ['Shoes', 'Packing'],
+      ['Trip', null],
+    ]);
+    // the text of the page is still there, no empty page stands in for its folder
+    const packing = plan.pages.find((page) => page.title === 'Packing')!;
+    expect(plan.docs[packing.id]!.content![0]!.content![0]!.text).toBe('Socks');
+  });
+
+  it('gives a database in a page its own rows', () => {
+    const { plan, tree } = importing({
+      [`Work ${id(1)}.md`]: '# Work',
+      [`Work/Tasks ${id(2)}.csv`]: 'Name,Hours\nPaint,3\nSand,2',
+      [`Work/Tasks/Paint ${id(3)}.md`]: '# Paint\n\nHours: 3\n\nTwo coats',
+      [`Work/Tasks/Paint/Colours ${id(4)}.md`]: '# Colours',
+    });
+    expect(tree).toEqual([
+      ['Colours', 'Paint'],
+      ['Paint', 'Tasks'],
+      ['Sand', 'Tasks'],
+      ['Tasks', 'Work'],
+      ['Work', null],
+    ]);
+    const hours = plan.pages.find((page) => page.title === 'Tasks')!.database!.properties[0]!;
+    expect(plan.pages.find((page) => page.title === 'Paint')!.properties).toEqual({ [hours.id]: 3 });
+  });
+
+  it('keeps relations between databases, by the names of the pages they link to', () => {
+    const { plan } = importing({
+      [`CRM ${id(1)}.md`]: '# CRM',
+      [`CRM/People ${id(2)}_all.csv`]:
+        'Name,Company,Notes\n' +
+        `Ana,"Acme, Inc. (CRM/Companies/Acme,%20Inc%20${id(4)}.md)",Met (twice)\n` +
+        `Bo,"Acme, Inc. (CRM/Companies/Acme,%20Inc%20${id(4)}.md), Beta (labs) (../Companies/Beta%20(labs)%20${id(5)}.md)",\n` +
+        'Cy,,',
+      [`CRM/People/Ana ${id(3)}.md`]: `# Ana\n\nCompany: Acme, Inc. (../Companies/Acme,%20Inc%20${id(4)}.md)\n\nHi`,
+      [`CRM/Companies ${id(6)}.csv`]: 'Name,Size\n"Acme, Inc.",10\nBeta (labs),20',
+      [`CRM/Companies/Acme, Inc ${id(4)}.md`]: '# Acme, Inc.',
+      [`CRM/Companies/Beta (labs) ${id(5)}.md`]: '# Beta (labs)',
+    });
+    const page = (title: string) => plan.pages.find((item) => item.title === title)!;
+    const [company, notes] = page('People').database!.properties;
+    expect(company).toMatchObject({ name: 'Company', type: 'relation', relation: page('Companies').id });
+    expect(company!.options).toEqual([]);
+    expect(notes!.type).not.toBe('relation');
+    expect(page('Ana').properties[company!.id]).toEqual(['Acme, Inc.']);
+    expect(page('Bo').properties[company!.id]).toEqual(['Acme, Inc.', 'Beta (labs)']);
+    expect(page('Cy').properties[company!.id]).toBeUndefined();
+    expect(plan.docs[page('Ana').id]!.content!.map((node) => node.content?.[0]?.text)).toEqual(['Hi']);
+  });
+
+  it('joins relations that link the same pages both ways into a two-way one', () => {
+    const link = (title: string, n: number) => `${title} (${title}%20${id(n)}.md)`;
+    const { plan } = importing({
+      [`Books ${id(1)}.csv`]: `Name,Author,Next\nEmma,${link('Jane', 4)},${link('Persuasion', 3)}\nPersuasion,${link('Jane', 4)},`,
+      [`Books/Emma ${id(2)}.md`]: '# Emma',
+      [`Books/Persuasion ${id(3)}.md`]: '# Persuasion',
+      [`Authors ${id(5)}.csv`]: `Name,Wrote,Favourite\nJane,"${link('Emma', 2)}, ${link('Persuasion', 3)}",${link('Emma', 2)}`,
+      [`Authors/Jane ${id(4)}.md`]: '# Jane',
+    });
+    const props = (title: string) => plan.pages.find((page) => page.title === title)!.database!.properties;
+    const [author, next] = props('Books');
+    const [wrote, favourite] = props('Authors');
+    expect(author!.backProp).toBe(wrote!.id);
+    expect(wrote!.backProp).toBe(author!.id);
+    expect([next!.backProp, favourite!.backProp]).toEqual([undefined, undefined]);
+    expect(next!.relation).toBe(plan.pages.find((page) => page.title === 'Books')!.id);
+  });
+
+  it('reads a relation to pages outside the export by their names', () => {
+    const path = `Networking%20Tracker/Networking%20Tracker/Name%20Name%2035f5a672d5be809aa891dc9bb5660b66.csv`;
+    expect(pageLinks(`Name Name (${path})`)).toEqual([{ title: 'Name Name', path }]);
+    expect(
+      pageLinks(`One (https://www.notion.so/One-0123?pvs=21), Two (Two%20${id(2)}.md)`)?.map(
+        ({ title }) => title,
+      ),
+    ).toEqual(['One', 'Two']);
+    // words that only look a little like one stay words
+    expect(pageLinks('Bread (rye), milk')).toBeNull();
+    expect(pageLinks('See (readme.md)')).toBeNull();
+    const { plan } = importing({ 'Log.csv': `Name,Who\nCall,Name Name (${path})` });
+    const who = plan.pages.find((page) => page.title === 'Log')!.database!.properties[0]!;
+    expect(who.type).toBe('relation');
+    expect(who.relation).toBeUndefined();
+    expect(plan.pages.find((page) => page.title === 'Call')!.properties[who.id]).toEqual(['Name Name']);
+    // a csv merged into a database already there matches the pages by name too
+    expect(parseCsv(`Name,Who\nCall,Name Name (${path})`)[1]).toEqual(['Call', 'Name Name']);
+  });
+
+  it('tells two pages of one name apart by which links to the subpage', () => {
+    const { plan } = importing({
+      [`Notes ${id(1)}.md`]: `# Notes\n\n[One](Notes/One%20${id(3)}.md)`,
+      [`Notes ${id(2)}.md`]: `# Notes\n\n[Two](Notes/Two%20${id(4)}.md)`,
+      [`Notes/One ${id(3)}.md`]: '# One',
+      [`Notes/Two ${id(4)}.md`]: '# Two',
+    });
+    const parent = (title: string) => plan.pages.find((page) => page.title === title)!.parentId;
+    const links = (pageId: string | null) => plan.docs[pageId!]!.content![0]!.content![0]!.attrs!.label;
+    expect(parent('One')).not.toBe(parent('Two'));
+    expect(links(parent('One'))).toBe('One');
+    expect(links(parent('Two'))).toBe('Two');
   });
 });
 

@@ -3,11 +3,12 @@ import { Editor } from '@tiptap/core';
 import { CellSelection } from '@tiptap/pm/tables';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DocNode } from '../../core/model';
-import { selectBlockRange } from './BlockSelect';
+import { selectBlocks } from './BlockSelect';
 import { changeCase, setBlockBackground, setHeading, turnInto } from './EditorMenus';
 import { createExtensions } from './extensions';
 import { tagDecorations } from './Extras';
 import type { DecorationSet } from '@tiptap/pm/view';
+import type { SlashOptions } from './SlashCommand';
 
 // code blocks watch the vault's pages for bases, there is no vault open here
 vi.mock('./bases', async (original) => ({
@@ -173,7 +174,7 @@ describe('the editor', () => {
       type: 'doc',
       content: [p('Before'), { type: 'image', attrs: { src: 'https://example.org/cat.png', alt: 'cat' } }],
     });
-    selectBlockRange(target.view, { from: 0, to: target.state.doc.content.size });
+    selectBlocks(target.view, [{ from: 0, to: target.state.doc.content.size }]);
     const data = new DataTransfer();
     const event = new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true });
     target.view.dom.dispatchEvent(event);
@@ -233,6 +234,61 @@ describe('turn into', () => {
     const second = target.state.doc.child(0).nodeSize;
     turnInto(target, second, { kind: 'callout' });
     expect(json(target).content![1]!.type).toBe('callout');
+  });
+
+  it('turns a callout as a whole, its title being its first line', () => {
+    const item = (text: string) => ({ type: 'listItem', content: [p(text)] });
+    const callout = (title: string | null, ...content: unknown[]) => ({
+      type: 'callout',
+      attrs: { tone: 'tip', title },
+      content,
+    });
+    const full = callout('Title', p('One'), { type: 'bulletList', content: [item('Dot')] });
+    const turned = (block: unknown, target: Parameters<typeof turnInto>[2], ...after: unknown[]) => {
+      const editor = make({
+        type: 'doc',
+        content: [p('Before'), block, ...(after.length ? after : [p('After')])],
+      });
+      turnInto(editor, 8, target);
+      return editor.state.doc.toString().replace('doc(paragraph("Before"), ', '').slice(0, -1);
+    };
+    const rest = 'paragraph("One"), bulletList(listItem(paragraph("Dot")))';
+    const after = ', paragraph("After")';
+    expect(turned(full, { kind: 'paragraph' })).toBe(`paragraph("Title"), ${rest}${after}`);
+    expect(turned(full, { kind: 'heading', level: 2 })).toBe(`heading("Title"), ${rest}${after}`);
+    expect(turned(full, { kind: 'blockquote' })).toBe(`blockquote(paragraph("Title"), ${rest})${after}`);
+    expect(turned(full, { kind: 'toggle' })).toBe(
+      `details(detailsSummary("Title"), detailsContent(${rest}))${after}`,
+    );
+    expect(turned(full, { kind: 'bulletList' })).toBe(
+      `bulletList(listItem(paragraph("Title"), ${rest}))${after}`,
+    );
+    expect(turned(full, { kind: 'codeBlock' })).toBe(`codeBlock("Title\\nOne\\nDot")${after}`);
+    expect(turned(full, { kind: 'callout' })).toContain('callout(');
+    expect(turned(callout(null, p('x = 1')), { kind: 'equation' })).toBe(`blockMath${after}`);
+    // a line something links to keeps its id
+    const linked = make({
+      type: 'doc',
+      content: [callout(null, { ...p('One'), attrs: { blockId: 'abc' } }), p('After')],
+    });
+    turnInto(linked, 0, { kind: 'paragraph' });
+    expect(linked.state.doc.firstChild!.attrs.blockId).toBe('abc');
+    // only a title, and one next to a list of the same kind
+    expect(turned(callout('Alone', p('')), { kind: 'paragraph' })).toBe(`paragraph("Alone")${after}`);
+    expect(
+      turned(callout(null, p('One')), { kind: 'bulletList' }, { type: 'bulletList', content: [item('Two')] }),
+    ).toBe('bulletList(listItem(paragraph("One")), listItem(paragraph("Two")))');
+  });
+
+  it('turns every line of a quote rather than only its first', () => {
+    const quote = { type: 'blockquote', content: [p('One'), p('Two')] };
+    const target = make({ type: 'doc', content: [quote, p('After')] });
+    turnInto(target, 0, { kind: 'callout' });
+    expect(target.state.doc.toString()).toBe(
+      'doc(callout(paragraph("One"), paragraph("Two")), paragraph("After"))',
+    );
+    turnInto(target, 0, { kind: 'paragraph' });
+    expect(target.state.doc.toString()).toBe('doc(paragraph("One"), paragraph("Two"), paragraph("After"))');
   });
 
   it('colours the whole block rather than its words', () => {
@@ -434,6 +490,76 @@ describe('finding words in a folded toggle', () => {
     setFindQuery(target.state, target.view.dispatch, 'treasure');
     expect(json(target).content![0]!.attrs?.open).toBe(true);
   });
+
+  it('steps on to matches in folded toggles and callouts, and leaves one matched by its title folded', async () => {
+    const { getFindState, setFindQuery, stepFind } = await import('./Blocks');
+    const toggle = (title: string, inside: string) => ({
+      type: 'details',
+      attrs: { open: false },
+      content: [
+        { type: 'detailsSummary', content: [{ type: 'text', text: title }] },
+        { type: 'detailsContent', content: [p(inside)] },
+      ],
+    });
+    const target = make({
+      type: 'doc',
+      content: [
+        p('treasure'),
+        toggle('treasure map', 'nothing'),
+        toggle('Chest', 'treasure'),
+        { type: 'callout', attrs: { tone: 'note', fold: '-', title: 'Cave' }, content: [p('treasure')] },
+        p('last treasure'),
+      ],
+    });
+    target.commands.setTextSelection(1);
+    setFindQuery(target.state, target.view.dispatch, 'treasure');
+    const seen: string[] = [];
+    for (let step = 0; step < 5; step++) {
+      stepFind(target.state, target.view.dispatch, 1);
+      const { from, to } = target.state.selection;
+      seen.push(`${getFindState(target.state).current} ${target.state.doc.textBetween(from, to)}`);
+    }
+    expect(seen).toEqual([1, 2, 3, 4, 0].map((index) => `${index} treasure`));
+    const blocks = json(target).content!;
+    expect(blocks.slice(1, 4).map((block) => block.attrs?.open ?? block.attrs?.fold)).toEqual([
+      false,
+      true,
+      '+',
+    ]);
+  });
+
+  it('shows the tab and the code a match is in while it is still being typed', async () => {
+    const { setFindQuery } = await import('./Blocks');
+    const { showAround } = await import('./showAround');
+    const target = make({
+      type: 'doc',
+      content: [
+        {
+          type: 'tabs',
+          content: [
+            { type: 'tab', attrs: { title: 'One' }, content: [p('nothing')] },
+            { type: 'tab', attrs: { title: 'Two' }, content: [p('treasure')] },
+          ],
+        },
+        {
+          type: 'codeBlock',
+          attrs: { language: 'mermaid' },
+          content: [{ type: 'text', text: 'graph TD; gold-->B;' }],
+        },
+      ],
+    });
+    const dom = target.view.dom;
+    const find = (words: string) => {
+      setFindQuery(target.state, target.view.dispatch, words);
+      showAround(dom.querySelector('.find-match.is-current')!);
+    };
+    expect(dom.querySelector('.tabs-panels')!.getAttribute('data-active')).toBe('1');
+    find('treasure');
+    expect(dom.querySelector('.tabs-panels')!.getAttribute('data-active')).toBe('2');
+    expect(dom.querySelector('.is-mermaid')!.classList.contains('hide-code')).toBe(true);
+    find('gold');
+    expect(dom.querySelector('.is-mermaid')!.classList.contains('hide-code')).toBe(false);
+  });
 });
 
 describe('pasting a list', () => {
@@ -565,6 +691,54 @@ describe('turning a line into a toggle', () => {
   });
 });
 
+describe('making a toggle of a line with blocks under it', () => {
+  const page = (title: string) => ({
+    type: 'doc',
+    content: [
+      p(title),
+      p('One'),
+      p('Two'),
+      { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'Next' }] },
+      p('Three'),
+    ],
+  });
+  const shape = (target: Editor) => json(target).content!.map((node) => node.type);
+  const inside = (target: Editor) =>
+    json(target).content![0]!.content![1]!.content!.map((node) => node.content?.[0]?.text ?? '');
+
+  it('folds them in when > is typed in front of it', () => {
+    const target = make(page('Plans'));
+    target.commands.setTextSelection(1);
+    type(target, '> ');
+    expect(shape(target)).toEqual(['details', 'heading', 'paragraph']);
+    expect(inside(target)).toEqual(['One', 'Two']);
+    expect(json(target).content![0]!.attrs?.open).toBe(false);
+  });
+
+  it('folds them in from the slash menu too, but a new empty toggle leaves them where they are', async () => {
+    const { BLOCK_ITEMS } = await import('./SlashCommand');
+    for (const [id, level] of [
+      ['toggle', null],
+      ['toggleH2', 2],
+    ] as const) {
+      const run = BLOCK_ITEMS.find((item) => item.id === id)!.run;
+      const target = make(page('Plans/tog'));
+      target.commands.setTextSelection(10);
+      run(target, { from: 6, to: 10 }, {} as SlashOptions);
+      expect(shape(target)).toEqual(['details', 'heading', 'paragraph']);
+      expect(inside(target)).toEqual(['One', 'Two']);
+      expect(json(target).content![0]!.content![0]).toMatchObject({
+        attrs: { level },
+        content: [{ text: 'Plans' }],
+      });
+      const empty = make(page('/tog'));
+      empty.commands.setTextSelection(5);
+      run(empty, { from: 1, to: 5 }, {} as SlashOptions);
+      expect(shape(empty)).toEqual(['details', 'paragraph', 'paragraph', 'heading', 'paragraph']);
+    }
+  });
+});
+
 describe('turning several blocks at once', () => {
   it('turns every selected item of a list into a checklist', async () => {
     const { selectedTextBlocks } = await import('./BlockHandle');
@@ -577,10 +751,75 @@ describe('turning several blocks at once', () => {
     target.commands.setTextSelection({ from: 3, to: target.state.doc.content.size - 3 });
     const range = selectedTextBlocks(target.state)!;
     expect(range).not.toBeNull();
-    turnBlocks(target, range, { kind: 'taskList' });
+    turnBlocks(target, [range], { kind: 'taskList' });
     const doc = json(target);
     expect(doc.content!.map((node) => node.type)).toEqual(['taskList']);
     expect(doc.content![0]!.content).toHaveLength(3);
+  });
+});
+
+describe('items of a list taken out of it', () => {
+  const item = (text: string, ...under: unknown[]) => ({ type: 'listItem', content: [p(text), ...under] });
+  const list = (...items: unknown[]) => ({ type: 'orderedList', content: items });
+  const itemAt = (target: Editor, text: string, end = false) => {
+    let found = -1;
+    target.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'listItem' && node.firstChild!.textContent === text)
+        found = end ? pos + node.nodeSize : pos;
+    });
+    return found;
+  };
+
+  it('keep their words side by side, in a list in their column', async () => {
+    const { turnBlocks } = await import('./EditorMenus');
+    const one = make({ type: 'doc', content: [list(item('A'), item('B', list(item('B1'))), item('C'))] });
+    turnInto(one, itemAt(one, 'B'), { kind: 'columns', count: 2 });
+    expect(one.state.doc.toString()).toBe(
+      'doc(orderedList(listItem(paragraph("A"))), columns(column(orderedList(listItem(paragraph("B"), orderedList(listItem(paragraph("B1")))))), column(paragraph)), orderedList(listItem(paragraph("C"))))',
+    );
+    one.destroy();
+    const several = make({ type: 'doc', content: [list(item('A'), item('B'), item('C'))] });
+    turnBlocks(several, [{ from: itemAt(several, 'A'), to: itemAt(several, 'B', true) }], {
+      kind: 'columns',
+      count: 2,
+    });
+    expect(several.state.doc.toString()).toBe(
+      'doc(columns(column(orderedList(listItem(paragraph("A")))), column(orderedList(listItem(paragraph("B"))))), orderedList(listItem(paragraph("C"))))',
+    );
+    several.commands.undo();
+    expect(several.state.doc.toString()).toBe(
+      'doc(orderedList(listItem(paragraph("A")), listItem(paragraph("B")), listItem(paragraph("C"))))',
+    );
+  });
+
+  it('go into one callout as a list', async () => {
+    const { turnBlocks } = await import('./EditorMenus');
+    const target = make({ type: 'doc', content: [list(item('A'), item('B'), item('C'))] });
+    turnBlocks(target, [{ from: itemAt(target, 'B'), to: itemAt(target, 'C', true) }], { kind: 'callout' });
+    expect(target.state.doc.toString()).toBe(
+      'doc(orderedList(listItem(paragraph("A"))), callout(orderedList(listItem(paragraph("B")), listItem(paragraph("C")))))',
+    );
+    expect(target.state.selection.$from.parent.textContent).toBe('B');
+  });
+
+  it('take the list with them when none is left', () => {
+    const target = make({
+      type: 'doc',
+      content: [list(item('A', list(item('A1'), item('A2'))), item('B')), p('End')],
+    });
+    const nested = { from: itemAt(target, 'A1'), to: itemAt(target, 'A2', true) };
+    selectBlocks(target.view, [nested]);
+    target.view.someProp('handleKeyDown', (handler) =>
+      handler(target.view, new KeyboardEvent('keydown', { key: 'Backspace' })),
+    );
+    expect(target.state.doc.toString()).toBe(
+      'doc(orderedList(listItem(paragraph("A")), listItem(paragraph("B"))), paragraph("End"))',
+    );
+    selectBlocks(target.view, [{ from: itemAt(target, 'A'), to: itemAt(target, 'B', true) }]);
+    target.view.someProp('handleKeyDown', (handler) =>
+      handler(target.view, new KeyboardEvent('keydown', { key: 'Delete' })),
+    );
+    expect(target.state.doc.toString()).toBe('doc(paragraph("End"))');
   });
 });
 
@@ -590,7 +829,7 @@ describe('turning several lines at once', () => {
     const { turnBlocks } = await import('./EditorMenus');
     const target = make({ type: 'doc', content: [p('One'), p('Two'), p('Three')] });
     target.commands.setTextSelection({ from: 2, to: target.state.doc.content.size - 2 });
-    turnBlocks(target, selectedTextBlocks(target.state)!, { kind: 'bulletList' });
+    turnBlocks(target, [selectedTextBlocks(target.state)!], { kind: 'bulletList' });
     const doc = json(target);
     expect(doc.content!.map((node) => node.type)).toEqual(['bulletList']);
     expect(doc.content![0]!.content).toHaveLength(3);
@@ -691,6 +930,191 @@ describe('pasting words and pictures from another app', () => {
     doc.forEach((node) => types.push(node.type.name));
     expect(types).toEqual(['paragraph', 'image', 'paragraph']);
     expect(String(doc.child(1).attrs.src)).toMatch(/^file:\/\/\//);
+  });
+});
+
+describe('picking blocks in several places', () => {
+  const item = (text: string, ...under: unknown[]) => ({ type: 'listItem', content: [p(text), ...under] });
+  const list = (...items: unknown[]) => ({ type: 'bulletList', content: items });
+  // the innermost block around some words that can be picked, given how many levels up it is
+  const block = (target: Editor, text: string, up = 0) => {
+    let found = { from: -1, to: -1 };
+    target.state.doc.descendants((node, pos) => {
+      if (!node.isTextblock || node.textContent !== text) return;
+      const $pos = target.state.doc.resolve(pos + 1);
+      const depth = $pos.depth - up;
+      found = { from: $pos.before(depth), to: $pos.after(depth) };
+    });
+    return found;
+  };
+  const picked = async (target: Editor) => {
+    const { selectedBlocks } = await import('./BlocksSelection');
+    return selectedBlocks(target.state).map(({ from, to }) => target.state.doc.textBetween(from, to, '|'));
+  };
+  const key = (target: Editor, init: KeyboardEventInit) =>
+    target.view.someProp('handleKeyDown', (handler) =>
+      handler(target.view, new KeyboardEvent('keydown', init)),
+    );
+  const lines = (...texts: string[]) => make({ type: 'doc', content: texts.map(p) });
+  const text = (target: Editor) => json(target).content!.map((node) => node.content?.[0]?.text ?? '');
+
+  it('deletes them together, and undo brings them back picked', async () => {
+    const target = lines('One', 'Two', 'Three', 'Four');
+    selectBlocks(target.view, [block(target, 'Three'), block(target, 'One')]);
+    expect(await picked(target)).toEqual(['One', 'Three']);
+    expect(target.view.dom.querySelectorAll('.is-block-selected')).toHaveLength(2);
+    key(target, { key: 'Backspace' });
+    expect(text(target)).toEqual(['Two', 'Four']);
+    expect(await picked(target)).toEqual([]);
+    target.commands.undo();
+    expect(text(target)).toEqual(['One', 'Two', 'Three', 'Four']);
+    expect(await picked(target)).toEqual(['One', 'Three']);
+  });
+
+  it('copies them one after another, and types or pastes in the place of the first', async () => {
+    const target = lines('One', 'Two', 'Three');
+    selectBlocks(target.view, [block(target, 'One'), block(target, 'Three')]);
+    expect(target.state.selection.content().content.toString()).toBe(
+      '<paragraph("One"), paragraph("Three")>',
+    );
+    target.commands.toggleBold();
+    expect(target.state.doc.toString()).toBe(
+      'doc(paragraph(bold("One")), paragraph("Two"), paragraph(bold("Three")))',
+    );
+    expect(await picked(target)).toEqual(['One', 'Three']);
+    type(target, 'N');
+    type(target, 'ew');
+    expect(target.state.doc.toString()).toBe('doc(paragraph("New"), paragraph("Two"))');
+  });
+
+  it('leaves them with the cursor at the end of the last on escape', async () => {
+    const target = lines('One', 'Two', 'Three');
+    selectBlocks(target.view, [block(target, 'One'), block(target, 'Two')]);
+    key(target, { key: 'Escape' });
+    expect(await picked(target)).toEqual([]);
+    expect(target.state.selection.$from.parent.textContent).toBe('Two');
+    expect(target.state.selection.$from.parentOffset).toBe(3);
+  });
+
+  it('lets go of one that is clicked again, and of a toggle for a line in it', async () => {
+    const { withOrWithout } = await import('./BlocksSelection');
+    const target = make({
+      type: 'doc',
+      content: [
+        p('One'),
+        p('Two'),
+        p('Three'),
+        {
+          type: 'details',
+          content: [
+            { type: 'detailsSummary', content: [{ type: 'text', text: 'Fold' }] },
+            { type: 'detailsContent', content: [p('In')] },
+          ],
+        },
+      ],
+    });
+    const { doc } = target.state;
+    const all = withOrWithout(
+      doc,
+      [{ from: block(target, 'One').from, to: block(target, 'Three').to }],
+      block(target, 'Fold', 1).from,
+    );
+    expect(all).toEqual([{ from: 0, to: doc.content.size }]);
+    const without = withOrWithout(doc, all, block(target, 'Two').from);
+    selectBlocks(target.view, without);
+    expect(await picked(target)).toEqual(['One', 'Three|Fold|In']);
+    selectBlocks(target.view, withOrWithout(doc, without, block(target, 'In').from));
+    expect(await picked(target)).toEqual(['One', 'Three']);
+  });
+
+  it('takes whole blocks from one to another at the depth they share', async () => {
+    const { blocksBetween, selectionAsBlocks } = await import('./BlocksSelection');
+    const target = make({
+      type: 'doc',
+      content: [p('Top'), list(item('A', list(item('A1'), item('A2'))), item('B'), item('C')), p('End')],
+    });
+    const { doc } = target.state;
+    const words = ({ from, to }: { from: number; to: number }) => doc.textBetween(from, to, '|');
+    const at = (text: string) => block(target, text, 1).from;
+    expect(words(blocksBetween(doc, at('A1'), at('A2')))).toBe('A1|A2');
+    expect(words(blocksBetween(doc, at('A2'), at('A')))).toBe('A|A1|A2');
+    expect(words(blocksBetween(doc, at('B'), at('A2')))).toBe('A|A1|A2|B');
+    expect(words(blocksBetween(doc, block(target, 'Top').from, at('B')))).toBe('Top|A|A1|A2|B|C');
+    // words picked before count as the blocks they are in
+    const word = block(target, 'A2');
+    target.commands.setTextSelection({ from: word.from + 1, to: word.from + 2 });
+    const pieces = [{ from: word.from + 1, to: word.from + 2 }];
+    expect(selectionAsBlocks(target.state, pieces).map(words)).toEqual(['A2']);
+  });
+
+  it('turns each of them, one undo taking it all back', async () => {
+    const { turnBlocks } = await import('./EditorMenus');
+    const target = lines('One', 'Two', 'Three', 'Four', 'Five');
+    const before = target.state.doc.toString();
+    const blocks = ['One', 'Three', 'Five'].map((name) => block(target, name));
+    turnBlocks(target, blocks, { kind: 'toggle' });
+    // each takes in what is under it down to the next one
+    expect(json(target).content!.map((node) => node.type)).toEqual(['details', 'details', 'details']);
+    expect(target.state.doc.child(0).textContent).toBe('OneTwo');
+    target.commands.undo();
+    expect(target.state.doc.toString()).toBe(before);
+    turnBlocks(target, blocks, { kind: 'heading', level: 2 });
+    expect(json(target).content!.map((node) => node.type)).toEqual([
+      'heading',
+      'paragraph',
+      'heading',
+      'paragraph',
+      'heading',
+    ]);
+    target.commands.undo();
+    // side by side they come together where the first one is
+    turnBlocks(target, blocks, { kind: 'columns', count: 3 });
+    expect(target.state.doc.toString()).toBe(
+      'doc(columns(column(paragraph("One")), column(paragraph("Three")), column(paragraph("Five"))), paragraph("Two"), paragraph("Four"))',
+    );
+    target.commands.undo();
+    expect(target.state.doc.toString()).toBe(before);
+  });
+
+  it('moves each of them past the block beside it with the keyboard', async () => {
+    const target = lines('One', 'Two', 'Three', 'Four', 'Five');
+    selectBlocks(target.view, [block(target, 'One'), block(target, 'Three'), block(target, 'Five')]);
+    key(target, { key: 'ArrowUp', altKey: true, shiftKey: true });
+    expect(text(target)).toEqual(['One', 'Three', 'Two', 'Five', 'Four']);
+    expect(await picked(target)).toEqual(['One|Three', 'Five']);
+    key(target, { key: 'ArrowDown', altKey: true, shiftKey: true });
+    expect(text(target)).toEqual(['Two', 'One', 'Three', 'Four', 'Five']);
+    expect(await picked(target)).toEqual(['One|Three', 'Five']);
+  });
+
+  it('takes them out of where they were, the lists they came from with their last item', async () => {
+    const { takeOut } = await import('./ColumnGrip');
+    const { blocksSlice } = await import('./wholeBlocks');
+    const target = make({
+      type: 'doc',
+      content: [list(item('A')), p('Mid'), list(item('B'), item('C')), p('End')],
+    });
+    const items = [block(target, 'A', 1), block(target, 'C', 1)];
+    expect(blocksSlice(target.state.doc, items).content.toString()).toBe(
+      '<listItem(paragraph("A")), listItem(paragraph("C"))>',
+    );
+    expect(
+      blocksSlice(target.state.doc, [items[0]!, block(target, 'Mid'), items[1]!]).content.toString(),
+    ).toBe('<bulletList(listItem(paragraph("A"))), paragraph("Mid"), bulletList(listItem(paragraph("C")))>');
+    expect(takeOut(target.state.tr, items).doc.toString()).toBe(
+      'doc(paragraph("Mid"), bulletList(listItem(paragraph("B"))), paragraph("End"))',
+    );
+  });
+
+  it('keeps the places of blocks in a layout that opens up into plain ones', () => {
+    const column = (...content: unknown[]) => ({ type: 'column', content });
+    const target = make({
+      type: 'doc',
+      content: [{ type: 'columns', content: [column(p('A'), p('B')), column(p('C'))] }],
+    });
+    selectBlocks(target.view, [block(target, 'A'), block(target, 'C')]);
+    key(target, { key: 'Delete' });
+    expect(target.state.doc.toString()).toBe('doc(paragraph("B"))');
   });
 });
 
@@ -1026,6 +1450,90 @@ describe('dropping a dragged block', () => {
   });
 });
 
+describe('adding a divider', () => {
+  const add = async (target: Editor, text: string, from = 0) => {
+    const { runSlashItem } = await import('./SlashCommand');
+    let at = -1;
+    target.state.doc.descendants((node, pos) => {
+      if (at < 0 && node.isTextblock && node.textContent === text) at = pos + 1 + from;
+    });
+    target.commands.setTextSelection(at + 4);
+    runSlashItem(target, { from: at, to: at + 4 }, 'divider', { createChild: () => null });
+  };
+  const caret = (target: Editor) => {
+    const { selection } = target.state;
+    expect(selection.constructor.name).toBe('TextSelection');
+    return [selection.$from.parent.textContent, selection.$from.parentOffset, selection.empty];
+  };
+  const item = (text: string) => ({ type: 'listItem', content: [p(text)] });
+
+  it('leaves an empty line under it with the caret, whatever comes after', async () => {
+    const below = [
+      p('Below'),
+      { type: 'bulletList', content: [item('Item')] },
+      { type: 'callout', content: [p('Words')] },
+      { type: 'horizontalRule' },
+      { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Head' }] },
+    ];
+    for (const block of below) {
+      const target = make({ type: 'doc', content: [p('Above'), p('/div'), block] });
+      await add(target, '/div');
+      expect(json(target).content!.map((node) => node.type)).toEqual([
+        'paragraph',
+        'horizontalRule',
+        'paragraph',
+        block.type,
+      ]);
+      expect(caret(target)).toEqual(['', 0, true]);
+      target.destroy();
+    }
+  });
+
+  it('uses the empty line that is there, and makes one at the end of the page', async () => {
+    for (const lines of [[p('/div'), p('')], [p('/div')]]) {
+      const target = make({ type: 'doc', content: lines });
+      await add(target, '/div');
+      expect(target.state.doc.toString()).toBe('doc(horizontalRule, paragraph)');
+      expect(caret(target)).toEqual(['', 0, true]);
+      target.destroy();
+    }
+  });
+
+  it('comes after the words before it, and before the words after it', async () => {
+    const end = make({ type: 'doc', content: [p('Words /div'), p('Below')] });
+    await add(end, 'Words /div', 6);
+    expect(end.state.doc.toString()).toBe(
+      'doc(paragraph("Words "), horizontalRule, paragraph, paragraph("Below"))',
+    );
+    expect(caret(end)).toEqual(['', 0, true]);
+    end.destroy();
+    const middle = make({ type: 'doc', content: [p('One /divtwo')] });
+    await add(middle, 'One /divtwo', 4);
+    expect(middle.state.doc.toString()).toBe('doc(paragraph("One "), horizontalRule, paragraph("two"))');
+    expect(caret(middle)).toEqual(['two', 0, true]);
+  });
+
+  it('stays in the list item or quote it was asked for in', async () => {
+    const list = make({
+      type: 'doc',
+      content: [{ type: 'bulletList', content: [item('/div'), item('Two')] }],
+    });
+    await add(list, '/div');
+    expect(list.state.doc.childCount).toBe(1);
+    expect(caret(list)).toEqual(['', 0, true]);
+    list.destroy();
+    const quote = make({
+      type: 'doc',
+      content: [{ type: 'blockquote', content: [p('One'), p('/div')] }, p('B')],
+    });
+    await add(quote, '/div');
+    expect(quote.state.doc.toString()).toBe(
+      'doc(blockquote(paragraph("One"), horizontalRule, paragraph), paragraph("B"))',
+    );
+    expect(caret(quote)).toEqual(['', 0, true]);
+  });
+});
+
 describe('backspace and delete beside a divider', () => {
   const hr = { type: 'horizontalRule' };
   const quote = (...lines: unknown[]) => ({ type: 'blockquote', content: lines });
@@ -1182,7 +1690,8 @@ describe('deleting columns', () => {
     ({ top, bottom, left: 0, right: 600, width: 600, height: bottom - top, x: 0, y: top }) as DOMRect;
 
   it('picks the whole layout when the margin drag passes over its row, and backspace removes it', async () => {
-    const { blocksIn, selectedBlocks } = await import('./BlockSelect');
+    const { blocksIn } = await import('./BlockSelect');
+    const { selectedBlocks } = await import('./BlocksSelection');
     const target = make({
       type: 'doc',
       content: [p('Above'), layout(column('A'), column('B')), p('Below')],
@@ -1200,8 +1709,8 @@ describe('deleting columns', () => {
     spy.mockRestore();
     const columnsPos = at(target, 'Above', true) + 1;
     expect(range).toEqual({ from: columnsPos, to: columnsPos + target.state.doc.child(1).nodeSize });
-    selectBlockRange(target.view, range);
-    expect(selectedBlocks(target.state)).toEqual(range);
+    selectBlocks(target.view, [range!]);
+    expect(selectedBlocks(target.state)).toEqual([range]);
     press(target, 'Backspace');
     expect(target.state.doc.toString()).toBe('doc(paragraph("Above"), paragraph("Below"))');
   });
@@ -1212,7 +1721,7 @@ describe('deleting columns', () => {
     // the first two columns picked
     const from = 1;
     const to = from + columns.child(0).nodeSize + columns.child(1).nodeSize;
-    selectBlockRange(target.view, { from, to });
+    selectBlocks(target.view, [{ from, to }]);
     press(target, 'Delete');
     expect(target.state.doc.toString()).toBe('doc(paragraph("C"))');
     // one step, so one undo brings the layout back
@@ -1228,7 +1737,7 @@ describe('deleting columns', () => {
       content: [layout(column('A', 'A2'), column('B'), column('C'))],
     });
     const from = at(target, 'A') - 1;
-    selectBlockRange(target.view, { from, to: at(target, 'A2', true) + 1 });
+    selectBlocks(target.view, [{ from, to: at(target, 'A2', true) + 1 }]);
     press(target, 'Backspace');
     expect(target.state.doc.toString()).toBe('doc(columns(column(paragraph("B")), column(paragraph("C"))))');
   });

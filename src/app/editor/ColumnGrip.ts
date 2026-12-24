@@ -6,6 +6,8 @@ import type { EditorState, Transaction } from '@tiptap/pm/state';
 import { ReplaceAroundStep } from '@tiptap/pm/transform';
 import type { EditorView } from '@tiptap/pm/view';
 import { t } from '../i18n';
+import { wholeList } from './wholeBlocks';
+import type { BlockRange } from './wholeBlocks';
 
 // where the column a position is in sits: the columns block, its position and the column's place in it
 export function columnAt(
@@ -78,9 +80,11 @@ function dropColumns(tr: Transaction, at: number, drop: (index: number) => boole
   }
 }
 
-// deletes whole blocks, picked in the margin or from the block menu. columns taken in whole, or all the
-// blocks of a column, take their columns away too rather than leaving them behind empty
-export function removeBlocks(tr: Transaction, from: number, to: number): Transaction {
+// deletes whole blocks, picked in the margin or from the block menu. columns taken in whole, all the blocks of
+// a column and all the items of a list take the columns or the list away too rather than leaving them behind
+// empty
+export function removeBlocks(tr: Transaction, start: number, end: number): Transaction {
+  const { from, to } = wholeList(tr.doc, { from: start, to: end });
   const $from = tr.doc.resolve(from);
   const $to = tr.doc.resolve(to);
   if ($from.depth > 0 && $from.sameParent($to)) {
@@ -103,6 +107,34 @@ export function removeBlocks(tr: Transaction, from: number, to: number): Transac
     }
   }
   return tr.delete(from, to);
+}
+
+// the last first, so the places of the ones before stay as they are. a layout that opens up into plain blocks
+// is the exception
+function eachFromEnd(
+  tr: Transaction,
+  ranges: BlockRange[],
+  change: (from: number, to: number) => unknown,
+): Transaction {
+  const start = tr.steps.length;
+  for (const { from, to } of [...ranges].reverse()) {
+    const moved = tr.mapping.slice(start);
+    change(moved.map(from, 1), moved.map(to, -1));
+  }
+  return tr;
+}
+
+export function removeAll(tr: Transaction, ranges: BlockRange[]): Transaction {
+  return eachFromEnd(tr, ranges, (from, to) => removeBlocks(tr, from, to));
+}
+
+// blocks taken away to be put somewhere else. a column they were all in stays, empty, for others
+export function takeOut(tr: Transaction, ranges: BlockRange[]): Transaction {
+  return eachFromEnd(tr, ranges, (from, to) => {
+    if (tr.doc.resolve(from).parent.type.name === 'columns') return removeBlocks(tr, from, to);
+    const whole = wholeList(tr.doc, { from, to });
+    return tr.delete(whole.from, whole.to);
+  });
 }
 
 // backspace or delete in the empty line that is all a column holds takes the column away, the caret going

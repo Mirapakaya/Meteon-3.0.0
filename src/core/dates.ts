@@ -135,6 +135,21 @@ export function withDateDays(value: unknown, start: string, end: string): string
   });
 }
 
+// a time with a zone, such as 2026-01-05T09:00Z, the way hugo and most scripts write one, as this computer's
+// clock shows that moment. midnight is how they write a whole day, so it stays the day that is written
+const ZONED = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)\s?(Z|[+-]\d{2}:?\d{2})$/i;
+
+function zonedHere(text: string): string | null {
+  const match = ZONED.exec(text);
+  if (!match || !isDateValue(`${match[1]}T${match[2]}`)) return null;
+  if (/^[0:.]+$/.test(match[2]!)) return match[1]!;
+  const zone = match[3]!.toUpperCase().replace(/^([+-]\d{2})(\d{2})$/, '$1:$2');
+  const at = new Date(`${match[1]}T${match[2]}${zone}`);
+  if (Number.isNaN(at.getTime())) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${dateKey(at)}T${pad(at.getHours())}:${pad(at.getMinutes())}`;
+}
+
 // a date as written in a row's file, kept as it is when it is one, so a time or a range written in another app
 // is never cut off. null when it isn't one, and the text then stays where it is in the file
 export function readDateText(raw: unknown): string | null {
@@ -144,7 +159,7 @@ export function readDateText(raw: unknown): string | null {
   }
   if (typeof raw !== 'string') return null;
   const text = raw.trim();
-  return isDateValue(text) ? text : null;
+  return isDateValue(text) ? text : zonedHere(text);
 }
 
 // a date written some other way, as in a csv from a spreadsheet or from notion: January 5, 2026 2:30 PM, or
@@ -243,4 +258,53 @@ export function dateOver(
   const time = parsed.end ? parsed.endTime : parsed.startTime;
   const [hour, minute] = (time ?? '23:59').split(':').map(Number);
   return moment(day.getFullYear(), day.getMonth(), day.getDate(), hour!, minute!, prop.timeZone ?? zone);
+}
+
+// a stretch of days counted from today, written past 2 week, this month or next 10 day, which is how a filter
+// keeps it
+export const RELATIVE_WAYS = ['past', 'this', 'next'] as const;
+export const RELATIVE_UNITS = ['day', 'week', 'month', 'year'] as const;
+export interface RelativeDays {
+  way: (typeof RELATIVE_WAYS)[number];
+  count: number;
+  unit: (typeof RELATIVE_UNITS)[number];
+}
+export function parseRelativeDays(value: unknown): RelativeDays | null {
+  const match = /^(past|this|next)(?: (\d{1,4}))? (day|week|month|year)$/.exec(String(value ?? ''));
+  if (!match) return null;
+  return {
+    way: match[1] as RelativeDays['way'],
+    count: Math.max(1, Number(match[2] ?? 1)),
+    unit: match[3] as RelativeDays['unit'],
+  };
+}
+export function formatRelativeDays({ way, count, unit }: RelativeDays): string {
+  return way === 'this' ? `this ${unit}` : `${way} ${count} ${unit}`;
+}
+
+// the day a week starts on in settings. the app sets it, core has no settings of its own
+let weekStart = (): number => 1;
+export function setWeekStart(read: () => number): void {
+  weekStart = read;
+}
+
+// the first and last day of it, today among them
+export function relativeRange({ way, count, unit }: RelativeDays, today = new Date()): [string, string] {
+  const [year, month, day] = [today.getFullYear(), today.getMonth(), today.getDate()];
+  const key = (y: number, m: number, d: number) => dateKey(new Date(y, m, d));
+  if (way === 'this') {
+    if (unit === 'year') return [key(year, 0, 1), key(year, 11, 31)];
+    if (unit === 'month') return [key(year, month, 1), key(year, month + 1, 0)];
+    if (unit === 'day') return [key(year, month, day), key(year, month, day)];
+    const first = day - ((today.getDay() - weekStart() + 7) % 7);
+    return [key(year, month, first), key(year, month, first + 6)];
+  }
+  const by = way === 'past' ? -count : count;
+  const months = unit === 'month' ? by : unit === 'year' ? by * 12 : 0;
+  const days = unit === 'day' ? by : unit === 'week' ? by * 7 : 0;
+  // a month from the 31st of january is the last day of february rather than a day in march
+  const last = new Date(year, month + months + 1, 0).getDate();
+  const other = key(year, month + months, months ? Math.min(day, last) : day + days);
+  const now = key(year, month, day);
+  return way === 'past' ? [other, now] : [now, other];
 }

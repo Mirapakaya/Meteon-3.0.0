@@ -1,9 +1,13 @@
 // names the core layer keeps in english, translated where they are shown
-import { VIEW_LABELS } from '../../core/database';
+import { CREATED_PROP, propType, UPDATED_PROP, VIEW_LABELS } from '../../core/database';
+import type { RowGroup } from '../../core/database';
+import { isRowTime } from '../../core/model';
 import type {
   ColorName,
+  DatabaseDef,
   FilterOp,
   NumberFormat,
+  PropDef,
   PropType,
   StatusGroup,
   ViewDef,
@@ -55,6 +59,10 @@ const FILTER: Record<FilterOp, TranslationKey> = {
   notEmpty: 'database.filterNotEmpty',
   gt: 'database.filterGt',
   lt: 'database.filterLt',
+  gte: 'database.filterOnOrAfter',
+  lte: 'database.filterOnOrBefore',
+  between: 'database.filterBetween',
+  relative: 'database.filterRelative',
   checked: 'database.filterChecked',
   unchecked: 'database.filterUnchecked',
 };
@@ -100,9 +108,34 @@ export const filterLabel = (op: FilterOp, type?: PropType | 'title'): string =>
   (op === 'gt' || op === 'lt') && (type === 'date' || type === 'createdTime' || type === 'editedTime')
     ? t(op === 'gt' ? 'database.filterAfter' : 'database.filterBefore')
     : t(FILTER[op]);
+// days are sorted by which is newer rather than up or down
+export function sortLabel(database: DatabaseDef, propId: string, dir: 'asc' | 'desc'): string {
+  const type = propType(database, propId);
+  const day =
+    propId === CREATED_PROP || propId === UPDATED_PROP || type === 'date' || isRowTime(type as PropType);
+  if (day) return t(dir === 'asc' ? 'database.sortOldNew' : 'database.sortNewOld');
+  return t(dir === 'asc' ? 'database.ascending' : 'database.descending');
+}
 export const colorLabel = (color: ColorName): string => t(COLOR[color]);
 
 // a view still called by its english default shows that name translated, a name someone typed stays as typed
 export function viewName(view: Pick<ViewDef, 'name' | 'type'>): string {
   return !view.name || view.name === VIEW_LABELS[view.type] ? viewLabel(view.type) : view.name;
+}
+
+// the groups of a view with the names core gives them in the language of the app
+export function namedGroups(groups: RowGroup[], prop: PropDef | null | undefined): RowGroup[] {
+  if (!prop) return groups;
+  return groups.map((group) => {
+    if (group.range)
+      return { ...group, label: t('database.numberRange', { from: group.range[0], to: group.range[1] }) };
+    if (group.key === null)
+      return { ...group, label: t('database.groupNone', { name: prop.name.toLowerCase() }) };
+    if (prop.type === 'checkbox')
+      return {
+        ...group,
+        label: t(group.key === 'true' ? 'database.groupChecked' : 'database.groupUnchecked'),
+      };
+    return group;
+  });
 }

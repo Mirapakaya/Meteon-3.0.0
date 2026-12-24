@@ -384,6 +384,11 @@ export function sampleCommands(newId: () => PageId, now: number): Command[] {
           marker('pink', 'pink'),
           ' from the colour button in the toolbar.',
         ),
+        p(
+          'The comment button there, or ',
+          k('Ctrl+Shift+M'),
+          ', leaves a note on the words. Rest the pointer on them to read it and click to change it.',
+        ),
         h(1, 'Blocks'),
         p(
           'Type ',
@@ -816,6 +821,10 @@ export function sampleCommands(newId: () => PageId, now: number): Command[] {
         ),
         p(
           'Choose a colour and a thickness from the toolbar while the pen or highlighter is on. Lines drawn close together join into one drawing you can move and resize. Press Escape to go back to selecting.',
+        ),
+        h(2, 'Mind maps and handwriting'),
+        p(
+          'Type /mind map for topics that branch out from the middle and set themselves out: Tab adds a topic under the selected one, Enter one beside it, and dragging a topic onto another moves its whole branch. Type /handwriting for lined, squared, dotted or plain paper to write on with a pen, a finger or the mouse.',
         ),
       ),
     ),

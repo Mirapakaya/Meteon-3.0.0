@@ -29,10 +29,10 @@ import {
   emptyOldTrash,
   exportAllMarkdown,
   exportBackup,
-  importMarkdown,
   restoreBackup,
   unusedFiles,
 } from '../operations';
+import { importMarkdown } from '../importFiles';
 import { formatBytes } from '../platform/attachments';
 import { canOpenFolders, desktop, isMobile } from '../platform/desktop';
 import type { BackgroundSettings } from '../platform/desktop';
@@ -490,6 +490,16 @@ function PageParts() {
           label={t('settings.pageParts.mentions')}
           checked={prefs.mentionsButton}
           onChange={(mentionsButton) => setPreferences({ mentionsButton })}
+        />
+      </SettingRow>
+      <SettingRow
+        label={t('settings.pageParts.selectionCount')}
+        help={t('settings.pageParts.selectionCountHelp')}
+      >
+        <Switch
+          label={t('settings.pageParts.selectionCount')}
+          checked={prefs.selectionCount}
+          onChange={(selectionCount) => setPreferences({ selectionCount })}
         />
       </SettingRow>
       <SettingRow label={t('settings.pageParts.webContent')} help={t('settings.pageParts.webContentHelp')}>
@@ -1145,7 +1155,9 @@ function UpdateSettings() {
               ? t('updates.downloading', { percent: Math.round(update.share * 100) })
               : found.installable
                 ? t('updates.restartsInto')
-                : t('updates.downloadManually')
+                : found.download
+                  ? t('updates.downloadForMac')
+                  : t('updates.downloadManually')
           }
         >
           <div className="settings-actions">
@@ -1161,6 +1173,22 @@ function UpdateSettings() {
               {found.installable ? t('updates.installAndRestart') : t('updates.download')}
             </button>
           </div>
+        </SettingRow>
+      )}
+      {/* a newer version already comes for the right chip */}
+      {desktop.intelOnAppleSilicon && !found && (
+        <SettingRow label={t('updates.wrongMac')} help={t('updates.wrongMacHelp')}>
+          <button
+            type="button"
+            className="button small"
+            onClick={() =>
+              openHref(
+                `https://github.com/Mirapakaya/Meteon/releases/download/v${desktop!.version}/Meteon_${desktop!.version}_aarch64.dmg`,
+              )
+            }
+          >
+            {t('updates.download')}
+          </button>
         </SettingRow>
       )}
     </SettingsGroup>

@@ -18,8 +18,16 @@ export const MAX_TREE_DEPTH = 256;
 export type PageId = string;
 
 // journal holds daily notes, templates holds reusable pages, databases and canvases have their own views
-export type PageKind = 'page' | 'journal' | 'templates' | 'database' | 'canvas';
-export const PAGE_KINDS: readonly PageKind[] = ['page', 'journal', 'templates', 'database', 'canvas'];
+// a folder is only a place for pages, a folder in the vault with no note of its own
+export type PageKind = 'page' | 'journal' | 'templates' | 'database' | 'canvas' | 'folder';
+export const PAGE_KINDS: readonly PageKind[] = [
+  'page',
+  'journal',
+  'templates',
+  'database',
+  'canvas',
+  'folder',
+];
 
 export type PropType =
   | 'text'
@@ -73,6 +81,10 @@ export const COMPUTED_TYPES: ReadonlySet<PropType> = new Set<PropType>([
 // properties whose values meteon gives itself, so nobody types one in a form, a bulk edit or an automation
 export function isAutomatic(type: PropType): boolean {
   return COMPUTED_TYPES.has(type) || type === 'uniqueId';
+}
+// a database merged into another is kept inside it for its views to show, it is not one of the other's rows
+export function isSourceOf(database: DatabaseDef | null | undefined, id: PageId): boolean {
+  return database?.views?.some((view) => view.source === id) === true;
 }
 // the times every row has without being given them, when it was made and when it last changed
 export function isRowTime(type: PropType | undefined): boolean {
@@ -213,7 +225,21 @@ export interface PropDef {
 }
 
 export type FilterOp =
-  'contains' | 'notContains' | 'is' | 'isNot' | 'empty' | 'notEmpty' | 'gt' | 'lt' | 'checked' | 'unchecked';
+  | 'contains'
+  | 'notContains'
+  | 'is'
+  | 'isNot'
+  | 'empty'
+  | 'notEmpty'
+  | 'gt'
+  | 'lt'
+  // only for days: on or after, on or before, between two of them, and counted from today, see core/dates
+  | 'gte'
+  | 'lte'
+  | 'between'
+  | 'relative'
+  | 'checked'
+  | 'unchecked';
 export const FILTER_OPS: ReadonlySet<FilterOp> = new Set<FilterOp>([
   'contains',
   'notContains',
@@ -223,6 +249,10 @@ export const FILTER_OPS: ReadonlySet<FilterOp> = new Set<FilterOp>([
   'notEmpty',
   'gt',
   'lt',
+  'gte',
+  'lte',
+  'between',
+  'relative',
   'checked',
   'unchecked',
 ]);
@@ -356,6 +386,9 @@ export interface ViewDef {
   subGroupBy?: string | null;
   // made for a linked view in another page, shown there alone and not among the database's own tabs
   linked?: boolean;
+  // shows the rows of another database, by its page's id, through one of that database's own views
+  source?: PageId;
+  sourceView?: string;
   dateProp: string | null;
   // where a timeline's bars end, a second date, missing for bars one day long
   endProp?: string | null;
@@ -370,6 +403,8 @@ export interface ViewDef {
   hiddenGroups?: string[];
   collapsedGroups?: string[];
   hideEmptyGroups?: boolean;
+  // how far each group of numbers goes, 0 for a group for every number, missing to work it out from the rows
+  groupStep?: number;
   // what each column of a table works out at its foot, by property id, see core/database TOTALS
   totals?: Record<string, string>;
   // how many rows the view shows before more are asked for, 0 for all, missing for the default
@@ -391,6 +426,14 @@ export interface ViewDef {
   chart?: ChartDef;
 }
 
+// where a row opens when it is clicked: beside its database, or in a window over it
+export const OPEN_ROWS_IN = ['side', 'center'] as const;
+export type OpenRowsIn = (typeof OPEN_ROWS_IN)[number];
+
+// a property on a row's page: right under the title, beside the text, only with a value, or folded away
+export const ROW_PLACES = ['top', 'side', 'filled', 'hidden'] as const;
+export type RowPlace = (typeof ROW_PLACES)[number];
+
 export interface DatabaseDef {
   properties: PropDef[];
   views: ViewDef[];
@@ -398,10 +441,17 @@ export interface DatabaseDef {
   automations?: Automation[];
   // warns when a row is given a name another row of the database already has
   uniqueNames?: boolean;
+  // in the database's place, as any other page, when missing
+  openIn?: OpenRowsIn;
   // what the rows' names are called in its header, Name when missing
   titleName?: string;
   // the template a new row starts from, one of the templates for this database
   defaultTemplate?: PageId;
+  // a few words under the title saying what the database is for, kept when they are hidden
+  description?: string;
+  hideDescription?: boolean;
+  // where properties show on a row's page, by property id, the ones missing are in the list under the title
+  layout?: Record<string, RowPlace>;
   // rows nested under other rows, see core/hierarchy
   subItems?: SubItemsDef;
   // rows that wait for others to finish, see core/dependencies
@@ -542,6 +592,7 @@ export const KNOWN_MARK_TYPES = new Set([
   'link',
   'highlight',
   'textColor',
+  'comment',
 ]);
 
 // the colours text and highlights are written with in files, readable by any markdown app that shows html
@@ -648,6 +699,44 @@ const CALLOUT_KIND_TONES: Record<string, CalloutTone> = {
 
 export function calloutTone(kind: string): CalloutTone {
   return CALLOUT_KIND_TONES[kind.toLowerCase()] ?? 'note';
+}
+
+// the emoji each obsidian callout type is shown with
+const KIND_EMOJI: Record<string, string> = {
+  note: '📝',
+  info: 'ℹ️',
+  abstract: '📄',
+  summary: '📄',
+  tldr: '📄',
+  todo: '☑️',
+  tip: '💡',
+  hint: '💡',
+  important: '❗',
+  success: '✅',
+  check: '✅',
+  done: '✅',
+  question: '❓',
+  help: '❓',
+  faq: '❓',
+  warning: '⚠️',
+  caution: '⚠️',
+  attention: '⚠️',
+  failure: '❌',
+  fail: '❌',
+  missing: '❌',
+  danger: '🔥',
+  error: '🛑',
+  bug: '🐞',
+  example: '🧪',
+  quote: '💬',
+  cite: '💬',
+};
+
+// the emoji a callout shows: its own obsidian type's while that still matches the colour, else the colour's
+export function calloutEmoji(kind: string, tone: CalloutTone): string {
+  const own = KIND_EMOJI[kind.toLowerCase()];
+
+  return own && calloutTone(kind) === tone ? own : KIND_EMOJI[tone]!;
 }
 
 export function emptyDoc(): DocNode {

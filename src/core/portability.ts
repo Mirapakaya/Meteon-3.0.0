@@ -1,9 +1,10 @@
-import { canvasFromDoc } from './canvas';
+import { canvasFromDoc, canvasMode } from './canvas';
+import { mindOutline } from './mindmap';
 import { cloneDoc, fileIdsInDoc, isRecord } from './doc';
 import { findDailyNote, findJournal } from './daily';
 import { fileIdsInProperties, findDatabaseOf, withFilesAt } from './database';
 import { readImportedFile } from './importer';
-import { refreshLinkLabels } from './links';
+import { pageHref, picturePage, refreshLinkLabels } from './links';
 import { pageToMarkdown } from './markdown/serialize';
 import { displayTitle, newPageMeta, SCHEMA_VERSION } from './model';
 import type { DocNode, FileId, FileMeta, PageId, PageMeta, WorkspaceState } from './model';
@@ -178,6 +179,8 @@ function remapLinks(doc: DocNode, mapId: (id: PageId) => PageId): DocNode {
     if (node.type === 'pageLink' && typeof node.attrs?.id === 'string') {
       return { ...next, attrs: { ...node.attrs, id: mapId(node.attrs.id) } };
     }
+    const linked = picturePage(node);
+    if (linked) return { ...next, attrs: { ...node.attrs, link: pageHref(mapId(linked)) } };
     return next;
   };
   return visit(cloneDoc(doc));
@@ -237,6 +240,8 @@ export function pageMarkdown(
   const doc = state.docs[id];
   if (!page || !doc) return '';
   const titleOf = (target: PageId) => (state.pages[target] ? displayTitle(state.pages[target]) : null);
+  if (canvasMode(doc) === 'mindmap')
+    return `# ${displayTitle(page)}\n\n${mindOutline(canvasFromDoc(doc), titleOf)}\n`;
   return pageToMarkdown(displayTitle(page), refreshLinkLabels(doc, titleOf), {
     titleOf,
     ...(filePath ? { filePath } : {}),

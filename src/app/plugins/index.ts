@@ -177,7 +177,7 @@ export function slashBlock(pluginId: string, item: SlashItem): PluginBlock {
 }
 
 // what a plugin is given to work with. everything it adds is taken away again when it is turned off
-function pluginApi(id: string, state: Running) {
+export function pluginApi(id: string, state: Running) {
   const keep = (cleanup: () => void) => {
     state.cleanups.push(cleanup);
     return cleanup;
@@ -289,8 +289,8 @@ function pluginApi(id: string, state: Running) {
       selectedText() {
         const editor = focusedEditor();
         if (!editor || editor.isDestroyed) return '';
-        const { from, to } = editor.state.selection;
-        return editor.state.doc.textBetween(from, to, '\n');
+        const { doc, selection } = editor.state;
+        return selection.ranges.map(({ $from, $to }) => doc.textBetween($from.pos, $to.pos, '\n')).join('\n');
       },
     },
     onChange(listener: () => void) {

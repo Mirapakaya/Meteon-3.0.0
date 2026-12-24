@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Mutex};
 use std::time::Duration;
@@ -32,6 +33,82 @@ type HashCache = HashMap<PathBuf, (u64, f64, String)>;
 static HASHES: Mutex<Option<HashCache>> = Mutex::new(None);
 
 pub type Result<T> = std::result::Result<T, String>;
+
+// a markdown file opened by itself, from a folder that is no vault. the folder it is in stands for the vault,
+// but nothing else in there is read or changed, and what meteon keeps for a vault goes with the app's own files
+struct Single {
+    // the file's name now, a new title renames it
+    name: String,
+    aside: PathBuf,
+}
+static SINGLE: Mutex<Option<Single>> = Mutex::new(None);
+
+pub fn open_single(file: &Path) {
+    let key = hex(&Sha256::digest(file.to_string_lossy().as_bytes()));
+    if let Ok(mut single) = SINGLE.lock() {
+        *single = Some(Single {
+            name: base_name(file),
+            aside: paths::data_dir().join("files").join(&key[..16]),
+        });
+    }
+}
+
+// the name of the one file that is open, None for a vault
+pub fn single_name() -> Option<String> {
+    SINGLE
+        .lock()
+        .ok()?
+        .as_ref()
+        .map(|single| single.name.clone())
+}
+
+// the folder meteon's own .meteon is in, the vault itself but for a file opened by itself
+fn own_root(root: &Path) -> PathBuf {
+    SINGLE
+        .lock()
+        .ok()
+        .and_then(|single| single.as_ref().map(|single| single.aside.clone()))
+        .unwrap_or_else(|| root.to_path_buf())
+}
+
+fn is_own(relative: &str) -> bool {
+    relative == ".meteon" || relative.starts_with(".meteon/")
+}
+
+// with one file open the only page that can be written or renamed is that file
+fn single_allows(op: &VaultOp) -> bool {
+    let Some(name) = single_name() else {
+        return true;
+    };
+    let fine = |path: &str| is_own(path) || path == name;
+    match op {
+        VaultOp::Write { path, .. } => fine(path),
+        // it is only renamed where it is
+        VaultOp::Rename { from, to, .. } => {
+            (is_own(from) && is_own(to)) || (from == &name && !to.contains('/') && is_page(to))
+        }
+        VaultOp::Remove { path } | VaultOp::Delete { path } | VaultOp::Rmdir { path } => {
+            is_own(path)
+        }
+        VaultOp::Mkdir { .. } => true,
+    }
+}
+
+// the vault a file is in and where it is there, of the vaults that were opened before. a folder that only
+// looks like a vault is not opened as one, its plugins would run without being asked for
+pub fn vault_of(file: &Path) -> Option<(String, String)> {
+    let file = dunce::canonicalize(file).ok()?;
+    read_list()
+        .recent
+        .into_iter()
+        .filter_map(|(path, _)| {
+            let root = dunce::canonicalize(&path).ok()?;
+            let relative = to_relative(&root, &file);
+            (!relative.is_empty() && !is_hidden(&relative)).then_some((path, relative))
+        })
+        // of a vault inside another the inner one
+        .min_by_key(|(_, relative)| relative.len())
+}
 
 fn err(error: impl std::fmt::Display) -> String {
     error.to_string()
@@ -92,6 +169,15 @@ fn is_dir(path: &Path) -> bool {
 
 fn exists(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok()
+}
+
+// two spellings of one file, in other cases or with its accents written another way, where the disk takes those
+// for the same name. two files are never one, also on a disk that keeps such names apart
+fn same_file(one: &Path, other: &Path) -> bool {
+    match (dunce::canonicalize(one), dunce::canonicalize(other)) {
+        (Ok(one), Ok(other)) => one == other,
+        _ => false,
+    }
 }
 
 fn base_name(path: &Path) -> String {
@@ -211,10 +297,6 @@ pub fn forget(dir: &str) -> Result<()> {
     write_list(&list)
 }
 
-pub fn create_default() -> Result<String> {
-    create_default_in(&paths::documents_dir())
-}
-
 // a new vault named Meteon, or Meteon 2 and so on when that is taken, in the given folder
 pub fn create_default_in(documents: &Path) -> Result<String> {
     let mut candidate = documents.join("Meteon");
@@ -225,6 +307,23 @@ pub fn create_default_in(documents: &Path) -> Result<String> {
     }
     fs::create_dir_all(&candidate).map_err(err)?;
     Ok(candidate.to_string_lossy().into_owned())
+}
+
+// the folder of a new vault with the name it was given. one that is already there is only used while it is
+// empty, so a vault is never made out of someone's files unasked
+pub fn create(name: &str, parent: &Path) -> Result<String> {
+    let cleaned = paths::safe_file_name(name, "");
+    let name = cleaned.trim_matches(|c| c == '.' || c == ' ');
+    if name.is_empty() || !parent.is_absolute() {
+        return Err("That name can't be used for a folder.".into());
+    }
+    let folder = parent.join(name);
+    let empty = || fs::read_dir(&folder).is_ok_and(|mut entries| entries.next().is_none());
+    if exists(&folder) && !empty() {
+        return Err("exists".into());
+    }
+    fs::create_dir_all(&folder).map_err(err)?;
+    Ok(folder.to_string_lossy().into_owned())
 }
 
 pub fn chooser_start(start: Option<String>) -> PathBuf {
@@ -316,6 +415,9 @@ pub fn close() {
 // a vault relative path to an absolute one, refusing anything that would leave the vault
 pub fn resolve(relative: &str) -> Result<PathBuf> {
     let (root, _) = roots()?;
+    if is_own(relative) {
+        return resolve_in(&own_root(&root), relative);
+    }
     resolve_in(&root, relative)
 }
 
@@ -340,7 +442,12 @@ fn resolve_in(root: &Path, relative: &str) -> Result<PathBuf> {
 
 // writes must not follow a link out of the vault
 fn check_real(absolute: &Path) -> Result<()> {
-    let (_, real_root) = roots()?;
+    let (root, mut real_root) = roots()?;
+    let own = own_root(&root);
+    if own != root && absolute.starts_with(&own) {
+        fs::create_dir_all(&own).map_err(err)?;
+        real_root = dunce::canonicalize(&own).map_err(err)?;
+    }
     let mut dir = absolute.parent().map(Path::to_path_buf).unwrap_or_default();
     while !exists(&dir) {
         match dir.parent() {
@@ -395,6 +502,10 @@ pub fn scan() -> Result<Value> {
     let mut others: Vec<String> = Vec::new();
     let mut count = 0usize;
     let mut stack = vec![(root.clone(), 0usize)];
+    if let Some(name) = single_name() {
+        stack.clear();
+        pages.push((root.join(&name), name));
+    }
     while let Some((dir, depth)) = stack.pop() {
         if depth > MAX_DEPTH || count > MAX_FILES {
             continue;
@@ -460,7 +571,8 @@ pub fn scan() -> Result<Value> {
             Err(relative) => others.push(relative),
         }
     }
-    let json_at = |relative: &str| paths::read_json(&root.join(relative)).unwrap_or(Value::Null);
+    let own = own_root(&root);
+    let json_at = |relative: &str| paths::read_json(&own.join(relative)).unwrap_or(Value::Null);
     Ok(json!({
         "files": files,
         "folders": folders,
@@ -488,15 +600,32 @@ fn random_hex(len: usize) -> String {
 
 // writes beside the target first, so a crash never leaves half a file
 fn write_atomic(absolute: &Path, data: &[u8]) -> Result<()> {
+    fill_atomic(absolute, |file| {
+        file.write_all(data).map_err(err)?;
+        Ok(true)
+    })
+    .map(|_| ())
+}
+
+// the same with whatever writes the file, which can say there is nothing to write after all
+fn fill_atomic(absolute: &Path, fill: impl FnOnce(&mut fs::File) -> Result<bool>) -> Result<bool> {
     check_real(absolute)?;
     let parent = absolute.parent().ok_or("Invalid path.")?;
     fs::create_dir_all(parent).map_err(err)?;
     let temp = parent.join(format!("{TEMP_MARK}{}", random_hex(12)));
-    fs::write(&temp, data).map_err(err)?;
-    fs::rename(&temp, absolute).map_err(|error| {
+    let filled = fs::File::create(&temp)
+        .map_err(err)
+        .and_then(|mut file| fill(&mut file))
+        .and_then(|filled| {
+            if filled {
+                fs::rename(&temp, absolute).map_err(err)?;
+            }
+            Ok(filled)
+        });
+    if !matches!(filled, Ok(true)) {
         let _ = fs::remove_file(&temp);
-        err(error)
-    })
+    }
+    filled
 }
 
 fn some<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
@@ -524,6 +653,9 @@ pub enum VaultOp {
     Remove {
         path: String,
     },
+    Mkdir {
+        path: String,
+    },
     Rmdir {
         path: String,
     },
@@ -537,6 +669,16 @@ fn failed(code: &str, message: impl Into<String>) -> Value {
 }
 
 fn apply_one(op: VaultOp) -> Result<Value> {
+    if !single_allows(&op) {
+        // the folder a page's subpages would be in is nothing of a file opened by itself, it stays as it is
+        if matches!(
+            op,
+            VaultOp::Rename { optional: true, .. } | VaultOp::Rmdir { .. }
+        ) {
+            return Ok(json!({ "ok": true }));
+        }
+        return Ok(failed("error", "Only this file is open."));
+    }
     match op {
         VaultOp::Write { path, text, expect } => {
             let absolute = resolve(&path)?;
@@ -567,9 +709,7 @@ fn apply_one(op: VaultOp) -> Result<Value> {
                     failed("error", format!("{from_rel} is missing."))
                 });
             }
-            let case_only =
-                from.to_string_lossy().to_lowercase() == to.to_string_lossy().to_lowercase();
-            if !case_only && exists(&to) {
+            if exists(&to) && !same_file(&from, &to) {
                 return Ok(failed("exists", format!("{to_rel} already exists.")));
             }
             check_real(&from)?;
@@ -578,6 +718,11 @@ fn apply_one(op: VaultOp) -> Result<Value> {
                 fs::create_dir_all(parent).map_err(err)?;
             }
             fs::rename(&from, &to).map_err(err)?;
+            if let Ok(mut single) = SINGLE.lock() {
+                if let Some(single) = single.as_mut().filter(|single| single.name == from_rel) {
+                    single.name = to_rel;
+                }
+            }
         }
         VaultOp::Remove { path } => {
             let absolute = resolve(&path)?;
@@ -593,11 +738,10 @@ fn apply_one(op: VaultOp) -> Result<Value> {
             if !trashed {
                 // without a system trash the file is kept in the vault's own deleted folder instead
                 let (root, _) = roots()?;
-                let keep = root.join(".meteon").join("deleted").join(format!(
-                    "{}-{}",
-                    paths::now_ms(),
-                    base_name(&absolute)
-                ));
+                let keep = own_root(&root)
+                    .join(".meteon")
+                    .join("deleted")
+                    .join(format!("{}-{}", paths::now_ms(), base_name(&absolute)));
                 fs::create_dir_all(keep.parent().unwrap_or(&root)).map_err(err)?;
                 fs::rename(&absolute, &keep).map_err(err)?;
             }
@@ -614,6 +758,9 @@ fn apply_one(op: VaultOp) -> Result<Value> {
                 }
                 _ => {}
             }
+        }
+        VaultOp::Mkdir { path } => {
+            fs::create_dir_all(resolve(&path)?).map_err(err)?;
         }
         VaultOp::Rmdir { path } => {
             // folders that still hold something stay. what finder and explorer leave behind in a folder
@@ -676,11 +823,30 @@ pub fn read_bytes(relative: &str) -> Option<Vec<u8>> {
 }
 
 pub fn create_file(relative: &str, data: &[u8]) -> Result<()> {
+    write_atomic(&new_file(relative)?, data)
+}
+
+// a new file written by what is given, false when that had nothing to write and there is no file
+pub fn create_with(
+    relative: &str,
+    fill: impl FnOnce(&mut fs::File) -> Result<bool>,
+) -> Result<bool> {
+    fill_atomic(&new_file(relative)?, fill)
+}
+
+// a file made a moment ago for something that did not go through, which has no place in the trash
+pub fn discard(relative: &str) -> Result<()> {
+    let absolute = resolve(relative)?;
+    check_real(&absolute)?;
+    fs::remove_file(absolute).map_err(err)
+}
+
+fn new_file(relative: &str) -> Result<PathBuf> {
     let absolute = resolve(relative)?;
     if exists(&absolute) {
         return Err("A file with that name already exists.".into());
     }
-    write_atomic(&absolute, data)
+    Ok(absolute)
 }
 
 // a file the person changed in meteon, such as a pdf they highlighted, written over the one that is there.
@@ -698,7 +864,12 @@ pub fn path_exists(relative: &str) -> Result<bool> {
 }
 
 pub fn list(relative: &str) -> Result<Vec<Value>> {
-    let (root, _) = roots()?;
+    let (mut root, _) = roots()?;
+    if is_own(relative) {
+        root = own_root(&root);
+    } else if single_name().is_some() {
+        return Ok(Vec::new());
+    }
     let dir = resolve_in(&root, relative)?;
     let mut result = Vec::new();
     let mut stack = vec![(dir, 0usize)];
@@ -897,6 +1068,7 @@ pub fn is_synced_path(relative: &str) -> bool {
         relative,
         ".meteon/workspace.json"
             | ".meteon/review.json"
+            | ".meteon/crops.json"
             | ".meteon/property-types.json"
             | ".meteon/tag-colors.json"
             | ".meteon/sidebar-sections.json"
@@ -1013,7 +1185,7 @@ fn valid_id(id: &str) -> bool {
 // each vault has an id, so two computers only sync folders that are copies of the same vault
 pub fn identity() -> Result<Value> {
     let (root, _) = roots()?;
-    let file = root.join(".meteon").join("vault.json");
+    let file = own_root(&root).join(".meteon").join("vault.json");
     let name = display_name(&root);
     if let Some(id) = paths::read_json(&file).and_then(|raw| raw["id"].as_str().map(String::from)) {
         if valid_id(&id) {
@@ -1053,7 +1225,7 @@ pub fn set_icon(icon: Option<&str>) -> Result<Value> {
 fn save_setting(root: &Path, key: &str, value: Option<String>) -> Result<()> {
     // the id is made first, so the file the setting is kept in always has one
     identity()?;
-    let file = root.join(".meteon").join("vault.json");
+    let file = own_root(root).join(".meteon").join("vault.json");
     let raw = paths::read_json(&file)
         .filter(Value::is_object)
         .ok_or("The vault's settings could not be read.")?;
@@ -1254,7 +1426,12 @@ fn start_watching(
         }
     })
     .ok()?;
-    watcher.watch(root, RecursiveMode::Recursive).ok()?;
+    // around a file opened by itself there may be a great many others, such as in the downloads
+    let mode = match single_name() {
+        Some(_) => RecursiveMode::NonRecursive,
+        None => RecursiveMode::Recursive,
+    };
+    watcher.watch(root, mode).ok()?;
     let root = root.to_path_buf();
     std::thread::spawn(move || loop {
         // the channel closes when the watcher is dropped, which ends this thread
@@ -1267,6 +1444,9 @@ fn start_watching(
         for absolute in pending {
             let relative = to_relative(&root, &absolute);
             if relative.is_empty() || relative.contains(TEMP_MARK) || is_hidden(&relative) {
+                continue;
+            }
+            if single_name().is_some_and(|name| name != relative) {
                 continue;
             }
             describe(&root, &absolute, &relative, &mut changes, 0);
@@ -1352,6 +1532,82 @@ mod tests {
     }
 
     #[test]
+    fn a_file_opened_by_itself_leaves_the_rest_alone() {
+        *SINGLE.lock().unwrap() = Some(Single {
+            name: "Read me.md".into(),
+            aside: PathBuf::from("/aside"),
+        });
+        let write = |path: &str| VaultOp::Write {
+            path: path.into(),
+            text: String::new(),
+            expect: None,
+        };
+        let rename = |from: &str, to: &str| VaultOp::Rename {
+            from: from.into(),
+            to: to.into(),
+            optional: false,
+        };
+        let allowed = [
+            single_allows(&write("Read me.md")),
+            single_allows(&write(".meteon/workspace.json")),
+            single_allows(&rename("Read me.md", "Read this.md")),
+        ];
+        let refused = [
+            single_allows(&write("Other.md")),
+            single_allows(&rename("Read me.md", "sub/Read me.md")),
+            single_allows(&rename("Other.md", "Read me.md")),
+            single_allows(&VaultOp::Remove {
+                path: "Other.md".into(),
+            }),
+            single_allows(&VaultOp::Rmdir { path: "sub".into() }),
+        ];
+        let own = own_root(Path::new("/downloads"));
+        *SINGLE.lock().unwrap() = None;
+        assert_eq!(allowed, [true; 3]);
+        assert_eq!(refused, [false; 5]);
+        assert_eq!(own, PathBuf::from("/aside"));
+        assert!(single_allows(&write("Other.md")));
+        assert_eq!(own_root(Path::new("/vault")), PathBuf::from("/vault"));
+    }
+
+    #[test]
+    fn knows_one_file_by_two_spellings() {
+        let place = std::env::temp_dir().join(format!("meteon-spelling-{}", std::process::id()));
+        fs::create_dir_all(&place).unwrap();
+        // the letter é, and an e with an accent after it
+        for (one, other) in [("Note.md", "note.md"), ("Caf\u{e9}.md", "Cafe\u{301}.md")] {
+            fs::write(place.join(one), "mine").unwrap();
+            let taken = exists(&place.join(other));
+            assert_eq!(same_file(&place.join(one), &place.join(other)), taken);
+            if !taken {
+                fs::write(place.join(other), "another").unwrap();
+                assert!(!same_file(&place.join(one), &place.join(other)));
+            }
+        }
+        assert!(!same_file(&place.join("Note.md"), &place.join("Gone.md")));
+        fs::remove_dir_all(&place).unwrap();
+    }
+
+    #[test]
+    fn makes_a_vault_with_the_name_it_is_given() {
+        let place = std::env::temp_dir().join(format!("meteon-new-vault-{}", std::process::id()));
+        let made = |name: &str| create(name, &place).map(PathBuf::from);
+        assert_eq!(made("Work").unwrap(), place.join("Work"));
+        // an empty folder of that name is as good as a new one, one with files in it is left alone
+        assert_eq!(made("Work").unwrap(), place.join("Work"));
+        fs::write(place.join("Work").join("a.md"), "mine").unwrap();
+        assert_eq!(made("Work").unwrap_err(), "exists");
+        fs::write(place.join("Notes"), "a file").unwrap();
+        assert_eq!(made("Notes").unwrap_err(), "exists");
+        // a name never reaches out of the folder it goes in
+        assert_eq!(made("../Up/and:over ").unwrap(), place.join("Up and over"));
+        assert!(made("..").is_err());
+        assert!(made(" / ").is_err());
+        assert!(create("Work", Path::new("somewhere")).is_err());
+        fs::remove_dir_all(&place).unwrap();
+    }
+
+    #[test]
     fn leaves_out_what_meteonignore_names() {
         let rules = parse_ignore(
             "# heavy files\n*.blend\nrenders/\n/exports/*.mp4\n**/cache/**\n!keep.blend\n",
@@ -1374,6 +1630,7 @@ mod tests {
         assert!(!is_hidden(".trash/Old.md"));
         assert!(is_hidden("a/.trash/x"));
         assert!(is_synced_path(".meteon/workspace.json"));
+        assert!(is_synced_path(".meteon/crops.json"));
         assert!(!is_synced_path(".meteon/recent.json"));
         assert!(is_synced_path(".meteon/tag-colors.json"));
         assert!(is_synced_path(".meteon/sidebar-sections.json"));

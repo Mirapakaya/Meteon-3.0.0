@@ -5,6 +5,13 @@ import { COLORS } from '../../core/model';
 import type { ColorName } from '../../core/model';
 import { ATTACHMENT_LAYOUTS } from '../../core/vault/paths';
 import type { AttachmentLayout } from '../../core/vault/paths';
+import {
+  followOpenVault,
+  OPEN_VAULT_KEY,
+  openVaultStorage,
+  splitSharedStorage,
+  vaultKey,
+} from './vaultStorage';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type WritingFont = 'serif' | 'sans' | 'mono';
@@ -98,6 +105,8 @@ export interface Preferences {
   sidebarWidth: number;
   assistantWidth: number;
   expanded: string[];
+  // sidebar sections folded away to their name, favorites, pages or the id of one of your own
+  foldedSections: string[];
   accent: Accent;
   // a colour of your own for the accent, used while accent is custom
   accentColor: string;
@@ -122,6 +131,8 @@ export interface Preferences {
   backlinksSection: FooterSection;
   // the button that looks for this page's title written in other pages without a link
   mentionsButton: boolean;
+  // how many words and characters are selected, in the corner of the window
+  selectionCount: boolean;
   // how many rows a database view shows at first once it has more, 0 for all of them
   databaseLimit: number;
   // pages in the trash longer than this many days are deleted for good, 0 keeps them until emptied
@@ -139,6 +150,8 @@ export interface Preferences {
   onboarded: boolean;
   // the day calendars start their weeks on, 0 for sunday, 1 for monday, 6 for saturday
   weekStart: WeekStart;
+  // the icon picked last for a callout, which new ones start with. none for no icon, null for their type's own
+  calloutIcon: string | null;
   dateFormat: DateFormat;
   // the time zone reminders go off in, null for the one this computer is in
   timeZone: string | null;
@@ -206,7 +219,21 @@ export interface Preferences {
   lastColor: { kind: 'text' | 'bg'; color: ColorName } | null;
 }
 
+// kept for each vault on its own, see vaultStorage. the ones under the plain name are from before that, and
+// what a vault without its own starts from
 const KEY = 'meteon.preferences';
+// what is about meteon on this computer rather than a vault, the same whichever one is open
+const SHARED = ['onboarded', 'checkUpdates', 'mcpEnabled'] as const;
+// what is about a vault's own pages, left behind when another vault starts from its settings
+const OF_PAGES = [
+  'expanded',
+  'foldedSections',
+  'canvasSizes',
+  'pageWidths',
+  'hiddenOutlines',
+  'shownOutlines',
+  'reminders',
+] as const;
 
 function defaultLocale(): SupportedLocale {
   if (typeof navigator !== 'undefined') {
@@ -230,6 +257,7 @@ const defaults: Preferences = {
   sidebarWidth: 264,
   assistantWidth: 380,
   expanded: [],
+  foldedSections: [],
   accent: 'violet',
   accentColor: '#5b2ee0',
   textScale: 1,
@@ -243,6 +271,7 @@ const defaults: Preferences = {
   subpagesSection: 'open',
   backlinksSection: 'open',
   mentionsButton: true,
+  selectionCount: true,
   databaseLimit: 100,
   trashDays: 0,
   attachmentFolder: 'beside',
@@ -251,6 +280,7 @@ const defaults: Preferences = {
   startPage: 'today',
   onboarded: false,
   weekStart: 1,
+  calloutIcon: null,
   dateFormat: 'relative',
   timeZone: null,
   autoDaily: true,
@@ -371,11 +401,21 @@ export function tidySidebarOrder(order: SidebarItem[]): SidebarItem[] {
     .map(({ item }) => item);
 }
 
+// the open vault's settings as they were saved, with the shared ones as any vault last left them
+function saved(): Partial<Preferences> | null {
+  const shared = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Preferences> | null;
+  const own = JSON.parse(localStorage.getItem(vaultKey(KEY)) ?? 'null') as Partial<Preferences> | null;
+  if (!own || !shared) return own ?? shared;
+  return {
+    ...own,
+    ...Object.fromEntries(SHARED.flatMap((key) => (key in shared ? [[key, shared[key]]] : []))),
+  };
+}
+
 function read(): Preferences {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<Preferences>;
+    const parsed = saved();
+    if (!parsed) return defaults;
     return {
       locale: ['en', 'es', 'pt', 'ru'].includes(parsed.locale as SupportedLocale)
         ? (parsed.locale as SupportedLocale)
@@ -406,6 +446,9 @@ function read(): Preferences {
       expanded: Array.isArray(parsed.expanded)
         ? parsed.expanded.filter((id) => typeof id === 'string').slice(0, 2000)
         : [],
+      foldedSections: Array.isArray(parsed.foldedSections)
+        ? parsed.foldedSections.filter((id) => typeof id === 'string').slice(0, 100)
+        : [],
       canvasSizes: readCanvasSizes(parsed.canvasSizes),
       reminders: readReminderList(parsed.reminders),
       trashDays: ([30, 60, 90] as const).find((days) => days === parsed.trashDays) ?? 0,
@@ -417,6 +460,7 @@ function read(): Preferences {
       subpagesSection: FOOTER_SECTIONS.find((value) => value === parsed.subpagesSection) ?? 'open',
       backlinksSection: FOOTER_SECTIONS.find((value) => value === parsed.backlinksSection) ?? 'open',
       mentionsButton: parsed.mentionsButton !== false,
+      selectionCount: parsed.selectionCount !== false,
       databaseLimit: [0, 25, 50, 100, 200, 500].includes(parsed.databaseLimit as number)
         ? (parsed.databaseLimit as number)
         : 100,
@@ -437,6 +481,7 @@ function read(): Preferences {
       onboarded: parsed.onboarded !== false,
       autoDaily: parsed.autoDaily !== false,
       weekStart: ([0, 1, 6] as const).find((day) => day === parsed.weekStart) ?? 1,
+      calloutIcon: typeof parsed.calloutIcon === 'string' ? parsed.calloutIcon : null,
       dateFormat: DATE_FORMATS.find((format) => format === parsed.dateFormat) ?? 'relative',
       timeZone:
         typeof parsed.timeZone === 'string' && validTimeZone(parsed.timeZone) ? parsed.timeZone : null,
@@ -562,12 +607,50 @@ export function setPreferences(patch: Partial<Preferences>): void {
   }
   if ('spellcheck' in patch) applySpellcheck(current.spellcheck);
   try {
-    localStorage.setItem(KEY, JSON.stringify(current));
+    localStorage.setItem(vaultKey(KEY), JSON.stringify(current));
+    if (SHARED.some((key) => key in patch)) {
+      const shared = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Preferences> | null;
+      const now = Object.fromEntries(SHARED.map((key) => [key, current[key]]));
+      localStorage.setItem(KEY, JSON.stringify({ ...shared, ...now }));
+    }
   } catch {
     // storage can be unavailable, the preference still applies for this session
   }
   for (const listener of listeners) listener();
 }
+
+function reread(): void {
+  current = read();
+  for (const listener of listeners) listener();
+}
+
+// the settings of the vault that opened. the window starts with those of the one open last, which is
+// nearly always the same one
+export function openPreferences(vault: string, known: string[]): void {
+  splitSharedStorage(known, vault, KEY, 'meteon.tabs');
+  openVaultStorage(vault);
+  reread();
+}
+
+// a vault opened for the first time starts from the settings in use, and keeps its own from then on
+export function startPreferences(vault: string): void {
+  try {
+    if (localStorage.getItem(vaultKey(KEY, vault)) !== null) return;
+    const start: Partial<Preferences> = { ...current };
+    for (const key of OF_PAGES) delete start[key];
+    localStorage.setItem(vaultKey(KEY, vault), JSON.stringify(start));
+  } catch {
+    // it starts from the usual settings
+  }
+}
+
+// a window that stays open behind the main one, the quick capture box, takes on what changes there
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (event) => {
+    if (event.key !== null && event.key !== OPEN_VAULT_KEY && !event.key.startsWith(KEY)) return;
+    followOpenVault();
+    reread();
+  });
 
 // called whenever a preference changes, outside react
 export function subscribePreferences(listener: () => void): () => void {

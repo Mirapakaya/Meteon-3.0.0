@@ -1,11 +1,9 @@
 import { Check, EyeOff, GripVertical, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
-import { chartWithout } from '../../../core/charts';
+import { withoutProperty } from '../../../core/properties';
 import type { Command } from '../../../core/commands';
 import {
-  colorRulesWithout,
   convertValue,
-  formatValue,
   formatNumber,
   formulaResult,
   numericProp,
@@ -18,6 +16,7 @@ import { FORMULA_NAMES } from '../../../core/formula';
 import {
   COLORS,
   displayTitle,
+  hasOptions,
   isRowTime,
   MAX_DECIMALS,
   NUMBER_FORMATS,
@@ -57,9 +56,10 @@ import { makeTwoWay, relationTargets, stopTwoWay, unlinkBack } from './relations
 import { RelationLimit, SelfTwoWay } from './RelationOptions';
 import { RollupFields } from './RollupOptions';
 import { ButtonEditor } from './ButtonEditor';
+import { FormulaWords, formulaText } from './FormulaWords';
 import { DraftInput, FormulaCheck } from './PropertyValue';
 import { DateSettings } from './DateProperty';
-import { dateLocale, t } from '../../i18n';
+import { dateLocale, t, tp } from '../../i18n';
 import { tr } from '../../i18n/rich';
 import { colorLabel, numberFormatLabel, propLabel, statusGroupLabel } from '../../i18n/labels';
 
@@ -86,6 +86,11 @@ export function PropertySettings({
   // an option dragged by its handle, or moved with the arrow keys, to where it shows in menus and on boards
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  // options ticked to be given one colour together, the ones deleted since left out
+  const [picked, setPicked] = useState<string[]>([]);
+  const pickedOptions = picked.filter((id) => prop.options.some((option) => option.id === id));
+  const pick = (id: string) =>
+    setPicked(picked.includes(id) ? picked.filter((item) => item !== id) : [...picked, id]);
   const moveOption = (id: string, to: number) =>
     updateProp(dbId, prop.id, (current) => {
       const from = current.options.findIndex((item) => item.id === id);
@@ -98,13 +103,19 @@ export function PropertySettings({
   // a status's options are moved stage by stage, see core/status
   const moveStatus = (change: (options: SelectOption[]) => SelectOption[]) =>
     updateProp(dbId, prop.id, (current) => ({ ...current, options: change(current.options) }));
+  // rows that keep the time they had before the column became one of meteon's own times
+  const locked = isRowTime(prop.type)
+    ? rowsOf(state, dbId).filter((row) => row.properties[prop.id] !== undefined)
+    : [];
   const changeType = (type: PropType) => {
     if (type === prop.type) return;
     const rows = rowsOf(state, dbId);
     // a created or edited time has no value of its own in the row, it turns into the time it shows, so a
     // created time made a date keeps the day each row was made
+    // between the two only the times rows came with are handed on, the others are meteon's to fill in
     const before = (row: PageMeta): PropValue =>
-      isRowTime(prop.type) ? valueOf(row, prop.id, database) : (row.properties[prop.id] ?? null);
+      row.properties[prop.id] ??
+      (isRowTime(prop.type) && !isRowTime(type) ? valueOf(row, prop.id, database) : null);
     // options carry over between the types that have them, or are made from the values the rows have. a
     // status with nothing to make them from starts with one in each stage
     const options = optionsForType(prop, type, () => {
@@ -232,7 +243,7 @@ export function PropertySettings({
                 value={prop.color ?? 'accent'}
                 options={[
                   { value: 'accent' as const, label: t('database.accentColour') },
-                  ...COLORS.map((color) => ({ value: color, label: colorLabel(color) })),
+                  ...COLORS.map((color) => ({ value: color, label: colorLabel(color), swatch: color })),
                 ]}
                 onChange={(color) =>
                   updateProp(dbId, prop.id, (current) => {
@@ -302,6 +313,27 @@ export function PropertySettings({
       {isRowTime(prop.type) && (
         <p className="muted small">
           {t(prop.type === 'createdTime' ? 'database.createdTimeHint' : 'database.editedTimeHint')}
+        </p>
+      )}
+      {locked.length > 0 && (
+        <p className="muted small">
+          {tp('database.lockedTimes', locked.length)}{' '}
+          <button
+            type="button"
+            className="link-button"
+            onClick={() =>
+              runAll(
+                locked.map<Command>((row) => ({
+                  type: 'page.setProperties',
+                  id: row.id,
+                  now: Date.now(),
+                  values: { [prop.id]: null },
+                })),
+              )
+            }
+          >
+            {t('database.unlockTimes')}
+          </button>
         </p>
       )}
       {prop.type === 'date' && <DateSettings dbId={dbId} prop={prop} />}
@@ -383,6 +415,50 @@ export function PropertySettings({
         />
       )}
       {prop.type === 'relation' && prop.relation && <RelationShowProps dbId={dbId} prop={prop} />}
+      {hasOptions(prop.type) && prop.options.length > 1 && (
+        <div className="db-option-tools">
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              aria-label={t('database.pickAllOptions')}
+              checked={pickedOptions.length === prop.options.length}
+              ref={(box) => {
+                if (box)
+                  box.indeterminate = pickedOptions.length > 0 && pickedOptions.length < prop.options.length;
+              }}
+              onChange={(event) =>
+                setPicked(event.target.checked ? prop.options.map((option) => option.id) : [])
+              }
+            />{' '}
+            {pickedOptions.length
+              ? tp('database.colourOptions', pickedOptions.length)
+              : t('database.pickAllOptions')}
+          </label>
+          {pickedOptions.length > 0 && (
+            <div className="db-color-swatches" role="group" aria-label={t('editor.colour')}>
+              {COLORS.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  className="db-color-swatch"
+                  aria-label={colorLabel(color)}
+                  title={colorLabel(color)}
+                  onClick={() =>
+                    updateProp(dbId, prop.id, (current) => ({
+                      ...current,
+                      options: current.options.map((option) =>
+                        pickedOptions.includes(option.id) ? { ...option, color } : option,
+                      ),
+                    }))
+                  }
+                >
+                  <span className="menu-swatch" style={{ background: `var(--c-${color}-text)` }} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {(prop.type === 'select' || prop.type === 'multiSelect') && (
         <ul className="db-prop-list db-option-list">
           {prop.options.map((option, index) => (
@@ -397,6 +473,8 @@ export function PropertySettings({
               setOver={setOver}
               onDrop={(id) => moveOption(id, index)}
               onStep={(by) => moveOption(option.id, index + by)}
+              picked={pickedOptions.includes(option.id)}
+              onPick={() => pick(option.id)}
             />
           ))}
         </ul>
@@ -440,6 +518,8 @@ export function PropertySettings({
                   setOver={setOver}
                   onDrop={(id) => moveStatus((all) => dropStatusOption(all, id, option.id, group))}
                   onStep={(by) => moveStatus((all) => stepStatusOption(all, option.id, by))}
+                  picked={pickedOptions.includes(option.id)}
+                  onPick={() => pick(option.id)}
                 />
               )),
             ];
@@ -460,8 +540,25 @@ export function PropertySettings({
                 onClose();
               }}
             >
-              {t('database.sortAscending')}
+              {prop.type === 'date' || isRowTime(prop.type)
+                ? t('database.sortOldNew')
+                : t('database.sortAscending')}
             </button>
+            {(prop.type === 'date' || isRowTime(prop.type)) && (
+              <button
+                type="button"
+                className="button small"
+                onClick={() => {
+                  updateView(dbId, view!.id, (current) => ({
+                    ...current,
+                    sorts: [{ prop: prop.id, dir: 'desc' }],
+                  }));
+                  onClose();
+                }}
+              >
+                {t('database.sortNewOld')}
+              </button>
+            )}
             <button
               type="button"
               className="button small"
@@ -484,19 +581,7 @@ export function PropertySettings({
             // the other half of a two-way pair stays as a plain relation rather than pointing at nothing
             if (prop.type === 'relation' && prop.relation && prop.backProp && prop.backProp !== prop.id)
               unlinkBack(prop.relation, prop.backProp);
-            updateDatabase(dbId, (current) => ({
-              properties: current.properties.filter((item) => item.id !== prop.id),
-              views: current.views.map((item) => ({
-                ...item,
-                filters: item.filters.filter((rule) => rule.prop !== prop.id),
-                sorts: item.sorts.filter((sort) => sort.prop !== prop.id),
-                hidden: item.hidden.filter((id) => id !== prop.id),
-                groupBy: item.groupBy === prop.id ? null : item.groupBy,
-                dateProp: item.dateProp === prop.id ? null : item.dateProp,
-                colorRules: colorRulesWithout(item.colorRules, prop.id),
-                ...(item.chart ? { chart: chartWithout(item.chart, prop.id) } : {}),
-              })),
-            }));
+            updateDatabase(dbId, (current) => withoutProperty(current, prop.id));
             onClose();
           }}
         >
@@ -519,6 +604,8 @@ function OptionRow({
   setOver,
   onDrop,
   onStep,
+  picked,
+  onPick,
 }: {
   dbId: PageId;
   propId: string;
@@ -529,6 +616,8 @@ function OptionRow({
   setOver: (id: string | null) => void;
   onDrop: (id: string) => void;
   onStep: (by: -1 | 1) => void;
+  picked: boolean;
+  onPick: () => void;
 }) {
   return (
     <li
@@ -568,6 +657,12 @@ function OptionRow({
       >
         <GripVertical size={13} />
       </button>
+      <input
+        type="checkbox"
+        aria-label={t('database.pickOption', { name: option.name })}
+        checked={picked}
+        onChange={onPick}
+      />
       <DraftInput
         type="text"
         label={t('database.optionName')}
@@ -587,7 +682,7 @@ function OptionRow({
       <Select<ColorName>
         label={t('editor.colour')}
         value={option.color}
-        options={COLORS.map((color) => ({ value: color, label: colorLabel(color) }))}
+        options={COLORS.map((color) => ({ value: color, label: colorLabel(color), swatch: color }))}
         onChange={(color) =>
           updateProp(dbId, propId, (current) => ({
             ...current,
@@ -718,6 +813,9 @@ const FORMULA_EXAMPLES = [
   'dateBetween(prop("Due"), today(), "days")',
   'concat(prop("Name"), " · ", prop("Status"))',
   'prop("Tags").filter(current != "Old").length()',
+  'prop("Tasks").map(current.prop("Hours")).sum()',
+  'style(prop("Name"), "b", prop("Done") ? "green" : "red")',
+  'link("Map", "https://www.openstreetmap.org/search?query=" + prop("City"))',
   'formatDate(prop("Due"), "ddd, MMM D")',
 ];
 
@@ -733,13 +831,13 @@ function FormulaField({ dbId, prop, database }: { dbId: PageId; prop: PropDef; d
   };
   return (
     <div className="field formula-field">
-      <span>{t('slash.items.math.title')}</span>
+      <span>{propLabel('formula')}</span>
       <textarea
         className="text-input small formula-input"
         spellCheck={false}
         value={draft}
         placeholder='prop("Price") * prop("Count")'
-        aria-label={t('slash.items.math.title')}
+        aria-label={propLabel('formula')}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={save}
         onKeyDown={(event) => {
@@ -757,8 +855,12 @@ function FormulaField({ dbId, prop, database }: { dbId: PageId; prop: PropDef; d
             value:
               typeof preview.value === 'boolean' ? (
                 <FormulaCheck checked={preview.value} label={prop.name} />
+              ) : preview.runs ? (
+                <span className="formula-preview">
+                  <FormulaWords runs={preview.runs} />
+                </span>
               ) : (
-                <strong>{formatValue(prop, preview.value, dateLocale()) || t('database.emptyValue')}</strong>
+                <strong>{formulaText(prop, preview.value) || t('database.emptyValue')}</strong>
               ),
           })}
         </span>

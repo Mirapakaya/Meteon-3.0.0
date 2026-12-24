@@ -8,6 +8,7 @@ import { normalizeDatabase } from '../migrations';
 import {
   AUTO_COLORS,
   COMPUTED_TYPES,
+  isRowTime,
   displayTitle,
   MAX_ICON_LENGTH,
   MAX_TITLE_LENGTH,
@@ -145,6 +146,12 @@ export function composeFrontmatter(
     const spelling = existing && (existing === key || !values.has(existing)) ? existing : key;
     named.set(named.has(spelling) ? key : spelling, value);
   }
+  // a date written with a time zone is read as the time here, and its file keeps it as written until it changes
+  for (const [key, value] of named) {
+    const written = source?.rawData?.[key];
+    if (typeof written === 'string' && written !== value && readDateText(written) === value)
+      named.set(key, written);
+  }
   const out: Record<string, unknown> = {};
   for (const key of keyOrder) if (named.has(key)) out[key] = named.get(key);
   for (const [key, value] of named) if (!Object.hasOwn(out, key)) out[key] = value;
@@ -167,7 +174,8 @@ export function renderPageText(
 
 export function writeProperty(prop: PropDef, value: PropValue | undefined): unknown {
   if (value === null || value === undefined || value === '') return undefined;
-  // computed every time, never written
+  // computed every time, never written, but for a time the row came with
+  if (isRowTime(prop.type)) return readDateText(value) ?? undefined;
   if (COMPUTED_TYPES.has(prop.type)) return undefined;
   switch (prop.type) {
     case 'number':
@@ -227,6 +235,7 @@ export function readProperty(
     added.push(option);
     return option.id;
   };
+  if (isRowTime(prop.type)) return { value: readDateText(raw), added };
   if (COMPUTED_TYPES.has(prop.type)) return { value: null, added };
   switch (prop.type) {
     case 'number': {
@@ -286,7 +295,7 @@ export function takeProperties(
   newOptionId: () => string,
 ): void {
   for (const prop of database.properties) {
-    if (COMPUTED_TYPES.has(prop.type)) continue;
+    if (COMPUTED_TYPES.has(prop.type) && !isRowTime(prop.type)) continue;
     const key = findKey(extra, prop.name);
     if (key === undefined) continue;
     const raw = extra[key];
@@ -352,8 +361,11 @@ function databaseToYaml(database: DatabaseDef): Record<string, unknown> {
       ...(view.filters.length ? { filters: view.filters.map((filter) => ({ ...filter })) } : {}),
       ...(view.sorts.length ? { sorts: view.sorts.map((sort) => ({ ...sort })) } : {}),
       ...(view.groupBy ? { groupBy: view.groupBy } : {}),
+      ...(view.groupBy && view.groupStep !== undefined ? { groupStep: view.groupStep } : {}),
       ...(view.groupBy && view.subGroupBy ? { subGroupBy: view.subGroupBy } : {}),
       ...(view.linked ? { linked: true } : {}),
+      ...(view.source ? { source: view.source } : {}),
+      ...(view.source && view.sourceView ? { sourceView: view.sourceView } : {}),
       ...(view.totals && Object.keys(view.totals).length ? { totals: { ...view.totals } } : {}),
       ...(view.dateProp ? { dateProp: view.dateProp } : {}),
       ...(view.endProp ? { endProp: view.endProp } : {}),
@@ -396,8 +408,12 @@ function databaseToYaml(database: DatabaseDef): Record<string, unknown> {
         }
       : {}),
     ...(database.uniqueNames ? { uniqueNames: true } : {}),
+    ...(database.openIn ? { openIn: database.openIn } : {}),
     ...(database.titleName ? { titleName: database.titleName } : {}),
     ...(database.defaultTemplate ? { defaultTemplate: database.defaultTemplate } : {}),
+    ...(database.description ? { description: database.description } : {}),
+    ...(database.description && database.hideDescription ? { hideDescription: true } : {}),
+    ...(database.layout && Object.keys(database.layout).length ? { layout: { ...database.layout } } : {}),
     ...(database.subItems
       ? { subItems: { parent: database.subItems.parent, children: database.subItems.children } }
       : {}),

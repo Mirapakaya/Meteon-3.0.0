@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ClipboardList,
   Columns3,
+  Database,
   Download,
   Eye,
   EyeOff,
@@ -23,6 +24,7 @@ import {
   Pencil,
   Paintbrush,
   Plus,
+  Settings,
   Settings2,
   Table2,
   Trash2,
@@ -32,6 +34,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { dateKey } from '../../../core/daily';
 import { dateDays, formatDateValue, moveDateValue, parseDateValue } from '../../../core/dates';
 import { describeClock } from '../../dateValues';
@@ -40,6 +43,7 @@ import {
   numericProp,
   arrangeGroups,
   groupKey,
+  canGroupBy,
   groupRows,
   groupValue,
   subGroupProp,
@@ -80,6 +84,7 @@ import { fileUrl } from '../../platform/attachments';
 import { newId, pickFiles, saveFile } from '../../platform/files';
 import { eventsToIcs, parseIcs } from '../../../core/ics';
 import { toast } from '../../ui';
+import { openRow } from '../../openRow';
 import { openPage } from '../../router';
 import { createRowFromTemplate, newDatabaseTemplate, trashRows } from '../../operations';
 import { databaseTemplates, defaultTemplate } from '../../../core/templates';
@@ -92,6 +97,7 @@ import { Switch } from '../primitives';
 import { Emoji } from '../Emoji';
 import { PageIcon } from '../Sidebar';
 import { addColumnsFromPages, createRow, setValue, updateDatabase, updateView } from './data';
+import { addSourceTab, duplicateView, otherDatabases, removeView } from './sources';
 import { BulkEditBar, toggleRowSelection } from './BulkEdit';
 import { GroupCalcButton, Grouped, Limited, shownTotal, totalLabel } from './Grouped';
 import { AutomationsPanel } from './AutomationsPanel';
@@ -99,6 +105,7 @@ import { ColorRulesPanel, TintedValue, tintStyle, titleTint, useRowTints } from 
 import { FilterRuleEditor } from './FilterRuleEditor';
 import { ChartSettings, ChartView } from './ChartView';
 import { DashboardView } from './DashboardView';
+import { DatabaseSettings } from './DatabaseSettings';
 import { FormView } from './FormView';
 import { TimelineView } from './TimelineView';
 import { LinkedRowsSettings, NestToggle, nestIndent, useExpanded } from './SubItems';
@@ -114,7 +121,7 @@ import {
 import { isPicture } from './FilesProperty';
 import { PropertySettings } from './PropertySettings';
 import { dateLocale, t, tp } from '../../i18n';
-import { propLabel, viewLabel, viewName } from '../../i18n/labels';
+import { namedGroups, propLabel, sortLabel, viewLabel, viewName } from '../../i18n/labels';
 
 const VIEW_ICONS: Record<ViewType, LucideIcon> = {
   table: Table2,
@@ -142,11 +149,14 @@ export function DatabaseView({
   page,
   editable,
   onlyView = null,
+  tabs: givenTabs,
 }: {
   page: PageMeta;
   editable: boolean;
   // one view shown alone, without the tabs for the others, as a database embedded with #view does
   onlyView?: string | null;
+  // the tabs of the database that shows this one's rows in one of them
+  tabs?: ReactNode;
 }) {
   const state = useWorkspace();
   const database = useMemo(() => page.database ?? { properties: [], views: [] }, [page.database]);
@@ -241,6 +251,154 @@ export function DatabaseView({
     lastSelectedRef.current = { scope: selectionScope, id: null };
   };
 
+  const others = addMenu ? otherDatabases(state, page.id) : [];
+  const tabs = (
+    <div className="db-tabs" role="tablist" aria-label={t('database.views')}>
+      {(onlyView ? database.views.filter((candidate) => candidate.id === view.id) : ownViews).map(
+        (candidate) => {
+          // another database's view may have been made a board since
+          const shown = candidate.source
+            ? state.pages[candidate.source]?.database?.views.find((item) => item.id === candidate.sourceView)
+            : undefined;
+          const Icon = VIEW_ICONS[shown?.type ?? candidate.type];
+          return (
+            <button
+              key={candidate.id}
+              type="button"
+              role="tab"
+              aria-selected={candidate.id === view.id}
+              title={
+                candidate.source && state.pages[candidate.source]
+                  ? t('database.rowsFrom', { name: displayTitle(state.pages[candidate.source]!) })
+                  : undefined
+              }
+              className={`db-tab${candidate.id === view.id ? ' is-active' : ''}${movingView === candidate.id ? ' is-moving' : ''}`}
+              onClick={() => choose(candidate.id)}
+              // a view is dragged along the tabs to another place
+              draggable={editable}
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/x-meteon-view', candidate.id);
+                setMovingView(candidate.id);
+              }}
+              onDragEnd={() => setMovingView(null)}
+              onDragOver={(event) => movingView && event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                const moved = movingView;
+                setMovingView(null);
+                if (!moved || moved === candidate.id) return;
+                updateDatabase(page.id, (current) => {
+                  const order = moveKey(
+                    current.views.map((item) => item.id),
+                    moved,
+                    candidate.id,
+                  );
+                  return {
+                    ...current,
+                    views: order.map((id) => current.views.find((item) => item.id === id)!),
+                  };
+                });
+              }}
+              onContextMenu={(event) => {
+                if (!editable) return;
+                event.preventDefault();
+                setTabMenu({ view: candidate, anchor: event.currentTarget });
+              }}
+              onDoubleClick={(event) =>
+                editable && setTabMenu({ view: candidate, anchor: event.currentTarget })
+              }
+            >
+              <Icon size={14} /> {viewName(candidate)}
+            </button>
+          );
+        },
+      )}
+      {editable && !onlyView && (
+        <button
+          type="button"
+          className="icon-button small"
+          aria-label={t('database.addAView')}
+          onClick={(event) => setAddMenu(event.currentTarget)}
+        >
+          <Plus size={14} />
+        </button>
+      )}
+    </div>
+  );
+  const menus = (
+    <>
+      {addMenu && (
+        <Menu
+          anchor={addMenu}
+          label={t('database.addAView')}
+          onClose={() => setAddMenu(null)}
+          entries={[
+            ...VIEW_TYPES.map((type): MenuEntry => ({
+              label: viewLabel(type),
+              icon: VIEW_ICONS[type],
+              onSelect: () => {
+                const created = newView(type, database, newId);
+                if (
+                  updateDatabase(page.id, (current) => ({ ...current, views: [...current.views, created] }))
+                )
+                  choose(created.id);
+              },
+            })),
+            ...(others.length
+              ? [
+                  { separator: true } as const,
+                  {
+                    label: t('database.fromAnother'),
+                    icon: Database,
+                    submenu: others.map((other): MenuEntry => ({
+                      label: displayTitle(other),
+                      onSelect: () => {
+                        const id = addSourceTab(page.id, other.id);
+                        if (id) choose(id);
+                      },
+                    })),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
+      {tabMenu && (
+        <ViewSettings
+          dbId={page.id}
+          database={database}
+          view={tabMenu.view}
+          anchor={tabMenu.anchor}
+          onClose={() => setTabMenu(null)}
+        />
+      )}
+    </>
+  );
+  // the tab shows another database: that one draws its own view, with its own tools, under these tabs
+  if (view.source) {
+    const source = state.pages[view.source];
+    const drawn = source?.database?.views.find((item) => item.id === view.sourceView) ?? null;
+    return source?.database && source.trashedAt === null && !drawn?.source ? (
+      <>
+        <DatabaseView
+          key={`${source.id}/${view.sourceView}`}
+          page={source}
+          editable={editable}
+          onlyView={drawn?.id ?? source.database.views.find((item) => !item.source)?.id ?? null}
+          tabs={givenTabs ?? tabs}
+        />
+        {menus}
+      </>
+    ) : (
+      <section className="database" aria-label={t('sidebar.database')}>
+        <div className="db-bar">{givenTabs ?? tabs}</div>
+        <p className="muted db-hint">{t('database.sourceGone')}</p>
+        {menus}
+      </section>
+    );
+  }
+
   return (
     <section
       className="database"
@@ -262,69 +420,7 @@ export function DatabaseView({
       }}
     >
       <div className="db-bar">
-        <div className="db-tabs" role="tablist" aria-label={t('database.views')}>
-          {(onlyView ? database.views.filter((candidate) => candidate.id === view.id) : ownViews).map(
-            (candidate) => {
-              const Icon = VIEW_ICONS[candidate.type];
-              return (
-                <button
-                  key={candidate.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={candidate.id === view.id}
-                  className={`db-tab${candidate.id === view.id ? ' is-active' : ''}${movingView === candidate.id ? ' is-moving' : ''}`}
-                  onClick={() => choose(candidate.id)}
-                  // a view is dragged along the tabs to another place
-                  draggable={editable}
-                  onDragStart={(event) => {
-                    event.dataTransfer.effectAllowed = 'move';
-                    event.dataTransfer.setData('text/x-meteon-view', candidate.id);
-                    setMovingView(candidate.id);
-                  }}
-                  onDragEnd={() => setMovingView(null)}
-                  onDragOver={(event) => movingView && event.preventDefault()}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    const moved = movingView;
-                    setMovingView(null);
-                    if (!moved || moved === candidate.id) return;
-                    updateDatabase(page.id, (current) => {
-                      const order = moveKey(
-                        current.views.map((item) => item.id),
-                        moved,
-                        candidate.id,
-                      );
-                      return {
-                        ...current,
-                        views: order.map((id) => current.views.find((item) => item.id === id)!),
-                      };
-                    });
-                  }}
-                  onContextMenu={(event) => {
-                    if (!editable) return;
-                    event.preventDefault();
-                    setTabMenu({ view: candidate, anchor: event.currentTarget });
-                  }}
-                  onDoubleClick={(event) =>
-                    editable && setTabMenu({ view: candidate, anchor: event.currentTarget })
-                  }
-                >
-                  <Icon size={14} /> {viewName(candidate)}
-                </button>
-              );
-            },
-          )}
-          {editable && !onlyView && (
-            <button
-              type="button"
-              className="icon-button small"
-              aria-label={t('database.addAView')}
-              onClick={(event) => setAddMenu(event.currentTarget)}
-            >
-              <Plus size={14} />
-            </button>
-          )}
-        </div>
+        {givenTabs ?? tabs}
         <Toolbar dbId={page.id} database={database} view={view} rows={allRows} editable={editable} />
       </div>
       {editable && <ColumnSuggestion dbId={page.id} database={database} rows={allRows} />}
@@ -439,31 +535,7 @@ export function DatabaseView({
           : t('database.rowsOf', { count: rows.length, total: allRows.length })}
       </p>
 
-      {addMenu && (
-        <Menu
-          anchor={addMenu}
-          label={t('database.addAView')}
-          onClose={() => setAddMenu(null)}
-          entries={VIEW_TYPES.map((type) => ({
-            label: viewLabel(type),
-            icon: VIEW_ICONS[type],
-            onSelect: () => {
-              const created = newView(type, database, newId);
-              if (updateDatabase(page.id, (current) => ({ ...current, views: [...current.views, created] })))
-                choose(created.id);
-            },
-          }))}
-        />
-      )}
-      {tabMenu && (
-        <ViewSettings
-          dbId={page.id}
-          database={database}
-          view={tabMenu.view}
-          anchor={tabMenu.anchor}
-          onClose={() => setTabMenu(null)}
-        />
-      )}
+      {menus}
     </section>
   );
 }
@@ -539,7 +611,7 @@ function FromTemplate({ dbId }: { dbId: PageId }) {
           icon: FileText,
           onSelect: () => {
             const id = createRowFromTemplate(dbId, template.id);
-            if (id) openPage(id);
+            if (id) openRow(id);
           },
         })),
         { separator: true },
@@ -606,7 +678,7 @@ function newRow(dbId: PageId, values: Record<string, PropValue> = {}): PageId | 
 
 function newRowAndOpen(dbId: PageId, values: Record<string, PropValue>): void {
   const id = newRow(dbId, values);
-  if (id) openPage(id);
+  if (id) openRow(id);
 }
 
 function ViewSettings({
@@ -622,8 +694,24 @@ function ViewSettings({
   anchor: HTMLElement;
   onClose: () => void;
 }) {
+  const state = useWorkspace();
+  // a tab for another database's rows has that database's view changed, only its name is its own
+  const source = view.source ? state.pages[view.source] : undefined;
+  const sourceView = source?.database?.views.find((item) => item.id === view.sourceView);
+  const shown =
+    source?.database && sourceView
+      ? { dbId: source.id, database: source.database, view: sourceView }
+      : { dbId, database, view };
   return (
     <Popover anchor={anchor} onClose={onClose} label={t('database.viewSettings')}>
+      {source && (
+        <p className="muted small">
+          {t('database.rowsFrom', { name: displayTitle(source) })}{' '}
+          <button type="button" className="link-button" onClick={() => openPage(source.id)}>
+            {t('database.openSource')}
+          </button>
+        </p>
+      )}
       {/* a linked view's name is how its page finds it, so it keeps the one it was made with */}
       <label className="field" hidden={view.linked}>
         <span>{t('database.name')}</span>
@@ -645,11 +733,11 @@ function ViewSettings({
         <span>{t('slash.sections.layout')}</span>
         <select
           className="text-input small"
-          value={view.type}
+          value={shown.view.type}
           onChange={(event) =>
-            updateView(dbId, view.id, (current) => {
+            updateView(shown.dbId, shown.view.id, (current) => {
               const type = event.target.value as ViewType;
-              const fresh = newView(type, database, () => current.id);
+              const fresh = newView(type, shown.database, () => current.id);
               return {
                 ...current,
                 type,
@@ -673,10 +761,7 @@ function ViewSettings({
           type="button"
           className="button small"
           onClick={() => {
-            updateDatabase(dbId, (current) => ({
-              ...current,
-              views: [...current.views, { ...view, id: newId(), name: `${view.name} copy` }],
-            }));
+            duplicateView(dbId, view);
             onClose();
           }}
         >
@@ -687,10 +772,7 @@ function ViewSettings({
           className="button small danger"
           disabled={database.views.length <= 1}
           onClick={() => {
-            updateDatabase(dbId, (current) => ({
-              ...current,
-              views: current.views.filter((candidate) => candidate.id !== view.id),
-            }));
+            removeView(dbId, view);
             onClose();
           }}
         >
@@ -701,7 +783,7 @@ function ViewSettings({
   );
 }
 
-type ToolPanel = 'filter' | 'sort' | 'colors' | 'properties' | 'layout' | 'automations';
+type ToolPanel = 'filter' | 'sort' | 'colors' | 'properties' | 'layout' | 'automations' | 'settings';
 
 // the frontmatter keys rows already have but no column shows yet, such as the properties of notes that
 // came from obsidian, offered once until they are added or dismissed
@@ -837,6 +919,17 @@ function Toolbar({
           {database.automations?.length ? ` ${database.automations.length}` : ''}
         </button>
       )}
+      {editable && (
+        <button
+          type="button"
+          className="icon-button small"
+          aria-label={t('database.settings')}
+          title={t('database.settings')}
+          onClick={open('settings')}
+        >
+          <Settings size={14} />
+        </button>
+      )}
       {panel?.kind === 'colors' && (
         <Popover
           anchor={panel.anchor}
@@ -947,8 +1040,11 @@ function Toolbar({
                   }))
                 }
               >
-                <option value="asc">{t('database.ascending')}</option>
-                <option value="desc">{t('database.descending')}</option>
+                {(['desc', 'asc'] as const).map((dir) => (
+                  <option key={dir} value={dir}>
+                    {sortLabel(database, sort.prop, dir)}
+                  </option>
+                ))}
               </select>
               <button
                 type="button"
@@ -1024,7 +1120,7 @@ function Toolbar({
                 .filter((prop) =>
                   view.type === 'calendar' || view.type === 'timeline'
                     ? prop.type === 'date'
-                    : hasOptions(prop.type) || prop.type === 'checkbox',
+                    : canGroupBy(prop),
                 )
                 .map((prop) => (
                   <option key={prop.id} value={prop.id}>
@@ -1083,6 +1179,11 @@ function Toolbar({
               </select>
             </label>
           )}
+          {view.type !== 'calendar' &&
+            view.type !== 'timeline' &&
+            database.properties.some((prop) => prop.id === view.groupBy && prop.type === 'number') && (
+              <NumberGroups dbId={dbId} view={view} />
+            )}
           {view.type !== 'calendar' && view.type !== 'timeline' && view.groupBy && (
             <GroupSettings dbId={dbId} database={database} view={view} rows={rows} />
           )}
@@ -1162,20 +1263,16 @@ function Toolbar({
             </label>
           )}
           <LinkedRowsSettings dbId={dbId} database={database} view={view} />
-          {/* the whole database's, every view of it warns */}
-          <label className="field-inline" title={t('database.uniqueNamesHelp')}>
-            <span>{t('database.uniqueNames')}</span>
-            <Switch
-              label={t('database.uniqueNames')}
-              checked={database.uniqueNames === true}
-              onChange={(uniqueNames) =>
-                updateDatabase(dbId, (current) => {
-                  const { uniqueNames: _old, ...rest } = current;
-                  return uniqueNames ? { ...rest, uniqueNames: true } : rest;
-                })
-              }
-            />
-          </label>
+        </Popover>
+      )}
+      {panel?.kind === 'settings' && (
+        <Popover
+          anchor={panel.anchor}
+          onClose={() => setPanel(null)}
+          label={t('database.settings')}
+          className="db-panel"
+        >
+          <DatabaseSettings dbId={dbId} database={database} />
         </Popover>
       )}
       {panel?.kind === 'properties' && (
@@ -1376,6 +1473,47 @@ function ViewProperties({
 }
 
 // the groups of a grouped view: each can be left out or moved up or down, and empty ones hidden
+// whether numbers are grouped in ranges, and how far each goes, or one by one
+function NumberGroups({ dbId, view }: { dbId: PageId; view: ViewDef }) {
+  const change = (step: number | undefined) =>
+    updateView(dbId, view.id, (current) => {
+      const { groupStep: _old, ...rest } = current;
+      return step === undefined ? rest : { ...rest, groupStep: step };
+    });
+  return (
+    <>
+      <label className="field">
+        <span>{t('database.numberGroups')}</span>
+        <select
+          className="text-input small"
+          value={view.groupStep === 0 ? 'unique' : 'range'}
+          onChange={(event) => change(event.target.value === 'unique' ? 0 : undefined)}
+        >
+          <option value="range">{t('database.numberRanges')}</option>
+          <option value="unique">{t('database.numberUnique')}</option>
+        </select>
+      </label>
+      {view.groupStep !== 0 && (
+        <label className="field">
+          <span>{t('database.rangeSize')}</span>
+          <DraftInput
+            type="text"
+            label={t('database.rangeSize')}
+            className="text-input small"
+            value={view.groupStep ? String(view.groupStep) : ''}
+            placeholder={t('database.rangeAuto')}
+            editable
+            onCommit={(text) => {
+              const step = Number(text.replace(',', '.'));
+              change(step > 0 && Number.isFinite(step) ? step : undefined);
+            }}
+          />
+        </label>
+      )}
+    </>
+  );
+}
+
 function GroupSettings({
   dbId,
   database,
@@ -1387,7 +1525,11 @@ function GroupSettings({
   view: ViewDef;
   rows: PageMeta[];
 }) {
-  const groups = groupRows(rows, view.groupBy, database);
+  // the rows the view shows, ranges of numbers are cut by them
+  const groups = namedGroups(
+    groupRows(visibleRows(rows, view, database), view.groupBy, database, view.groupStep),
+    database.properties.find((prop) => prop.id === view.groupBy),
+  );
   const ordered = arrangeGroups(groups, { ...view, hiddenGroups: [], hideEmptyGroups: false });
   const hidden = view.hiddenGroups ?? [];
   return (
@@ -1549,7 +1691,7 @@ function RowTitle({
         className="icon-button tiny db-open"
         aria-label={t('database.openTitle', { title: displayTitle(row) })}
         title={t('common.open')}
-        onClick={() => openPage(row.id)}
+        onClick={() => openRow(row.id)}
       >
         <Maximize2 size={13} />
       </button>
@@ -2194,7 +2336,7 @@ function Card({
       type="button"
       className={`db-card${wrap ? '' : ' is-clipped'}${tint?.row ? ' has-tint' : ''}`}
       style={tintStyle(tint?.row)}
-      onClick={() => openPage(row.id)}
+      onClick={() => openRow(row.id)}
     >
       {cover && (
         <span className="db-cover">
@@ -2208,7 +2350,12 @@ function Card({
       <span className="db-card-props">
         {props.map((prop) => (
           <TintedValue key={prop.id} color={tint?.cells[prop.id]}>
-            <PropertyDisplay prop={prop} value={valueOf(row, prop.id, database)} database={database} />
+            <PropertyDisplay
+              prop={prop}
+              value={valueOf(row, prop.id, database)}
+              database={database}
+              row={row}
+            />
           </TintedValue>
         ))}
       </span>
@@ -2249,9 +2396,10 @@ const DRAG = 'application/x-meteon-row';
 function BoardView({ dbId, database, view, rows, props, editable }: ViewProps) {
   const prop = database.properties.find((candidate) => candidate.id === view.groupBy);
   // an empty column for rows without a value only adds noise. the view's order and hidden groups count too
-  const groups = arrangeGroups(groupRows(rows, view.groupBy, database), view).filter(
-    (group) => group.key !== null || group.rows.length > 0,
-  );
+  const groups = arrangeGroups(
+    namedGroups(groupRows(rows, view.groupBy, database, view.groupStep), prop),
+    view,
+  ).filter((group) => group.key !== null || group.rows.length > 0);
   const [over, setOver] = useState<string | null>(null);
   const [folded, setFolded] = useState<string[] | null>(null);
   const tints = useRowTints(rows, view, database);
@@ -2288,7 +2436,9 @@ function BoardView({ dbId, database, view, rows, props, editable }: ViewProps) {
               setOver(null);
               const id = event.dataTransfer.getData(DRAG);
               if (!id) return;
-              setValue(id, prop.id, groupValue(prop, group.key));
+              // a number that is in the range already stays the number it is
+              if (prop.type !== 'number' || !group.rows.some((row) => row.id === id))
+                setValue(id, prop.id, groupValue(prop, group.key));
               for (const [propId, value] of Object.entries(extra)) setValue(id, propId, value);
             }}
           >
@@ -2333,7 +2483,7 @@ function BoardView({ dbId, database, view, rows, props, editable }: ViewProps) {
   // with a sub-group the board is split into lanes, one for each of its values, with the same columns in each
   return (
     <div className="db-lanes">
-      {subGroups(rows, view, database).map((sub) => {
+      {namedGroups(subGroups(rows, view, database), lane).map((sub) => {
         const key = `lane:${groupKey(sub)}`;
         const open = !collapsed.includes(key);
         return (
@@ -2493,7 +2643,7 @@ function CalendarView({ dbId, database, view, rows, editable }: Omit<ViewProps, 
                   }}
                   // a drag let go outside the calendar leaves no day behind for the next one
                   onDragEnd={() => (draggedFrom.current = null)}
-                  onClick={() => openPage(row.id)}
+                  onClick={() => openRow(row.id)}
                 >
                   {(() => {
                     // the time it starts, on the day it starts
@@ -2547,7 +2697,7 @@ function ListView({
               type="button"
               className={`link-row${tint?.row ? ' has-tint' : ''}`}
               style={tintStyle(tint?.row)}
-              onClick={() => openPage(row.id)}
+              onClick={() => openRow(row.id)}
             >
               <span className="tree-icon">
                 <PageIcon page={row} />
@@ -2562,6 +2712,7 @@ function ListView({
                       prop={prop}
                       value={valueOf(row, prop.id, database)}
                       database={database}
+                      row={row}
                     />
                   </TintedValue>
                 ))}

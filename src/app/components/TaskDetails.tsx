@@ -1,11 +1,11 @@
-import { ExternalLink, FilePlus2, X } from 'lucide-react';
+import { ExternalLink, FilePlus2, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { dateKey, parseDateKey } from '../../core/daily';
 import { displayTitle } from '../../core/model';
 import { formatRepeat, parseRepeat } from '../../core/repeat';
 import type { NthDay, NthKind, RepeatRule, RepeatUnit } from '../../core/repeat';
-import { updateTask } from '../../core/tasks';
+import { removeTask, tasksInDoc, updateTask } from '../../core/tasks';
 import type { TaskRef } from '../../core/tasks';
 import { dateLocale, t } from '../i18n';
 import { createPage } from '../operations';
@@ -17,6 +17,7 @@ import {
   taskReminders,
 } from '../reminders';
 import { openPage } from '../router';
+import { toast } from '../ui';
 import { getState, run } from '../workspace';
 import { zonedMoment } from '../zones';
 import { DateField } from './MonthPicker';
@@ -139,7 +140,7 @@ export function TaskDetails({ task, onClose }: { task: TaskRef; onClose: () => v
   const [allDay, setAllDay] = useState(!task.time);
   const [time, setTime] = useState(task.time ?? '09:00');
   const [end, setEnd] = useState<string | null>(task.end);
-  const [endTime, setEndTime] = useState(task.endTime ?? '10:00');
+  const [endTime, setEndTime] = useState<string | null>(task.endTime);
   const [repeat, setRepeat] = useState<RepeatChoice>(choiceOf(parsed));
   const [every, setEvery] = useState(parsed?.every ?? 1);
   const [unit, setUnit] = useState<RepeatUnit>(parsed?.unit ?? 'week');
@@ -214,6 +215,9 @@ export function TaskDetails({ task, onClose }: { task: TaskRef; onClose: () => v
     const doc = getState().docs[task.pageId];
     if (!doc) return;
     const ruleNow = rule();
+    const lastDay = end && date && end > date ? end : null;
+    // an end time alone ends the task the day it starts, and one that is not after the start ends nothing
+    const finish = !allDay && endTime && (lastDay || endTime > time) ? endTime : null;
     const next = updateTask(
       doc,
       task.index,
@@ -221,8 +225,8 @@ export function TaskDetails({ task, onClose }: { task: TaskRef; onClose: () => v
         text,
         date,
         time: allDay ? null : time,
-        end: end && date && end >= date ? end : null,
-        endTime: allDay ? null : endTime,
+        end: lastDay ?? (finish ? date : null),
+        endTime: finish,
         repeat: ruleNow ? formatRepeat(ruleNow) : null,
         notes,
         ...(link ? { link } : {}),
@@ -247,6 +251,40 @@ export function TaskDetails({ task, onClose }: { task: TaskRef; onClose: () => v
       );
     }
     onClose();
+  };
+
+  // the task goes from the page it is written in, with what is under it and its reminders
+  const remove = () => {
+    const before = getState().docs[task.pageId];
+    const there = before && tasksInDoc(task.pageId, before).find((item) => item.index === task.index);
+    const removed = there?.text === task.text ? removeTask(before!, task.index) : null;
+    onClose();
+    if (!removed) return;
+    run({ type: 'page.setDoc', id: task.pageId, doc: removed.doc, now: Date.now() });
+    if (task.date) {
+      removeReminders(task.pageId, task.date, taskReminderKey(task.text));
+      if (kept.untold) forgetReminders(kept.list.map((item) => item.id));
+    }
+    const left = getState().docs[task.pageId];
+    const undo = () => {
+      const now = getState().docs[task.pageId];
+      if (!now) return;
+      // with something written since, the task comes back at the end of the page rather than undoing that too
+      const doc =
+        now === left
+          ? before!
+          : { ...now, content: [...(now.content ?? []), { type: 'taskList', content: [removed.task] }] };
+      run({ type: 'page.setDoc', id: task.pageId, doc, now: Date.now() });
+      if (task.date && kept.list.length)
+        setRemindersAt(
+          task.pageId,
+          task.date,
+          kept.list.map((item) => item.at),
+          task.repeat,
+          taskReminderKey(task.text),
+        );
+    };
+    toast(t('tasks.deleted'), { action: { label: t('toasts.undo'), run: undo } });
   };
 
   const makePage = () => {
@@ -294,15 +332,17 @@ export function TaskDetails({ task, onClose }: { task: TaskRef; onClose: () => v
           <span>{t('tasks.starts')}</span>
           <span className="task-details-when">
             <DateField label={t('tasks.starts')} value={date} onChange={setDate} />
-            {!allDay && (
-              <input
-                type="time"
-                className="text-input small"
-                value={time}
-                aria-label={t('tasks.startTime')}
-                onChange={(event) => setTime(event.target.value)}
-              />
-            )}
+            {/* always there to be filled in, which makes a task that lasted all day one with a time */}
+            <input
+              type="time"
+              className="text-input small"
+              value={allDay ? '' : time}
+              aria-label={t('tasks.startTime')}
+              onChange={(event) => {
+                if (event.target.value) setTime(event.target.value);
+                setAllDay(!event.target.value);
+              }}
+            />
           </span>
           <span>{t('tasks.ends')}</span>
           <span className="task-details-when">
@@ -312,15 +352,16 @@ export function TaskDetails({ task, onClose }: { task: TaskRef; onClose: () => v
               placeholder={t('tasks.sameDay')}
               onChange={setEnd}
             />
-            {!allDay && end && (
-              <input
-                type="time"
-                className="text-input small"
-                value={endTime}
-                aria-label={t('tasks.endTime')}
-                onChange={(event) => setEndTime(event.target.value)}
-              />
-            )}
+            <input
+              type="time"
+              className="text-input small"
+              value={allDay ? '' : (endTime ?? '')}
+              aria-label={t('tasks.endTime')}
+              onChange={(event) => {
+                setEndTime(event.target.value || null);
+                if (event.target.value) setAllDay(false);
+              }}
+            />
           </span>
           <span>{t('tasks.remindMe')}</span>
           <span className="task-details-when task-reminders">
@@ -503,6 +544,9 @@ export function TaskDetails({ task, onClose }: { task: TaskRef; onClose: () => v
           </button>
           <button type="button" className="button small" onClick={makePage}>
             <FilePlus2 size={13} /> {t('tasks.createPage')}
+          </button>
+          <button type="button" className="button small" onClick={remove}>
+            <Trash2 size={13} /> {t('common.delete')}
           </button>
           <span className="task-details-actions">
             <button type="button" className="button" onClick={onClose}>

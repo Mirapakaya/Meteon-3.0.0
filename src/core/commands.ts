@@ -1,8 +1,18 @@
 // every workspace change goes through here, pure and never throwing
-import { validateDoc } from './doc';
+import { isDocEmpty, validateDoc } from './doc';
 import { normalizeExtra, normalizeTag } from './vault/frontmatter';
+import { safeFileName } from './vault/paths';
 import { normalizeDatabase } from './migrations';
-import { emptyDoc, MAX_ICON_LENGTH, MAX_TITLE_LENGTH, newPageMeta, PAGE_KINDS, validCover } from './model';
+import {
+  emptyDoc,
+  isRowTime,
+  isSourceOf,
+  MAX_ICON_LENGTH,
+  MAX_TITLE_LENGTH,
+  newPageMeta,
+  PAGE_KINDS,
+  validCover,
+} from './model';
 import type { DatabaseDef, DocNode, PageId, PageKind, PageMeta, PropValue, WorkspaceState } from './model';
 import { errorMessage, fail, ok } from './result';
 import type { Result } from './result';
@@ -79,10 +89,48 @@ export function emptyChanges(): Changes {
 
 export function applyCommand(state: WorkspaceState, command: Command): Result<Applied> {
   try {
-    return dispatch(state, command);
+    const applied = dispatch(state, command);
+    return applied.ok ? ok(settleFolders(applied.value)) : applied;
   } catch (error) {
     return fail(`Unexpected error in ${describe(command)}: ${errorMessage(error)}`);
   }
+}
+
+// nothing is on the page that only a note could hold
+export function canBeFolder(state: WorkspaceState, page: PageMeta): boolean {
+  const doc = state.docs[page.id];
+  return (
+    (page.kind === 'page' || page.kind === 'folder') &&
+    (!doc || isDocEmpty(doc)) &&
+    !page.encrypted &&
+    !page.dailyDate &&
+    !page.cover &&
+    page.tags.length === 0 &&
+    Object.keys(page.properties).length === 0 &&
+    Object.keys(page.extra).length === 0 &&
+    (page.parentId === null || state.pages[page.parentId]?.kind !== 'database')
+  );
+}
+
+// a folder that something is written on becomes a page. one that stays a folder is called what it can be
+// called in the vault, as there is no note to keep another title in
+function settleFolders(applied: Applied): Applied {
+  const { state, changes } = applied;
+  let pages = state.pages;
+  for (const id of new Set([...changes.pages, ...changes.docs])) {
+    const page = state.pages[id];
+    if (page?.kind !== 'folder') continue;
+    const title = page.title && safeFileName(page.title);
+    const settled = !canBeFolder(state, page)
+      ? { ...page, kind: 'page' as const }
+      : title !== page.title
+        ? { ...page, title }
+        : page;
+    if (settled === page) continue;
+    pages = { ...pages, [id]: settled };
+    changes.pages.add(id);
+  }
+  return pages === state.pages ? applied : { state: { ...state, pages }, changes };
 }
 
 function describe(command: unknown): string {
@@ -209,6 +257,8 @@ function dispatch(state: WorkspaceState, command: Command): Result<Applied> {
       if (!page.ok) return page;
       if (!PAGE_KINDS.includes(command.kind)) return fail('Unknown page kind.');
       if (page.value.kind === command.kind) return unchanged(state);
+      if (command.kind === 'folder' && !canBeFolder(state, page.value))
+        return fail('Only an empty page can become a folder.');
       const database =
         command.kind === 'database' ? (page.value.database ?? { properties: [], views: [] }) : null;
       return updatePage(state, { ...page.value, kind: command.kind, database, updatedAt: command.now });
@@ -335,6 +385,18 @@ function movePage(
   return page.value.parentId === parentId ? moved : withUniqueIds(moved, [id], () => true);
 }
 
+// the times a row came with are its own, a copy of it is made and edited now
+function withoutTimes(
+  properties: Record<string, PropValue>,
+  database: DatabaseDef | null | undefined,
+): Record<string, PropValue> {
+  const times = database?.properties.filter((prop) => isRowTime(prop.type) && prop.id in properties) ?? [];
+  if (!times.length) return properties;
+  const kept = { ...properties };
+  for (const prop of times) delete kept[prop.id];
+  return kept;
+}
+
 function duplicatePage(
   state: WorkspaceState,
   command: Extract<Command, { type: 'page.duplicate' }>,
@@ -351,6 +413,7 @@ function duplicatePage(
     kind: 'page',
     dailyDate: null,
     favorite: false,
+    properties: withoutTimes(source.properties, parentDatabase(state, source)),
     createdAt: command.now,
     updatedAt: command.now,
     lastOpenedAt: null,
@@ -462,7 +525,9 @@ function requirePage(state: WorkspaceState, id: PageId): Result<PageMeta> {
 
 function parentDatabase(state: WorkspaceState, page: PageMeta): DatabaseDef | null {
   const parent = page.parentId ? state.pages[page.parentId] : undefined;
-  return parent?.kind === 'database' ? (parent.database ?? null) : null;
+  return parent?.kind === 'database' && !isSourceOf(parent.database, page.id)
+    ? (parent.database ?? null)
+    : null;
 }
 
 // gives the rows among ids the unique ids they need, see core/uniqueId, adding the rows and databases that
