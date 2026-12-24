@@ -9,7 +9,8 @@ import { displayTitle, emptyDoc } from '../../core/model';
 import type { DocNode, PageId, PageMeta, WorkspaceState } from '../../core/model';
 import { pageIdByTitle, resolveLinkTarget, searchWorkspace } from '../../core/search';
 import { ancestorsOf, childrenOf, descendantsOf, isEffectivelyTrashed } from '../../core/tree';
-import { ensureToday, expandPage } from '../operations';
+import { allActions, currentContext, runAction } from '../actions';
+import { createPage, ensureToday, expandPage } from '../operations';
 import type { AssistantToolSpec } from '../platform/desktop';
 import { newId } from '../platform/files';
 import { activeRoute, openPage } from '../router';
@@ -186,6 +187,71 @@ export const TOOL_SPECS: AssistantToolSpec[] = [
         },
       },
       required: ['page', 'markdown'],
+    },
+  },
+  {
+    name: 'list_actions',
+    description:
+      'List all available app buttons and commands (navigation, creating notes/databases/canvases, tabs, views, theme, search, settings, etc.) with their ids and whether they are currently enabled.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'run_action',
+    description:
+      'Trigger an app button or command by id (from list_actions). Safe navigation, view, and creation actions run straight away; destructive or export/backup/publish actions ask the user to approve first.',
+    parameters: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', description: 'Exact action id from list_actions (for example "page.new", "view.theme", "go.tasks").' },
+      },
+      required: ['action'],
+    },
+  },
+  {
+    name: 'create_database',
+    description: 'Create a new database page in the workspace. The user approves it first.',
+    parameters: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'Title of the new database.' },
+        parent: page('Optional id or exact title of the parent page.'),
+      },
+      required: ['title'],
+    },
+  },
+  {
+    name: 'create_canvas',
+    description: 'Create a new infinite canvas page in the workspace. The user approves it first.',
+    parameters: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'Title of the new canvas.' },
+        parent: page('Optional id or exact title of the parent page.'),
+      },
+      required: ['title'],
+    },
+  },
+  {
+    name: 'rename_page',
+    description: 'Rename an existing page. The user approves it first.',
+    parameters: {
+      type: 'object',
+      properties: {
+        page: page('Id or exact title of the page.'),
+        title: { type: 'string', description: 'The new title.' },
+      },
+      required: ['page', 'title'],
+    },
+  },
+  {
+    name: 'toggle_favorite',
+    description: 'Add or remove a page from favourites (pins it in the sidebar).',
+    parameters: {
+      type: 'object',
+      properties: {
+        page: page('Id or exact title of the page.'),
+      },
+      required: ['page'],
     },
   },
 ];
@@ -401,6 +467,48 @@ export function runTool(call: ToolCall): ToolOutcome {
       case 'append_to_page':
       case 'replace_page':
         return { kind: 'proposal', proposal: proposeChange(state, call.name, input) };
+      case 'list_actions': {
+        let ctx: ReturnType<typeof currentContext> = { pageId: null };
+        try {
+          ctx = currentContext();
+        } catch {
+          ctx = { pageId: null };
+        }
+        const items = allActions().map((action) => {
+          let enabled: boolean;
+          try {
+            enabled = action.enabled ? action.enabled(ctx) : true;
+          } catch {
+            enabled = false;
+          }
+          return {
+            id: action.id,
+            label: action.label,
+            group: action.group,
+            enabled,
+            ...(action.shortcut ? { shortcut: action.shortcut } : {}),
+          };
+        });
+        return { kind: 'result', content: JSON.stringify(items) };
+      }
+      case 'run_action':
+        return handleRunAction(text(input, 'action').trim());
+      case 'create_database':
+        return { kind: 'proposal', proposal: proposeCreateKind(state, 'database', input) };
+      case 'create_canvas':
+        return { kind: 'proposal', proposal: proposeCreateKind(state, 'canvas', input) };
+      case 'rename_page':
+        return { kind: 'proposal', proposal: proposeRename(state, input) };
+      case 'toggle_favorite': {
+        const found = guarded(findPage(state, text(input, 'page')));
+        const nextFav = !found.favorite;
+        const result = run({ type: 'page.setFavorite', id: found.id, favorite: nextFav });
+        if (!result.ok) throw new ToolError(result.error);
+        return {
+          kind: 'result',
+          content: `${nextFav ? 'Pinned' : 'Unpinned'} "${displayTitle(found)}".`,
+        };
+      }
       default:
         throw new ToolError(`There is no tool called ${call.name}.`);
     }
@@ -508,6 +616,105 @@ function proposeChange(state: WorkspaceState, tool: string, input: Record<string
         undo: () => {
           if (original) run({ type: 'page.setDoc', id: found.id, doc: original, now: Date.now() });
         },
+      };
+    },
+  };
+}
+
+const APPROVAL_ACTIONS = new Set([
+  'page.trash',
+  'page.archive',
+  'page.duplicate',
+  'page.move',
+  'page.exportMarkdown',
+  'page.exportPdf',
+  'page.publish',
+  'data.importMarkdown',
+  'data.exportAll',
+  'data.publish',
+  'data.backup',
+  'data.restore',
+  'acp.approvePermission',
+  'acp.rejectPermission',
+]);
+
+function handleRunAction(actionId: string): ToolOutcome {
+  const action = allActions().find((item) => item.id === actionId);
+  if (!action) {
+    throw new ToolError(`There is no action called "${actionId}". Call list_actions to see valid ids.`);
+  }
+  const ctx = currentContext();
+  if (action.enabled && !action.enabled(ctx)) {
+    throw new ToolError(`Action "${action.label}" (${action.id}) is not available right now.`);
+  }
+  if (APPROVAL_ACTIONS.has(action.id)) {
+    return {
+      kind: 'proposal',
+      proposal: {
+        title: `Run “${action.label}”`,
+        pageId: ctx.pageId,
+        before: '',
+        after: `Action: ${action.id} (${action.label})`,
+        apply: async () => {
+          runAction(action.id);
+          return {
+            pageId: ctx.pageId ?? '',
+            message: `Ran "${action.label}".`,
+            undo: () => undefined,
+          };
+        },
+      },
+    };
+  }
+  runAction(action.id);
+  return { kind: 'result', content: `Ran "${action.label}" (${action.id}).` };
+}
+
+function proposeCreateKind(
+  state: WorkspaceState,
+  kind: 'database' | 'canvas',
+  input: Record<string, unknown>,
+): Proposal {
+  const fallback = kind === 'database' ? 'Untitled database' : 'Untitled canvas';
+  const title = text(input, 'title').trim() || fallback;
+  const parentRef = text(input, 'parent', false);
+  const parent = parentRef ? findPage(state, parentRef) : null;
+  if (parent) guarded(parent);
+  return {
+    title: `New ${kind} “${title}”${parent ? ` inside “${displayTitle(parent)}”` : ''}`,
+    pageId: null,
+    before: '',
+    after: `Kind: ${kind}\nTitle: ${title}`,
+    apply: async () => {
+      const id = createPage({ kind, parentId: parent?.id ?? null, title, open: true });
+      if (!id) throw new Error(`Could not create ${kind} "${title}".`);
+      if (parent) expandPage(parent.id);
+      return {
+        pageId: id,
+        message: `Made ${kind} "${title}" (id: ${id}).`,
+        undo: () => run({ type: 'page.trash', id, now: Date.now() }),
+      };
+    },
+  };
+}
+
+function proposeRename(state: WorkspaceState, input: Record<string, unknown>): Proposal {
+  const found = guarded(findPage(state, text(input, 'page')));
+  const nextTitle = text(input, 'title').trim();
+  if (!nextTitle) throw new ToolError('New title cannot be empty.');
+  const prevTitle = displayTitle(found);
+  return {
+    title: `Rename “${prevTitle}” to “${nextTitle}”`,
+    pageId: found.id,
+    before: prevTitle,
+    after: nextTitle,
+    apply: async () => {
+      const result = run({ type: 'page.rename', id: found.id, title: nextTitle, now: Date.now() });
+      if (!result.ok) throw new Error(result.error);
+      return {
+        pageId: found.id,
+        message: `Renamed "${prevTitle}" to "${nextTitle}".`,
+        undo: () => run({ type: 'page.rename', id: found.id, title: prevTitle, now: Date.now() }),
       };
     },
   };

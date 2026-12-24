@@ -2041,7 +2041,7 @@ html.is-printing .window-controls {
     .main:has(> .tab-bar.is-single)
     .pane[data-pane='main']
     .topbar {
-    padding-inline-start: 84px;
+    padding-left: 84px;
   }
 }
 
@@ -2478,5 +2478,24 @@ body,
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+}
+
+@media (pointer: coarse), (hover: none) {
+  .link-button,
+  .section-label.link-button {
+    position: relative;
+  }
+
+  .link-button::after,
+  .section-label.link-button::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
   }
 }

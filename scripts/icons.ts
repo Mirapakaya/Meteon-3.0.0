@@ -229,6 +229,16 @@ async function renderMaskPreview(
     .toFile(outPath);
 }
 
+async function flattenIosIcons(): Promise<void> {
+  const iosDir = path.join(root, "src-tauri", "icons", "ios");
+  if (!fs.existsSync(iosDir)) return;
+  for (const file of fs.readdirSync(iosDir).filter((name) => name.endsWith(".png"))) {
+    const filePath = path.join(iosDir, file);
+    const rgbBuf = await sharp(filePath).flatten({ background: LUNAR_WHITE }).removeAlpha().png().toBuffer();
+    fs.writeFileSync(filePath, rgbBuf);
+  }
+}
+
 async function main(): Promise<void> {
   const svgText = fs.readFileSync(sourceSvgPath, 'utf8');
   const { viewBox, d } = extractMarkPath(svgText);
@@ -310,8 +320,9 @@ async function main(): Promise<void> {
     console.log(`Saved mask preview: ${outPath}`);
   }
 
+  await flattenIosIcons();
   console.log(
-    `Android icons generated cleanly (max radius ${maxSeenDp.toFixed(2)}dp, limit ${SAFE_ZONE_DP}dp).`,
+    `Android & iOS icons generated cleanly (max radius ${maxSeenDp.toFixed(2)}dp, limit ${SAFE_ZONE_DP}dp).`,
   );
 }
 

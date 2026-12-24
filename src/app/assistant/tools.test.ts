@@ -140,3 +140,28 @@ describe('assistant tools', () => {
     expect(call('append_to_page', { page: 'Secret', markdown: 'x' })).toMatchObject({ isError: true });
   });
 });
+
+describe('assistant app actions & new creation tools', () => {
+  it('lists available app actions including navigation, view, and creation controls', async () => {
+    const out = await runTool({ id: 't-list-actions', name: 'list_actions', input: {} });
+    expect(out.kind).toBe('result');
+    if (out.kind === 'result') {
+      const actions = JSON.parse(out.content) as Array<{ id: string }>;
+      const ids = actions.map((a) => a.id);
+      expect(ids).toContain('page.new');
+      expect(ids).toContain('go.tasks');
+      expect(ids).toContain('view.theme');
+    }
+  });
+
+  it('requires user approval before running destructive or export actions', async () => {
+    const out = await runTool({ id: 't-export', name: 'run_action', input: { action: 'data.exportAll' } });
+    expect(out.kind).toBe('proposal');
+  });
+
+  it('reports an error for an unknown action id', async () => {
+    const out = await runTool({ id: 't-bad', name: 'run_action', input: { action: 'nope.missing' } });
+    expect(out.kind).toBe('result');
+    if (out.kind === 'result') expect(out.isError).toBe(true);
+  });
+});

@@ -25,7 +25,7 @@ struct Provider {
     key_url: &'static str,
 }
 
-const PROVIDERS: [Provider; 6] = [
+const PROVIDERS: [Provider; 7] = [
     Provider {
         id: "anthropic",
         label: "Claude",
@@ -65,6 +65,14 @@ const PROVIDERS: [Provider; 6] = [
         needs_key: true,
         default_model: "",
         key_url: "https://console.groq.com/keys",
+    },
+    Provider {
+        id: "qwen",
+        label: "Qwen",
+        base_url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+        needs_key: true,
+        default_model: "qwen-plus",
+        key_url: "https://dashscope.console.aliyun.com/",
     },
     Provider {
         id: "custom",
