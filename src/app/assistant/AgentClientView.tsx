@@ -1,25 +1,5 @@
 import katex from 'katex';
-import {
-  ArrowUp,
-  AtSign,
-  Bot,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  CircleAlert,
-  Download,
-  FolderOpen,
-  Layers,
-  Loader2,
-  Paperclip,
-  Plus,
-  Settings,
-  ShieldAlert,
-  Square,
-  Terminal,
-  Wrench,
-  X,
-} from 'lucide-react';
+import { ArrowUp, AtSign, Bot, Brain, Check, ChevronDown, ChevronRight, Circle, CircleAlert, CircleDot, Download, FolderOpen, Image as ImageIcon, Layers, ListTodo, Loader2, Music, Paperclip, Plus, Settings, ShieldAlert, Square, Terminal, Wrench, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { diffLines } from '../../core/diff';
 import type { DiffLine } from '../../core/diff';
@@ -96,7 +76,7 @@ function ThoughtBlock({ text, showEmojis }: { text: string; showEmojis: boolean 
       <button type="button" className="acp-collapse-toggle" onClick={() => setOpen(!open)}>
         {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
         <span>
-          {showEmojis ? '💭 ' : ''}
+          {showEmojis ? <Brain size={13} className="inline-icon" aria-hidden="true" /> : null}{' '}
           {t('acp.thought')}
         </span>
       </button>
@@ -115,14 +95,14 @@ function PlanBlock({
   return (
     <div className="acp-plan">
       <div className="acp-plan-head">
-        {showEmojis ? '📋 ' : ''}
+        {showEmojis ? <ListTodo size={13} className="inline-icon" aria-hidden="true" /> : null}{' '}
         {t('acp.plan')}
       </div>
       <ul>
         {entries.map((entry, idx) => (
           <li key={idx} className={`is-${entry.status}`}>
             <span className="acp-plan-dot" aria-hidden="true">
-              {entry.status === 'completed' ? '✓' : entry.status === 'in_progress' ? '●' : '○'}
+              {entry.status === 'completed' ? <Check size={12} aria-hidden="true" /> : entry.status === 'in_progress' ? <CircleDot size={12} aria-hidden="true" /> : <Circle size={12} aria-hidden="true" />}
             </span>
             <span>{entry.content}</span>
           </li>
@@ -204,7 +184,7 @@ function ToolCallBlock({
   collapseThreshold: number;
 }) {
   const [showOutput, setShowOutput] = useState(Boolean(item.terminalId));
-  const emoji = showEmojis ? (item.terminalId ? '💻 ' : '🔧 ') : '';
+  const icon = showEmojis ? (item.terminalId ? <Terminal size={13} className="inline-icon" aria-hidden="true" /> : <Wrench size={13} className="inline-icon" aria-hidden="true" />) : null;
   const running = item.status === 'pending' || item.status === 'in_progress';
   return (
     <div className={`acp-tool is-${item.status}`}>
@@ -219,7 +199,7 @@ function ToolCallBlock({
           <Wrench size={13} />
         )}
         <span className="acp-tool-title">
-          {emoji}
+          {icon}{' '}
           {item.title}
         </span>
         <span className="acp-tool-status">{item.status}</span>
@@ -626,7 +606,7 @@ export function AgentClientView({
                         <img key={att.id} src={att.previewUrl} alt={att.name} className="acp-msg-thumb" />
                       ) : (
                         <span key={att.id} className="acp-chip-inline">
-                          🎵 {att.name}
+                          <Music size={13} className="inline-icon" aria-hidden="true" /> {att.name}
                         </span>
                       ),
                     )}
@@ -717,7 +697,7 @@ export function AgentClientView({
           ))}
           {attachments.map((att) => (
             <span key={att.id} className="acp-chip">
-              {att.kind === 'image' ? '🖼' : '🎵'} {att.name}
+              {att.kind === 'image' ? <ImageIcon size={13} className="inline-icon" aria-hidden="true" /> : <Music size={13} className="inline-icon" aria-hidden="true" />} {att.name}
               <button
                 type="button"
                 aria-label={t('acp.removeItem', { name: att.name })}

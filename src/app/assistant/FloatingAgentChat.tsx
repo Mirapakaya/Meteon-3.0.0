@@ -173,7 +173,7 @@ export function FloatingAgentChat() {
           className="acp-floating-window"
           aria-label={t('acp.floatingWindowAria')}
           style={{
-            insetInlineStart: bounds.x,
+            left: bounds.x,
             top: bounds.y,
             width: bounds.width,
             height: bounds.height,
