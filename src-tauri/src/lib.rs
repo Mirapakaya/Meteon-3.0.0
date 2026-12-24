@@ -1685,22 +1685,37 @@ async fn update_install<R: Runtime>(app: AppHandle<R>) -> Value {
 }
 
 #[tauri::command]
-async fn ai_settings() -> Res<Value> {
+async fn ai_settings<R: Runtime>(_app: AppHandle<R>) -> Res<Value> {
+    #[cfg(target_os = "android")]
+    ai::sync_mobile_secrets_in(&_app).await;
     blocking(ai::settings).await
 }
 
 #[tauri::command]
-async fn ai_configure(patch: Value) -> Res<Value> {
-    blocking(move || ai::configure(patch)).await?
+async fn ai_configure<R: Runtime>(_app: AppHandle<R>, patch: Value) -> Res<Value> {
+    #[cfg(target_os = "android")]
+    ai::sync_mobile_secrets_in(&_app).await;
+    let out = blocking(move || ai::configure(patch)).await?;
+    #[cfg(target_os = "android")]
+    if let Ok(ref value) = out {
+        if let Some(id) = value["provider"].as_str() {
+            ai::flush_mobile_secret(&_app, id).await;
+        }
+    }
+    out
 }
 
 #[tauri::command]
-async fn ai_models() -> Value {
+async fn ai_models<R: Runtime>(_app: AppHandle<R>) -> Value {
+    #[cfg(target_os = "android")]
+    ai::sync_mobile_secrets_in(&_app).await;
     ai::models().await
 }
 
 #[tauri::command]
-async fn ai_turn(request: Value) -> Value {
+async fn ai_turn<R: Runtime>(_app: AppHandle<R>, request: Value) -> Value {
+    #[cfg(target_os = "android")]
+    ai::sync_mobile_secrets_in(&_app).await;
     ai::turn(request).await
 }
 

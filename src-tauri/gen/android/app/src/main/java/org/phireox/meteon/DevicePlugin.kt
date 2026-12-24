@@ -6,6 +6,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.wifi.WifiManager
 import android.graphics.Color
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -33,6 +41,12 @@ class FolderArgs {
 class ThemeArgs {
   var dark: Boolean = false
   var color: String = "#f6f2ea"
+}
+
+@InvokeArg
+class SecretArgs {
+  var key: String = ""
+  var value: String? = null
 }
 
 // the parts of meteon that only android can answer: reading folders outside the app's own storage, picking
@@ -272,5 +286,77 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
       }
     }
     invoke.resolve()
+  }
+
+  private fun secretKey(): SecretKey {
+    val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    val alias = "meteon_api_secrets"
+    val existing = ks.getKey(alias, null) as? SecretKey
+    if (existing != null) return existing
+    val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+    gen.init(
+      KeyGenParameterSpec.Builder(
+        alias,
+        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+      )
+        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+        .setKeySize(256)
+        .build()
+    )
+    return gen.generateKey()
+  }
+
+  private fun secretPrefs() =
+    activity.getSharedPreferences("meteon_secrets", Context.MODE_PRIVATE)
+
+  @Command
+  fun saveSecret(invoke: Invoke) {
+    val args = invoke.parseArgs(SecretArgs::class.java)
+    try {
+      if (args.key.isBlank()) {
+        invoke.resolve(JSObject().put("ok", false))
+        return
+      }
+      val value = args.value
+      if (value.isNullOrEmpty()) {
+        secretPrefs().edit().remove(args.key).apply()
+      } else {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+        val iv = cipher.iv
+        val ct = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        val packed = ByteArray(1 + iv.size + ct.size)
+        packed[0] = iv.size.toByte()
+        System.arraycopy(iv, 0, packed, 1, iv.size)
+        System.arraycopy(ct, 0, packed, 1 + iv.size, ct.size)
+        val encoded = Base64.encodeToString(packed, Base64.NO_WRAP)
+        secretPrefs().edit().putString(args.key, encoded).apply()
+      }
+      invoke.resolve(JSObject().put("ok", true))
+    } catch (ex: Exception) {
+      invoke.resolve(JSObject().put("ok", false))
+    }
+  }
+
+  @Command
+  fun loadSecret(invoke: Invoke) {
+    val args = invoke.parseArgs(SecretArgs::class.java)
+    val result = JSObject()
+    try {
+      val encoded = secretPrefs().getString(args.key, null)
+      if (!encoded.isNullOrEmpty()) {
+        val packed = Base64.decode(encoded, Base64.NO_WRAP)
+        val ivLen = packed[0].toInt() and 0xff
+        val iv = packed.copyOfRange(1, 1 + ivLen)
+        val ct = packed.copyOfRange(1 + ivLen, packed.size)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
+        result.put("value", String(cipher.doFinal(ct), Charsets.UTF_8))
+      }
+    } catch (_: Exception) {
+      // treat undecryptable secret as missing
+    }
+    invoke.resolve(result)
   }
 }

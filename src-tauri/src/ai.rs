@@ -27,7 +27,7 @@ struct Provider {
     key_url: &'static str,
 }
 
-const PROVIDERS: [Provider; 8] = [
+const PROVIDERS: [Provider; 18] = [
     Provider {
         id: "anthropic",
         label: "Claude",
@@ -85,6 +85,86 @@ const PROVIDERS: [Provider; 8] = [
         key_url: "https://opencode.ai/console",
     },
     Provider {
+        id: "mistral",
+        label: "Mistral",
+        base_url: "https://api.mistral.ai/v1",
+        needs_key: true,
+        default_model: "",
+        key_url: "https://console.mistral.ai/api-keys",
+    },
+    Provider {
+        id: "deepseek",
+        label: "DeepSeek",
+        base_url: "https://api.deepseek.com/v1",
+        needs_key: true,
+        default_model: "",
+        key_url: "https://platform.deepseek.com/api_keys",
+    },
+    Provider {
+        id: "xai",
+        label: "xAI",
+        base_url: "https://api.x.ai/v1",
+        needs_key: true,
+        default_model: "",
+        key_url: "https://console.x.ai/",
+    },
+    Provider {
+        id: "cerebras",
+        label: "Cerebras",
+        base_url: "https://api.cerebras.ai/v1",
+        needs_key: true,
+        default_model: "",
+        key_url: "https://cloud.cerebras.ai/",
+    },
+    Provider {
+        id: "nvidia",
+        label: "NVIDIA NIM",
+        base_url: "https://integrate.api.nvidia.com/v1",
+        needs_key: true,
+        default_model: "",
+        key_url: "https://build.nvidia.com/",
+    },
+    Provider {
+        id: "cloudflare",
+        label: "Cloudflare Workers AI",
+        base_url: "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1",
+        needs_key: true,
+        default_model: "",
+        key_url: "https://dash.cloudflare.com/",
+    },
+    Provider {
+        id: "cohere",
+        label: "Cohere",
+        base_url: "https://api.cohere.com/compatibility/v1",
+        needs_key: true,
+        default_model: "",
+        key_url: "https://dashboard.cohere.com/api-keys",
+    },
+    Provider {
+        id: "together",
+        label: "Together",
+        base_url: "https://api.together.xyz/v1",
+        needs_key: true,
+        default_model: "",
+        key_url: "https://api.together.ai/settings/api-keys",
+    },
+    Provider {
+        id: "fireworks",
+        label: "Fireworks",
+        base_url: "https://api.fireworks.ai/inference/v1",
+        needs_key: true,
+        default_model: "",
+        key_url: "https://fireworks.ai/account/api-keys",
+    },
+    Provider {
+        id: "huggingface",
+        label: "Hugging Face",
+        base_url: "https://router.huggingface.co/v1",
+        needs_key: true,
+        default_model: "",
+        key_url: "https://huggingface.co/settings/tokens",
+    },
+    Provider {
         id: "custom",
         label: "Other",
         base_url: "http://localhost:11434/v1",
@@ -101,18 +181,27 @@ fn provider_of(id: &str) -> &'static Provider {
         .unwrap_or(&PROVIDERS[0])
 }
 
+#[derive(Clone, Default)]
+struct ProviderProfile {
+    model: String,
+    base_url: String,
+}
+
 #[derive(Clone)]
 struct Stored {
     provider: String,
     model: String,
     base_url: String,
+    profiles: HashMap<String, ProviderProfile>,
     search: String,
     search_url: String,
 }
 
 struct State {
     stored: Option<Stored>,
-    // the key read from the keychain, or the only copy when there is no keychain
+    // per-provider keys read from the keychain / Android Keystore (or session memory)
+    keys: HashMap<String, Option<String>>,
+    // legacy single key migrated lazily on first read
     key: Option<Option<String>>,
     keychain: Option<bool>,
     // the keys for searching the web, by who does it
@@ -121,10 +210,15 @@ struct State {
 
 static STATE: Mutex<State> = Mutex::new(State {
     stored: None,
+    keys: HashMap::new(),
     key: None,
     keychain: None,
     search_keys: None,
 });
+
+fn key_slot(provider: &str) -> String {
+    format!("{KEYCHAIN_USER}-provider-{provider}")
+}
 static RUNNING: Mutex<Option<HashMap<String, oneshot::Sender<()>>>> = Mutex::new(None);
 
 fn settings_file() -> PathBuf {
@@ -161,11 +255,16 @@ mod keychain {
     }
 }
 
-// a phone keeps it in the app's own storage, which no other app can read
+// on Android, secrets live in Android Keystore (AES-256-GCM) via DevicePlugin and are mirrored in memory;
+// any legacy plaintext file is read once for migration and immediately removed
 #[cfg(mobile)]
 mod keychain {
-    // the model's key was here before the others were
-    fn file(user: &str) -> std::path::PathBuf {
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+
+    static CACHE: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+
+    fn legacy_file(user: &str) -> std::path::PathBuf {
         crate::paths::data_dir().join(format!("{user}-key"))
     }
 
@@ -173,18 +272,62 @@ mod keychain {
         true
     }
 
+    pub fn set_cached(user: &str, key: Option<String>) {
+        let mut guard = CACHE.lock().unwrap_or_else(|p| p.into_inner());
+        let map = guard.get_or_insert_with(HashMap::new);
+        match key {
+            Some(v) if !v.is_empty() => {
+                map.insert(user.to_string(), v);
+            }
+            _ => {
+                map.remove(user);
+            }
+        }
+    }
+
     pub fn read(user: &str) -> Option<String> {
-        std::fs::read_to_string(file(user))
-            .ok()
-            .filter(|key| !key.is_empty())
+        if let Ok(guard) = CACHE.lock() {
+            if let Some(val) = guard.as_ref().and_then(|m| m.get(user)) {
+                return Some(val.clone());
+            }
+        }
+        // migrate legacy plaintext file once and delete it
+        let path = legacy_file(user);
+        if let Ok(legacy) = std::fs::read_to_string(&path) {
+            let _ = std::fs::remove_file(&path);
+            let trimmed = legacy.trim().to_string();
+            if !trimmed.is_empty() {
+                set_cached(user, Some(trimmed.clone()));
+                return Some(trimmed);
+            }
+        }
+        None
     }
 
     pub fn write(user: &str, key: Option<&str>) {
-        let _ = match key {
-            Some(key) => crate::paths::write_atomic_plain(&file(user), key.as_bytes()),
-            None => std::fs::remove_file(file(user)),
-        };
+        let _ = std::fs::remove_file(legacy_file(user));
+        set_cached(user, key.map(|s| s.to_string()));
     }
+}
+
+#[cfg(target_os = "android")]
+pub async fn sync_mobile_secrets_in<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    for provider in &PROVIDERS {
+        let slot = key_slot(provider.id);
+        if let Some(val) = crate::device::load_secret(app, &slot).await {
+            keychain::set_cached(&slot, Some(val));
+        }
+    }
+    if let Some(legacy) = crate::device::load_secret(app, KEYCHAIN_USER).await {
+        keychain::set_cached(KEYCHAIN_USER, Some(legacy));
+    }
+}
+
+#[cfg(target_os = "android")]
+pub async fn flush_mobile_secret<R: tauri::Runtime>(app: &tauri::AppHandle<R>, provider: &str) {
+    let slot = key_slot(provider);
+    let val = keychain::read(&slot);
+    crate::device::save_secret(app, &slot, val.as_deref()).await;
 }
 
 fn keychain_works(state: &mut State) -> bool {
@@ -248,16 +391,40 @@ fn load(state: &mut State) -> Stored {
     }
     let raw = paths::read_json(&settings_file()).unwrap_or(Value::Null);
     let provider = provider_of(raw["provider"].as_str().unwrap_or("anthropic"));
+    let mut profiles: HashMap<String, ProviderProfile> = HashMap::new();
+    if let Some(map) = raw["profiles"].as_object() {
+        for (id, entry) in map {
+            let p = provider_of(id);
+            profiles.insert(
+                id.clone(),
+                ProviderProfile {
+                    model: entry["model"].as_str().unwrap_or(p.default_model).to_string(),
+                    base_url: entry["baseUrl"].as_str().unwrap_or(p.base_url).to_string(),
+                },
+            );
+        }
+    }
+    let active_model = raw["model"]
+        .as_str()
+        .or_else(|| profiles.get(provider.id).map(|p| p.model.as_str()))
+        .unwrap_or(provider.default_model)
+        .to_string();
+    let active_url = raw["baseUrl"]
+        .as_str()
+        .or_else(|| profiles.get(provider.id).map(|p| p.base_url.as_str()))
+        .unwrap_or(provider.base_url)
+        .to_string();
+    profiles
+        .entry(provider.id.to_string())
+        .or_insert_with(|| ProviderProfile {
+            model: active_model.clone(),
+            base_url: active_url.clone(),
+        });
     let stored = Stored {
         provider: provider.id.to_string(),
-        model: raw["model"]
-            .as_str()
-            .unwrap_or(provider.default_model)
-            .to_string(),
-        base_url: raw["baseUrl"]
-            .as_str()
-            .unwrap_or(provider.base_url)
-            .to_string(),
+        model: active_model,
+        base_url: active_url,
+        profiles,
         search: search_provider(raw["search"].as_str().unwrap_or_default()),
         search_url: raw["searchUrl"].as_str().unwrap_or_default().to_string(),
     };
@@ -266,10 +433,18 @@ fn load(state: &mut State) -> Stored {
 }
 
 fn save(state: &mut State, stored: Stored) -> Result<(), String> {
+    let mut profiles_json = serde_json::Map::new();
+    for (id, p) in &stored.profiles {
+        profiles_json.insert(
+            id.clone(),
+            json!({ "model": p.model, "baseUrl": p.base_url }),
+        );
+    }
     let body = serde_json::to_vec_pretty(&json!({
         "provider": stored.provider,
         "model": stored.model,
         "baseUrl": stored.base_url,
+        "profiles": profiles_json,
         "search": stored.search,
         "searchUrl": stored.search_url,
     }))
@@ -285,17 +460,34 @@ fn save(state: &mut State, stored: Stored) -> Result<(), String> {
     Ok(())
 }
 
-fn read_key(state: &mut State) -> Option<String> {
-    if let Some(key) = &state.key {
-        return key.clone();
+fn read_key_for(state: &mut State, provider_id: &str) -> Option<String> {
+    if let Some(cached) = state.keys.get(provider_id) {
+        return cached.clone();
     }
-    let key = if keychain_works(state) {
-        keychain::read(KEYCHAIN_USER)
+    let slot = key_slot(provider_id);
+    let mut key = if keychain_works(state) {
+        keychain::read(&slot)
     } else {
         None
     };
-    state.key = Some(key.clone());
+    // One-time migration from legacy single key slot for the active provider
+    if key.is_none() && keychain_works(state) {
+        let active = load(state).provider;
+        if active == provider_id {
+            if let Some(legacy) = keychain::read(KEYCHAIN_USER) {
+                keychain::write(&slot, Some(&legacy));
+                keychain::write(KEYCHAIN_USER, None);
+                key = Some(legacy);
+            }
+        }
+    }
+    state.keys.insert(provider_id.to_string(), key.clone());
     key
+}
+
+fn read_key(state: &mut State) -> Option<String> {
+    let provider_id = load(state).provider;
+    read_key_for(state, &provider_id)
 }
 
 fn public_settings(state: &mut State) -> Value {
@@ -335,27 +527,43 @@ pub fn settings() -> Value {
     public_settings(&mut state)
 }
 
-fn set_key(state: &mut State, key: Option<String>) {
+fn set_key_for(state: &mut State, provider_id: &str, key: Option<String>) {
+    let slot = key_slot(provider_id);
     if keychain_works(state) {
-        keychain::write(KEYCHAIN_USER, key.as_deref());
+        keychain::write(&slot, key.as_deref());
     }
-    state.key = Some(key);
+    state.keys.insert(provider_id.to_string(), key);
 }
 
-// a key of null removes it, a missing key keeps the one there is, changing provider forgets it
+// a key of null removes only the active provider's key; switching provider preserves every provider's key, model, and url
 pub fn configure(patch: Value) -> Result<Value, String> {
     let mut state = STATE.lock().unwrap_or_else(|poison| poison.into_inner());
     let current = load(&mut state);
     let mut next = current.clone();
+    next.profiles.insert(
+        current.provider.clone(),
+        ProviderProfile {
+            model: current.model.clone(),
+            base_url: current.base_url.clone(),
+        },
+    );
     if let Some(id) = patch["provider"]
         .as_str()
         .filter(|id| *id != current.provider)
     {
         let provider = provider_of(id);
+        let profile = next.profiles.get(provider.id).cloned();
         next.provider = provider.id.into();
-        next.model = provider.default_model.into();
-        next.base_url = provider.base_url.into();
-        set_key(&mut state, None);
+        next.model = profile
+            .as_ref()
+            .map(|p| p.model.clone())
+            .filter(|m| !m.is_empty())
+            .unwrap_or_else(|| provider.default_model.into());
+        next.base_url = profile
+            .as_ref()
+            .map(|p| p.base_url.clone())
+            .filter(|u| !u.is_empty())
+            .unwrap_or_else(|| provider.base_url.into());
     }
     if let Some(model) = patch["model"].as_str() {
         next.model = model.trim().chars().take(200).collect();
@@ -363,10 +571,18 @@ pub fn configure(patch: Value) -> Result<Value, String> {
     if let Some(url) = patch["baseUrl"].as_str() {
         next.base_url = url.trim().trim_end_matches('/').chars().take(500).collect();
     }
+    next.profiles.insert(
+        next.provider.clone(),
+        ProviderProfile {
+            model: next.model.clone(),
+            base_url: next.base_url.clone(),
+        },
+    );
+    let active_provider = next.provider.clone();
     match patch.get("key") {
-        Some(Value::Null) => set_key(&mut state, None),
+        Some(Value::Null) => set_key_for(&mut state, &active_provider, None),
         Some(Value::String(key)) if !key.trim().is_empty() => {
-            set_key(&mut state, Some(key.trim().to_string()))
+            set_key_for(&mut state, &active_provider, Some(key.trim().to_string()))
         }
         _ => {}
     }
@@ -826,6 +1042,8 @@ pub async fn models() -> Value {
         "imagen",
         "veo",
     ];
+    let mut meta: Vec<Value> = Vec::new();
+    let is_local_url = stored.base_url.contains("localhost") || stored.base_url.contains("127.0.0.1");
     // only models that chat, not the ones for pictures, speech or embeddings
     for item in body["data"].as_array().into_iter().flatten() {
         let id = match &item["id"] {
@@ -838,11 +1056,50 @@ pub async fn models() -> Value {
         }
         let lower = id.to_lowercase();
         if !id.is_empty() && !skip.iter().any(|word| lower.contains(word)) {
+            let prompt_price = item["pricing"]["prompt"].as_str();
+            let completion_price = item["pricing"]["completion"].as_str();
+            let explicit_free = (prompt_price == Some("0") && completion_price == Some("0"))
+                || lower.ends_with(":free")
+                || item["free"].as_bool() == Some(true);
+            let explicit_paid = prompt_price
+                .and_then(|p| p.parse::<f64>().ok())
+                .is_some_and(|p| p > 0.0);
+            let tools = item["supported_parameters"]
+                .as_array()
+                .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some("tools")))
+                || item["capabilities"]["tool_calling"].as_bool() == Some(true);
+            let vision = item["architecture"]["modality"]
+                .as_str()
+                .is_some_and(|m| m.contains("image"))
+                || item["capabilities"]["vision"].as_bool() == Some(true)
+                || lower.contains("vision")
+                || lower.contains("-vl");
+            let reasoning = lower.contains("reason")
+                || lower.contains("r1")
+                || lower.contains("o1")
+                || lower.contains("o3")
+                || lower.contains("think");
+            let context_length = item["context_length"]
+                .as_u64()
+                .or_else(|| item["context_window"].as_u64())
+                .or_else(|| item["top_provider"]["context_length"].as_u64());
+            let name = item["name"].as_str().unwrap_or(&id).to_string();
+            meta.push(json!({
+                "id": id,
+                "name": name,
+                "free": if explicit_free { json!(true) } else if explicit_paid { json!(false) } else { Value::Null },
+                "tools": tools,
+                "vision": vision,
+                "reasoning": reasoning,
+                "contextLength": context_length,
+                "local": local || is_local_url,
+            }));
             models.push(id);
         }
     }
     models.sort();
-    json!({ "ok": true, "models": models })
+    meta.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+    json!({ "ok": true, "models": models, "meta": meta })
 }
 
 pub fn cancel(id: &str) {

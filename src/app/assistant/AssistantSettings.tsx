@@ -29,6 +29,16 @@ const MAKERS: Record<AssistantProviderId, string> = {
   groq: 'Open models, quickly',
   qwen: 'Alibaba Cloud',
   opencode: 'Models picked for coding, one key',
+  mistral: 'Mistral AI',
+  deepseek: 'DeepSeek',
+  xai: 'xAI (Grok)',
+  cerebras: 'Fast inference API',
+  nvidia: 'NVIDIA NIM endpoints',
+  cloudflare: 'Workers AI (set Account ID URL)',
+  cohere: 'Cohere Command API',
+  together: 'Together AI',
+  fireworks: 'Fireworks AI',
+  huggingface: 'Hugging Face Inference Router',
   custom: 'Ollama, LM Studio, your own',
 };
 
@@ -219,7 +229,7 @@ export function AssistantSettings() {
               />
             </SettingRow>
 
-            {settings.provider === 'custom' && (
+            {(settings.provider === 'custom' || settings.provider === 'cloudflare') && (
               <SettingRow
                 label={t('settings.assistant.serverAddress')}
                 help={t('settings.assistant.serverAddressHelp')}

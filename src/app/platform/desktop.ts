@@ -126,7 +126,36 @@ export interface DesktopSyncApi {
 }
 
 export type AssistantProviderId =
-  'anthropic' | 'openai' | 'gemini' | 'openrouter' | 'groq' | 'qwen' | 'opencode' | 'custom';
+  | 'anthropic'
+  | 'openai'
+  | 'gemini'
+  | 'openrouter'
+  | 'groq'
+  | 'qwen'
+  | 'opencode'
+  | 'mistral'
+  | 'deepseek'
+  | 'xai'
+  | 'cerebras'
+  | 'nvidia'
+  | 'cloudflare'
+  | 'cohere'
+  | 'together'
+  | 'fireworks'
+  | 'huggingface'
+  | 'custom';
+
+export interface AssistantModelMeta {
+  id: string;
+  name?: string;
+  /** True only when provider API data explicitly confirms zero cost. */
+  free?: boolean | null;
+  tools?: boolean;
+  vision?: boolean;
+  reasoning?: boolean;
+  contextLength?: number | null;
+  local?: boolean;
+}
 
 export interface AssistantSettings {
   provider: AssistantProviderId;
@@ -198,7 +227,7 @@ export interface DesktopAssistantApi {
     key?: string | null;
     search?: { provider?: AssistantSearchProvider; url?: string; key?: string | null };
   }): Promise<AssistantSettings>;
-  models(): Promise<{ ok: boolean; models: string[]; error?: string }>;
+  models(): Promise<{ ok: boolean; models: string[]; meta?: AssistantModelMeta[]; error?: string }>;
   turn(request: {
     id: string;
     history: unknown[];

@@ -33,6 +33,9 @@ import { getState } from '../workspace';
 import { SEARCH_NAMES, SETTINGS_CHANGED } from './AssistantSettings';
 import { AgentClientView } from './AgentClientView';
 import { answerProposal, newChat, retryLastMessage, searchesItself, sendMessage, stopTurn, undoChange, useChat } from './chat';
+import { consentKey, dataPolicySummary, isLocalEndpoint } from './consent';
+import { ModelPicker as ModelPickerSheet } from './ModelPicker';
+import type { AssistantModelMeta } from '../platform/desktop';
 import { clearSelection, useAttachedSelection } from './selection';
 import type { ChatItem } from './chat';
 import { t } from '../i18n';
@@ -206,6 +209,15 @@ export function AssistantPanel() {
           onPointerDown={startResize}
           onDoubleClick={() => setPreferences({ assistantWidth: 380 })}
         />
+        <div className="assistant-engine-switch">
+          <button
+            type="button"
+            className="button small"
+            onClick={() => setPreferences({ assistantEngine: 'api' })}
+          >
+            Built-in Chat
+          </button>
+        </div>
         <AgentClientView
           origin="panel"
           onOpenSessionManager={() => openDialog({ kind: 'sessionManager' })}
@@ -228,8 +240,12 @@ function ApiAssistantPanel({
 }) {
   const chat = useChat();
   const prefs = usePreferences();
+  const assistantConsent = prefs.assistantConsent;
   const [settings, setSettings] = useState<AssistantSettings | null>(null);
   const [text, setText] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerModels, setPickerModels] = useState<AssistantModelMeta[]>([]);
+  const [pendingConsentText, setPendingConsentText] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
 
@@ -259,8 +275,27 @@ function ApiAssistantPanel({
     void sendMessage(t(`assistant.quickPrompt.${key}`));
   };
 
+  const activeBaseUrl = settings?.baseUrl ?? '';
+  const needsConsent =
+    Boolean(settings) &&
+    settings!.provider !== 'custom' &&
+    !isLocalEndpoint(activeBaseUrl) &&
+    !assistantConsent[consentKey(settings!.provider, activeBaseUrl)];
+
+  const openModelPicker = async () => {
+    if (!desktop?.assistant) return;
+    const res = await desktop.assistant.models();
+    const list: AssistantModelMeta[] = res.meta ?? res.models.map((id) => ({ id, name: id }));
+    setPickerModels(list);
+    setPickerOpen(true);
+  };
+
   const submit = () => {
     if (!text.trim() || chat.busy || !ready) return;
+    if (needsConsent) {
+      setPendingConsentText(text);
+      return;
+    }
     void sendMessage(text);
     setText('');
   };
@@ -282,6 +317,26 @@ function ApiAssistantPanel({
       <header className="assistant-header">
         <strong>{t('settings.sections.assistant')}</strong>
         <span className="assistant-header-actions">
+          {desktop?.acp && (
+            <button
+              type="button"
+              className="button small"
+              title="Switch to external agent (ACP)"
+              onClick={() => setPreferences({ assistantEngine: 'acp' })}
+            >
+              Agent
+            </button>
+          )}
+          {ready && (
+            <button
+              type="button"
+              className="button small"
+              title="Choose model"
+              onClick={() => void openModelPicker()}
+            >
+              Model
+            </button>
+          )}
           <button
             type="button"
             className="icon-button"
@@ -411,6 +466,47 @@ function ApiAssistantPanel({
             ))}
           </div>
         </div>
+      )}
+      {pendingConsentText !== null && settings && (
+        <div className="assistant-consent" role="alertdialog" aria-label="Data policy consent">
+          <p className="small">{dataPolicySummary(settings.provider, activeBaseUrl)}</p>
+          <div className="assistant-note-actions">
+            <button
+              type="button"
+              className="button small primary"
+              onClick={() => {
+                const key = consentKey(settings.provider, activeBaseUrl);
+                setPreferences({ assistantConsent: { ...assistantConsent, [key]: true } });
+                const toSend = pendingConsentText;
+                setPendingConsentText(null);
+                setText('');
+                void sendMessage(toSend);
+              }}
+            >
+              Allow &amp; send
+            </button>
+            <button
+              type="button"
+              className="button small"
+              onClick={() => setPendingConsentText(null)}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      {pickerOpen && settings && (
+        <ModelPickerSheet
+          models={pickerModels}
+          current={settings.model}
+          onSelect={(model) => {
+            void desktop?.assistant?.configure({ model }).then((next) => {
+              setSettings(next);
+              window.dispatchEvent(new Event(SETTINGS_CHANGED));
+            });
+          }}
+          onClose={() => setPickerOpen(false)}
+        />
       )}
       <form
         className="assistant-input has-tools"

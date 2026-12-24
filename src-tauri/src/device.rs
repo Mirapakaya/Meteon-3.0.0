@@ -151,3 +151,25 @@ pub async fn documents_folder<R: Runtime>(app: &AppHandle<R>) -> Option<std::pat
     let folder: Folder = call(app, "documentsFolder", json!({})).await.ok()?;
     folder.path.map(std::path::PathBuf::from)
 }
+
+#[derive(Deserialize, Default)]
+struct SecretValue {
+    value: Option<String>,
+}
+
+pub async fn load_secret<R: Runtime>(app: &AppHandle<R>, key: &str) -> Option<String> {
+    call::<R, SecretValue>(app, "loadSecret", json!({ "key": key }))
+        .await
+        .ok()
+        .and_then(|s| s.value)
+        .filter(|v| !v.is_empty())
+}
+
+pub async fn save_secret<R: Runtime>(app: &AppHandle<R>, key: &str, value: Option<&str>) {
+    let _: Result<serde_json::Value, _> = call(
+        app,
+        "saveSecret",
+        json!({ "key": key, "value": value }),
+    )
+    .await;
+}

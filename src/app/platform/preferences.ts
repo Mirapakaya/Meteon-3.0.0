@@ -168,6 +168,8 @@ export interface Preferences {
   assistantVision: boolean;
   // whether the assistant uses local ACP CLI agents or direct API providers
   assistantEngine: 'acp' | 'api';
+  assistantConsent: Record<string, boolean>;
+  favoriteModels: string[];
   acpSendShortcut: 'enter' | 'mod-enter';
   acpAutoMentionActive: boolean;
   acpExpandWikilinks: boolean;
@@ -291,6 +293,8 @@ const defaults: Preferences = {
   assistantReasoning: false,
   assistantVision: false,
   assistantEngine: 'acp',
+  assistantConsent: {},
+  favoriteModels: [],
   acpSendShortcut: 'enter',
   acpAutoMentionActive: true,
   acpExpandWikilinks: true,
@@ -492,6 +496,13 @@ function read(): Preferences {
       assistantReasoning: parsed.assistantReasoning === true,
       assistantVision: parsed.assistantVision === true,
       assistantEngine: parsed.assistantEngine === 'api' ? 'api' : 'acp',
+      assistantConsent:
+        parsed.assistantConsent && typeof parsed.assistantConsent === 'object'
+          ? (parsed.assistantConsent as Record<string, boolean>)
+          : {},
+      favoriteModels: Array.isArray(parsed.favoriteModels)
+        ? parsed.favoriteModels.filter((m): m is string => typeof m === 'string')
+        : [],
       acpSendShortcut: parsed.acpSendShortcut === 'mod-enter' ? 'mod-enter' : 'enter',
       acpAutoMentionActive: parsed.acpAutoMentionActive !== false,
       acpExpandWikilinks: parsed.acpExpandWikilinks !== false,
