@@ -8,6 +8,7 @@ import { getPreferences } from '../platform/preferences';
 import { activeRoute } from '../router';
 import { getSession, getState } from '../workspace';
 import { formatErrorDetails, isRetryableFailure, selectRelevantTools, trimHistory } from './retry';
+import { memoryContext } from './memory';
 import { assistantRules } from './rules';
 import { SELECTION_TOOL, selectionContext } from './selection';
 import { pageReadBy, requiresAlwaysAsk, runTool, TOOL_SPECS, WEB_SEARCH_TOOL } from './tools';
@@ -414,7 +415,7 @@ async function sendMessageInternal(text: string, isRetry: boolean): Promise<void
   commitEditors();
   if (!isRetry) push({ kind: 'user', id: nextId(), text: message });
   set({ busy: true });
-  const system = assistantRules(new Date());
+  const system = assistantRules(new Date(), memoryContext());
   const prefs = getPreferences();
   const own = searchesItself(settings);
   const options = { webSearch: prefs.assistantWebSearch && own, reasoning: prefs.assistantReasoning };

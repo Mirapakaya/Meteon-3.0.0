@@ -1,6 +1,7 @@
 // what the assistant can do with your pages. reading is free, every change is proposed first,
 // kept in page history before it happens, and can be undone from the chat
 import { canvasFromDoc, canvasMode } from '../../core/canvas';
+import { EXTENDED_TOOL_NAMES, EXTENDED_TOOL_SPECS, runExtendedTool } from './extendedTools';
 import { findDatabaseOf } from '../../core/database';
 import { dateKey } from '../../core/daily';
 import { validateDoc } from '../../core/doc';
@@ -273,6 +274,7 @@ export const TOOL_SPECS: AssistantToolSpec[] = [
       required: ['page', 'title'],
     },
   },
+  ...EXTENDED_TOOL_SPECS,
   {
     name: 'toggle_favorite',
     description: 'Add or remove a page from favourites (pins it in the sidebar).',
@@ -424,6 +426,7 @@ const clip = (value: string) =>
 
 // runs a tool; reading happens straight away, a change comes back as a proposal to approve
 export function runTool(call: ToolCall): ToolOutcome {
+  if (EXTENDED_TOOL_NAMES.has(call.name)) return runExtendedTool(call);
   const state = getState();
   const input = call.input;
   try {

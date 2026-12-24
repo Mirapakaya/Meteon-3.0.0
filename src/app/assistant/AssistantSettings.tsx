@@ -16,6 +16,7 @@ import type {
 } from '../platform/desktop';
 import { setPreferences, usePreferences } from '../platform/preferences';
 import { AcpSettings } from './AcpSettings';
+import { MemorySettings } from './MemorySettings';
 
 // the open panel listens for this to show the provider and model that were just picked
 export const SETTINGS_CHANGED = 'meteon:assistant-settings';
@@ -209,6 +210,7 @@ export function AssistantSettings() {
 
       {prefs.assistant && prefs.assistantEngine === 'acp' && desktop?.acp && <AcpSettings />}
 
+      {prefs.assistant && <MemorySettings />}
       {prefs.assistant && (prefs.assistantEngine === 'api' || !desktop?.acp) && settings && (
         <>
           <SettingsGroup title={t('settings.assistant.connection')}>

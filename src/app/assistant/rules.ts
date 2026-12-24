@@ -3,7 +3,7 @@ import { dateKey } from '../../core/daily';
 // what the assistant is told before every conversation: how to work in meteon, and the markdown
 // meteon reads and writes, so whatever it puts in a page looks right and stays a plain file
 
-export function assistantRules(today: Date): string {
+export function assistantRules(today: Date, extraMemory = ''): string {
   const date = today.toLocaleDateString('en-GB', {
     weekday: 'long',
     day: 'numeric',
@@ -63,5 +63,5 @@ Meteon Markdown, the only format to write into pages
 
   </div>
   </div>
-- You can't add images or files. Link to a web address with [text](https://example.com).`;
+- You can't add images or files. Link to a web address with [text](https://example.com).${extraMemory}`;
 }
