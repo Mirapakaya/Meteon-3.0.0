@@ -1492,8 +1492,7 @@ fn is_chat_model(provider_id: &str, id: &str, item: &Value) -> bool {
     if provider_id == "together" && item["type"].as_str().is_some_and(|k| k != "chat") {
         return false;
     }
-    if provider_id == "mistral"
-        && item["capabilities"]["completion_chat"].as_bool() == Some(false)
+    if provider_id == "mistral" && item["capabilities"]["completion_chat"].as_bool() == Some(false)
     {
         return false;
     }
@@ -1502,9 +1501,7 @@ fn is_chat_model(provider_id: &str, id: &str, item: &Value) -> bool {
     }
     if provider_id == "cohere" {
         if let Some(endpoints) = item["endpoints"].as_array() {
-            if !endpoints.is_empty()
-                && !endpoints.iter().any(|e| e.as_str() == Some("chat"))
-            {
+            if !endpoints.is_empty() && !endpoints.iter().any(|e| e.as_str() == Some("chat")) {
                 return false;
             }
         }
@@ -1522,7 +1519,10 @@ fn is_chat_model(provider_id: &str, id: &str, item: &Value) -> bool {
         }
     }
     if let Some(tag) = item["pipeline_tag"].as_str() {
-        if !matches!(tag, "text-generation" | "image-text-to-text" | "conversational") {
+        if !matches!(
+            tag,
+            "text-generation" | "image-text-to-text" | "conversational"
+        ) {
             return false;
         }
     }
@@ -1534,12 +1534,14 @@ fn model_pricing_free(id: &str, item: &Value) -> Option<bool> {
     if lower.ends_with(":free")
         || item["free"].as_bool() == Some(true)
         || item["is_free"].as_bool() == Some(true)
-        || item["pricing"].as_str().is_some_and(|p| p.eq_ignore_ascii_case("free"))
+        || item["pricing"]
+            .as_str()
+            .is_some_and(|p| p.eq_ignore_ascii_case("free"))
     {
         return Some(true);
     }
-    let prompt = parse_price(&item["pricing"]["prompt"])
-        .or_else(|| parse_price(&item["pricing"]["input"]));
+    let prompt =
+        parse_price(&item["pricing"]["prompt"]).or_else(|| parse_price(&item["pricing"]["input"]));
     let completion = parse_price(&item["pricing"]["completion"])
         .or_else(|| parse_price(&item["pricing"]["output"]));
     match (prompt, completion) {
@@ -1571,9 +1573,12 @@ fn is_reasoning_model(id: &str, item: &Value) -> bool {
         .split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|t| !t.is_empty())
         .collect();
-    tokens
-        .iter()
-        .any(|t| matches!(*t, "r1" | "o1" | "o3" | "o4" | "o1mini" | "o3mini" | "o4mini"))
+    tokens.iter().any(|t| {
+        matches!(
+            *t,
+            "r1" | "o1" | "o3" | "o4" | "o1mini" | "o3mini" | "o4mini"
+        )
+    })
 }
 
 fn should_strip_unsupported(status: u16, body: &str, needles: &[&str]) -> bool {
@@ -1935,8 +1940,16 @@ mod tests {
     #[test]
     fn filters_chat_models_and_detects_pricing_accurately() {
         assert!(is_chat_model("openai", "gpt-4o", &json!({})));
-        assert!(!is_chat_model("openai", "text-embedding-3-large", &json!({})));
-        assert!(!is_chat_model("together", "black-forest-labs/FLUX.1-dev", &json!({})));
+        assert!(!is_chat_model(
+            "openai",
+            "text-embedding-3-large",
+            &json!({})
+        ));
+        assert!(!is_chat_model(
+            "together",
+            "black-forest-labs/FLUX.1-dev",
+            &json!({})
+        ));
         assert!(!is_chat_model("openrouter", "rerank-v3", &json!({})));
         assert!(!is_chat_model(
             "mistral",
@@ -1948,12 +1961,12 @@ mod tests {
             "weird-model",
             &json!({ "architecture": { "output_modalities": ["image"] } })
         ));
+        assert_eq!(model_pricing_free("m:free", &json!({})), Some(true));
         assert_eq!(
-            model_pricing_free("m:free", &json!({})),
-            Some(true)
-        );
-        assert_eq!(
-            model_pricing_free("m", &json!({ "pricing": { "prompt": "0.000", "completion": "0" } })),
+            model_pricing_free(
+                "m",
+                &json!({ "pricing": { "prompt": "0.000", "completion": "0" } })
+            ),
             Some(true)
         );
         assert_eq!(
@@ -1961,7 +1974,10 @@ mod tests {
             Some(true)
         );
         assert_eq!(
-            model_pricing_free("m", &json!({ "pricing": { "prompt": "0.000001", "completion": "0.000002" } })),
+            model_pricing_free(
+                "m",
+                &json!({ "pricing": { "prompt": "0.000001", "completion": "0.000002" } })
+            ),
             Some(false)
         );
         assert_eq!(model_pricing_free("m", &json!({})), None);
@@ -1969,9 +1985,21 @@ mod tests {
         assert!(is_reasoning_model("openai/o3-mini", &json!({})));
         assert!(!is_reasoning_model("openai/gpt-4o-turbo1", &json!({})));
         assert!(!is_reasoning_model("meta/coder1-pro3", &json!({})));
-        assert!(should_strip_unsupported(400, "Unknown field: reasoning_effort", &["reasoning"]));
-        assert!(!should_strip_unsupported(404, "No endpoints support tools", &["tool"]));
-        assert!(should_strip_unsupported(422, "Model does not support tools", &["tool"]));
+        assert!(should_strip_unsupported(
+            400,
+            "Unknown field: reasoning_effort",
+            &["reasoning"]
+        ));
+        assert!(!should_strip_unsupported(
+            404,
+            "No endpoints support tools",
+            &["tool"]
+        ));
+        assert!(should_strip_unsupported(
+            422,
+            "Model does not support tools",
+            &["tool"]
+        ));
     }
 
     #[test]
