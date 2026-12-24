@@ -166,10 +166,6 @@ pub async fn load_secret<R: Runtime>(app: &AppHandle<R>, key: &str) -> Option<St
 }
 
 pub async fn save_secret<R: Runtime>(app: &AppHandle<R>, key: &str, value: Option<&str>) {
-    let _: Result<serde_json::Value, _> = call(
-        app,
-        "saveSecret",
-        json!({ "key": key, "value": value }),
-    )
-    .await;
+    let _: Result<serde_json::Value, _> =
+        call(app, "saveSecret", json!({ "key": key, "value": value })).await;
 }

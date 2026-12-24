@@ -398,7 +398,10 @@ fn load(state: &mut State) -> Stored {
             profiles.insert(
                 id.clone(),
                 ProviderProfile {
-                    model: entry["model"].as_str().unwrap_or(p.default_model).to_string(),
+                    model: entry["model"]
+                        .as_str()
+                        .unwrap_or(p.default_model)
+                        .to_string(),
                     base_url: entry["baseUrl"].as_str().unwrap_or(p.base_url).to_string(),
                 },
             );
@@ -825,7 +828,8 @@ where
             }
             Err(error) => {
                 let message = describe_error(&error, local);
-                let is_transient = error.is_timeout() || error.is_connect() || is_retryable_network_text(&message);
+                let is_transient =
+                    error.is_timeout() || error.is_connect() || is_retryable_network_text(&message);
                 if is_transient && attempt < MAX_RETRIES {
                     let wait = backoff_delay_ms(attempt, None);
                     attempt += 1;
@@ -1043,7 +1047,8 @@ pub async fn models() -> Value {
         "veo",
     ];
     let mut meta: Vec<Value> = Vec::new();
-    let is_local_url = stored.base_url.contains("localhost") || stored.base_url.contains("127.0.0.1");
+    let is_local_url =
+        stored.base_url.contains("localhost") || stored.base_url.contains("127.0.0.1");
     // only models that chat, not the ones for pictures, speech or embeddings
     for item in body["data"].as_array().into_iter().flatten() {
         let id = match &item["id"] {
@@ -1663,7 +1668,10 @@ mod tests {
     #[test]
     fn retry_rules_match_transient_and_skip_client_or_quota_errors() {
         for status in [429, 500, 502, 503, 504, 529] {
-            assert!(is_retryable_status(status, "temporary rate limit"), "{status}");
+            assert!(
+                is_retryable_status(status, "temporary rate limit"),
+                "{status}"
+            );
         }
         for status in [400, 401, 403, 404] {
             assert!(!is_retryable_status(status, "bad request"), "{status}");

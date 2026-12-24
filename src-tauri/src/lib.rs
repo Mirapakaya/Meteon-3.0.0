@@ -427,7 +427,12 @@ fn close_ready<R: Runtime>(app: AppHandle<R>) {
 }
 
 #[tauri::command]
-fn set_theme<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>, theme: String, color: Option<String>) {
+fn set_theme<R: Runtime>(
+    app: AppHandle<R>,
+    window: WebviewWindow<R>,
+    theme: String,
+    color: Option<String>,
+) {
     // the page's own colour when it sends one, a colour theme changes it
     let page = color.filter(|hex| parse_hex_color(hex).is_some());
     if let Ok(dir) = app.path().app_config_dir() {
@@ -2169,7 +2174,8 @@ fn create_window<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         .traffic_light_position(tauri::LogicalPosition::new(16.0, 21.0));
     let window = builder.build()?;
     let sys_dark = matches!(window.theme(), Ok(tauri::Theme::Dark));
-    let (_, startup_bg) = resolve_startup_color(app.path().app_config_dir().ok().as_deref(), sys_dark);
+    let (_, startup_bg) =
+        resolve_startup_color(app.path().app_config_dir().ok().as_deref(), sys_dark);
     let _ = window.set_background_color(Some(startup_bg));
     native::setup_webview(&window);
     // reveal after the webview reports its first paint, with a short timeout so the window never stays hidden
