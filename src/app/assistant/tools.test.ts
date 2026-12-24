@@ -79,7 +79,7 @@ describe('assistant tools', () => {
           JSON.stringify(version.doc).includes('Slugs') && !JSON.stringify(version.doc).includes('traps'),
       ),
     ).toBe(true);
-    applied.undo();
+    applied.undo?.();
     await session.flush();
     expect(vault.text('Garden.md')).not.toContain('Set traps');
   });
