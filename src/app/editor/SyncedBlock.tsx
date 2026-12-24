@@ -105,7 +105,7 @@ export function SyncedBlock({
   return (
     <div className="synced-block" title={t('editor.synced.hint')}>
       <span className="synced-block-mark" aria-hidden="true">
-        <RefreshCw size={11} /> {t('editor.synced.label')}
+        <RefreshCw size={14} /> {t('editor.synced.label')}
       </span>
       <EditorContent editor={editor} />
     </div>

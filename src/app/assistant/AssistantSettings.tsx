@@ -286,18 +286,18 @@ export function AssistantSettings() {
                 <span className={`connection is-${connection.state}`}>
                   {connection.state === 'checking' && (
                     <>
-                      <Loader2 size={12} className="spin" /> {t('settings.assistant.checkingConnection')}
+                      <Loader2 size={14} className="spin" /> {t('settings.assistant.checkingConnection')}
                     </>
                   )}
                   {connection.state === 'ok' && (
                     <>
-                      <Check size={12} /> {t('settings.assistant.connected')}
+                      <Check size={14} /> {t('settings.assistant.connected')}
                       {models.length > 0 ? `, ${tp('settings.assistant.modelsCount', models.length)}` : ''}
                     </>
                   )}
                   {connection.state === 'error' && (
                     <>
-                      <CircleAlert size={12} /> {connection.message || t('assistant.couldNotConnect')}
+                      <CircleAlert size={14} /> {connection.message || t('assistant.couldNotConnect')}
                     </>
                   )}
                   {connection.state === 'idle' &&
@@ -418,7 +418,7 @@ export function AssistantSettings() {
               <div className="mcp-setup-head">
                 <span className="mcp-setup-kind">Stdio</span>
                 <button type="button" className="button small mcp-copy" onClick={handleCopy}>
-                  {mcpCopied ? <Check size={13} /> : <Copy size={13} />}
+                  {mcpCopied ? <Check size={14} /> : <Copy size={14} />}
                   {mcpCopied ? t('settings.assistant.mcpCopied') : t('settings.assistant.mcpCopyButton')}
                 </button>
               </div>

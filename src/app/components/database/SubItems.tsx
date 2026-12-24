@@ -72,7 +72,7 @@ export function NestToggle({
         onToggle();
       }}
     >
-      <ChevronRight size={13} className={`db-nest-chevron${open ? ' is-open' : ''}`} />
+      <ChevronRight size={14} className={`db-nest-chevron${open ? ' is-open' : ''}`} />
       <span className="db-nest-count">{childCount}</span>
     </button>
   );

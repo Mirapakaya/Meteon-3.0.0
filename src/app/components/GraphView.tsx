@@ -398,7 +398,7 @@ export function GraphView({ focus }: { focus: PageId | null }) {
               className="link-button"
               onClick={() => navigate({ name: 'graph', focus: null })}
             >
-              <Network size={13} /> {t('graph.wholeGraph')}
+              <Network size={14} /> {t('graph.wholeGraph')}
             </button>
           )}
           <span className="muted small">

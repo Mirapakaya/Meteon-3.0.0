@@ -115,7 +115,7 @@ a calm place to write and think, on your own computer.
 
 ## Status
 
-Version **2.4.1**. Meteon is now built with [Tauri](https://tauri.app) and Rust instead of
+Version **2.4.2**. Meteon is now built with [Tauri](https://tauri.app) and Rust instead of
 Electron: it uses the web view your system already has, so it is a fraction of the size, starts
 quicker and uses far less memory. Pages are files in a folder you choose. Releases are built for
 Windows (x64 and ARM64), macOS (Apple silicon and Intel), Linux (x64) and Android.

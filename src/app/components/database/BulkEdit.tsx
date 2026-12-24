@@ -134,7 +134,7 @@ export function BulkEditBar({
       <span className="db-bulk-count">{t('database.selectedCount', { count: selectedRows.length })}</span>
       <div className="db-bulk-actions">
         <button type="button" className="button small" onClick={(event) => setAnchor(event.currentTarget)}>
-          <Pencil size={13} /> {t('database.editProperty')}
+          <Pencil size={14} /> {t('database.editProperty')}
         </button>
         <button
           type="button"
@@ -143,7 +143,7 @@ export function BulkEditBar({
             if (trashRows(selectedRows.map((row) => row.id))) onClear();
           }}
         >
-          <Trash2 size={13} /> {t('database.deleteRows')}
+          <Trash2 size={14} /> {t('database.deleteRows')}
         </button>
         <button
           type="button"
@@ -396,7 +396,7 @@ function BulkEditPopover({
                 >
                   <PageIcon page={page} />
                   <span>{title}</span>
-                  {on && <Check size={13} />}
+                  {on && <Check size={14} />}
                 </button>
               </li>
             );

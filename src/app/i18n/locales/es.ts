@@ -2732,4 +2732,13 @@ export const es: TranslationSchema = {
     indigo: 'Índigo',
     lime: 'Lima',
   },
+  boot: {
+    opening: 'Abriendo tu espacio de trabajo',
+    desktopOnlyTitle: 'Meteon es una aplicación de escritorio',
+    desktopOnlyBody: 'Descárgala para Windows, macOS o Linux para abrir tus notas.',
+    errorTitle: 'Meteon no pudo abrir tu espacio de trabajo',
+    errorUnchanged: 'No se ha cambiado nada en la carpeta.',
+    tryAgain: 'Reintentar',
+    openAnotherFolder: 'Abrir otra carpeta',
+  },
 };

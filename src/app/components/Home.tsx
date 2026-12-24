@@ -180,24 +180,24 @@ export function HomeView() {
             </div>
             {!prefs.hiddenModules.includes('daily') && (
               <button type="button" className="button primary home-today" onClick={() => openToday()}>
-                <CalendarDays size={15} /> {t('home.todayNote')}
+                <CalendarDays size={16} /> {t('home.todayNote')}
               </button>
             )}
           </header>
 
           <div className="home-stats">
             <div className="home-stat tint-orange">
-              <Flame size={18} />
+              <Flame size={20} />
               <strong>{days}</strong>
               <span>{t('home.writingStreak')}</span>
             </div>
             <div className="home-stat tint-blue">
-              <FileText size={18} />
+              <FileText size={20} />
               <strong>{live.length.toLocaleString()}</strong>
               <span>{live.length === 1 ? t('home.pageSingle') : t('home.pagePlural')}</span>
             </div>
             <div className="home-stat tint-green">
-              <PenLine size={18} />
+              <PenLine size={20} />
               <strong>{words.toLocaleString()}</strong>
               <span>{words === 1 ? t('home.wordSingle') : t('home.wordPlural')}</span>
             </div>
@@ -206,7 +206,7 @@ export function HomeView() {
               className="home-stat tint-purple"
               onClick={() => navigate({ name: 'tasks' })}
             >
-              <CircleCheckBig size={18} />
+              <CircleCheckBig size={20} />
               <strong>{openTasks.length}</strong>
               <span>{openTasks.length === 1 ? t('home.openTaskSingle') : t('home.openTaskPlural')}</span>
             </button>
@@ -220,10 +220,10 @@ export function HomeView() {
                 <p>{t('home.emptyVaultBody')}</p>
                 <div className="button-row">
                   <button type="button" className="button primary" onClick={() => createPage()}>
-                    <Plus size={15} /> {t('home.createPageButton')}
+                    <Plus size={16} /> {t('home.createPageButton')}
                   </button>
                   <button type="button" className="button" onClick={() => void importMarkdown()}>
-                    <FileUp size={15} /> {t('home.importButton')}
+                    <FileUp size={16} /> {t('home.importButton')}
                   </button>
                 </div>
               </section>
@@ -278,7 +278,7 @@ export function HomeView() {
               {again && (
                 <section className="home-section home-memory" aria-labelledby="again-heading">
                   <h2 id="again-heading" className="section-label">
-                    <Shuffle size={12} /> {t('home.rediscover')}
+                    <Shuffle size={14} /> {t('home.rediscover')}
                   </h2>
                   <button type="button" className="rediscover" onClick={() => openPage(again.id)}>
                     <strong>{displayTitle(again)}</strong>

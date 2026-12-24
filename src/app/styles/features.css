@@ -71,7 +71,7 @@
   align-items: center;
   max-width: 100%;
   padding: 1px 8px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   font-weight: 500;
   line-height: 1.55;
@@ -154,7 +154,7 @@
 .prose mark {
   background: var(--mark);
   color: inherit;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   /* no padding, giving words a background never moves them */
   padding: 0;
 }
@@ -162,10 +162,10 @@
 .prose .callout {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
-  column-gap: 10px;
+  column-gap: 12px;
   padding: 14px 16px 14px 14px;
   border: 1px solid var(--callout-border);
-  border-left: 1px solid var(--callout-border);
+  border-inline-start: 1px solid var(--callout-border);
   border-radius: var(--radius-lg);
   background: var(--callout-bg);
 }
@@ -181,13 +181,13 @@
   font: inherit;
   line-height: inherit;
   height: 1lh;
-  margin-left: -2px;
+  margin-inline-start: -2px;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 .prose .callout.no-icon {
   grid-template-columns: minmax(0, 1fr);
-  padding-left: 16px;
+  padding-inline-start: 16px;
 }
 .callout-icon[hidden] {
   display: none;
@@ -238,7 +238,7 @@
   content: '';
   width: 6px;
   height: 6px;
-  border-right: 1.5px solid currentColor;
+  border-inline-end: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: translateY(-2px) rotate(45deg);
   transition: transform 120ms var(--ease);
@@ -277,7 +277,7 @@
   color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   opacity: 0;
   transition:
@@ -290,7 +290,7 @@
   width: 5px;
   height: 5px;
   margin: -3px 0 0 2px;
-  border-right: 1.5px solid currentColor;
+  border-inline-end: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: rotate(45deg);
   opacity: 0.7;
@@ -316,6 +316,7 @@
   flex-direction: column;
   width: 240px;
   max-height: min(360px, calc(100vh - 16px));
+  max-height: min(360px, calc(100dvh - 16px));
   padding: 4px;
 }
 .search-picker-input {
@@ -463,7 +464,7 @@
 .source-input {
   width: 100%;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-sm);
   resize: vertical;
   min-height: 80px;
 }
@@ -471,7 +472,7 @@
 .math-input {
   width: 100%;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.5;
   resize: vertical;
   min-height: 80px;
@@ -489,7 +490,7 @@
   align-items: center;
 }
 .dialog-hint {
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 .prose a.page-link.is-unresolved {
@@ -510,7 +511,7 @@
 .image-remote {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 10px 12px;
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius);
@@ -523,7 +524,7 @@
 .tag-chip {
   color: var(--accent-strong);
   background: var(--accent-soft);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0 0.4em;
 }
 .prose .tag-chip {
@@ -563,10 +564,10 @@
 .add-tag {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   color: var(--text-faint);
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   opacity: 0;
   transition: opacity 120ms var(--ease);
 }
@@ -582,7 +583,7 @@
 .tag-input {
   width: 120px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 1px 8px;
   background: var(--surface);
   color: var(--text);
@@ -605,7 +606,7 @@
 }
 .tag-count {
   color: var(--text-faint);
-  margin-left: 4px;
+  margin-inline-start: 4px;
   font-size: var(--text-xs);
 }
 
@@ -616,6 +617,7 @@
   min-width: 240px;
   max-width: min(520px, calc(100vw - 24px));
   max-height: min(560px, calc(100vh - 32px));
+  max-height: min(560px, calc(100dvh - 32px));
   overflow-y: auto;
   padding: 10px;
   display: flex;
@@ -685,14 +687,14 @@ textarea.text-input.small {
   width: 100%;
   padding: 4px 6px;
   border-radius: var(--radius-sm);
-  text-align: left;
+  text-align: start;
 }
 .option-row:hover,
 .option-row:focus-visible {
   background: var(--hover);
 }
 .option-check {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--accent);
 }
 /* the stage a status's options below it are in, in its option menu and its settings */
@@ -738,7 +740,7 @@ textarea.text-input.small {
   gap: 6px;
   height: 28px;
   padding: 0 10px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -758,7 +760,7 @@ textarea.text-input.small {
 .db-tools .text-tool {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 .db-tools .text-tool.is-active {
   color: var(--accent-strong);
@@ -801,7 +803,7 @@ textarea.text-input.small {
 }
 .db-option-list li {
   gap: 4px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
 }
 .db-option-list li.is-dragging {
   opacity: 0.45;
@@ -857,10 +859,10 @@ textarea.text-input.small {
 .db-table th,
 .db-table td {
   border-bottom: 1px solid var(--border);
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   padding: 0;
   height: 34px;
-  text-align: left;
+  text-align: start;
   vertical-align: middle;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -895,7 +897,7 @@ textarea.text-input.small {
 }
 .db-table th:last-child,
 .db-table td:last-child {
-  border-right: 0;
+  border-inline-end: 0;
 }
 .db-table th {
   font-weight: 500;
@@ -917,6 +919,7 @@ textarea.text-input.small {
    its own then, a box that scrolls sideways is also the one a row sticks to */
 .db-table-wrap.has-frozen-rows {
   max-height: min(70vh, 720px);
+  max-height: min(70dvh, 720px);
   overflow: auto;
 }
 .has-frozen-rows .db-table tr.is-pinned > * {
@@ -999,7 +1002,7 @@ textarea.text-input.small {
   max-width: 100%;
   min-width: 0;
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--db-tint);
   color: var(--db-tint-text);
   box-decoration-break: clone;
@@ -1057,7 +1060,7 @@ textarea.text-input.small {
 .db-header {
   width: 100%;
   height: 32px;
-  text-align: left;
+  text-align: start;
   color: inherit;
   font-weight: 500;
 }
@@ -1105,12 +1108,12 @@ tr:hover .db-open,
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
   min-width: 22px;
   height: 22px;
   padding: 0 2px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-faint);
   font: inherit;
@@ -1171,7 +1174,7 @@ td:hover .prop-empty,
   width: 100%;
   min-height: 32px;
   padding: 4px 8px;
-  text-align: left;
+  text-align: start;
 }
 .prop-select:hover:not(:disabled) {
   background: var(--hover);
@@ -1298,7 +1301,7 @@ span.prop-place-cell {
 .prop-progress-track {
   flex: 1;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--hover);
   overflow: hidden;
 }
@@ -1333,7 +1336,7 @@ span.prop-place-cell {
 .prop-number-view {
   display: flex;
   align-items: center;
-  text-align: left;
+  text-align: start;
   font-variant-numeric: tabular-nums;
   cursor: text;
   overflow: hidden;
@@ -1367,7 +1370,7 @@ span.prop-place-cell {
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   min-width: 3ch;
-  text-align: right;
+  text-align: end;
 }
 .prop-progress-edit {
   display: flex;
@@ -1392,7 +1395,7 @@ span.prop-place-cell {
 .prop-check {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
@@ -1402,7 +1405,7 @@ span.prop-place-cell {
   gap: 6px;
   margin-top: 4px;
   padding: 6px 8px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   color: var(--text-faint);
 }
 .db-new-rows {
@@ -1446,7 +1449,7 @@ span.prop-place-cell {
   gap: 6px;
   width: 100%;
   padding: 10px 12px;
-  text-align: left;
+  text-align: start;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1461,7 +1464,7 @@ span.prop-place-cell {
   overflow-wrap: anywhere;
 }
 .db-card-icon {
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 .db-card-props {
   display: flex;
@@ -1488,10 +1491,10 @@ span.prop-place-cell {
   gap: 12px;
 }
 .db-list .link-row {
-  gap: 10px;
+  gap: 12px;
 }
 .db-list .db-card-props {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 /* a card that does not wrap keeps each value to one line, a list that does not keeps its values to one line
    beside the name, and one that wraps shows the name and values whole */
@@ -1532,13 +1535,13 @@ span.prop-place-cell {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   border-top: 1px solid var(--border);
-  border-left: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
 }
 .db-weekday {
   padding: 4px 6px;
   font-size: var(--text-xs);
   color: var(--text-faint);
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
 .db-day {
@@ -1548,7 +1551,7 @@ span.prop-place-cell {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
 .db-day.is-outside {
@@ -1574,9 +1577,9 @@ span.prop-place-cell {
 }
 .db-event {
   font-size: var(--text-xs);
-  text-align: left;
+  text-align: start;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent-strong);
   white-space: nowrap;
@@ -1595,7 +1598,7 @@ span.prop-place-cell {
   height: 20px;
   display: grid;
   place-items: center;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   color: var(--text-faint);
   opacity: 0;
 }
@@ -1626,7 +1629,7 @@ span.prop-place-cell {
   grid-template-columns: 150px minmax(0, 1fr);
   align-items: center;
   min-height: 34px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 .row-prop:hover {
   background: var(--hover);
@@ -1634,7 +1637,7 @@ span.prop-place-cell {
 .row-prop-name {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
   padding: 0 8px;
   color: var(--text-muted);
@@ -1650,7 +1653,7 @@ span.prop-place-cell {
 }
 /* every value starts at the same place, whatever it is: words, a link, a box to tick */
 .row-prop-value > .prop-url {
-  padding-left: 8px;
+  padding-inline-start: 8px;
 }
 .row-prop-value > .prop-checkbox {
   margin: 0 8px;
@@ -1665,7 +1668,7 @@ span.prop-place-cell {
   text-decoration-color: var(--text-muted);
 }
 .row-prop-button {
-  text-align: left;
+  text-align: start;
   border-radius: var(--radius-sm);
   height: 28px;
 }
@@ -1684,7 +1687,7 @@ span.prop-place-cell {
 .row-prop-actions {
   display: flex;
   gap: 2px;
-  padding-right: 4px;
+  padding-inline-end: 4px;
   opacity: 0;
   transition: opacity 120ms var(--ease);
 }
@@ -1713,12 +1716,12 @@ span.prop-place-cell {
 }
 .prop-links {
   cursor: text;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 .db-suggest {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin: 0 0 10px;
   padding: 8px 10px 8px 12px;
   border-radius: var(--radius);
@@ -1798,7 +1801,7 @@ span.prop-place-cell {
   --edge: var(--accent);
 }
 .canvas-edge-label {
-  font-size: 13px;
+  font-size: var(--text-sm);
   fill: var(--text-muted);
   paint-order: stroke;
   stroke: var(--bg);
@@ -1807,7 +1810,7 @@ span.prop-place-cell {
 }
 .canvas-node {
   position: absolute;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   border: 1.5px solid var(--card-color, var(--border-strong));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -1833,7 +1836,7 @@ span.prop-place-cell {
   position: absolute;
   top: -26px;
   left: 0;
-  font-size: 15px;
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--text-muted);
   white-space: nowrap;
@@ -1871,7 +1874,7 @@ span.prop-place-cell {
 }
 .canvas-text {
   padding: 10px 14px;
-  font-size: 15px;
+  font-size: var(--text-md);
   line-height: 1.5;
   color: var(--text);
   overflow-wrap: anywhere;
@@ -1894,7 +1897,7 @@ span.prop-place-cell {
   display: block;
   padding: 10px 14px;
   color: var(--text-faint);
-  font-size: 14px;
+  font-size: var(--text-ui);
 }
 .canvas-textarea {
   display: block;
@@ -1921,7 +1924,7 @@ span.prop-place-cell {
 .canvas-page-text {
   margin: 0;
   color: var(--text-muted);
-  font-size: 13.5px;
+  font-size: var(--text-ui);
   line-height: 1.5;
   white-space: pre-line;
 }
@@ -2017,7 +2020,7 @@ span.prop-place-cell {
   padding: 4px;
   background: var(--popover);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-popover);
   cursor: default;
 }
@@ -2082,7 +2085,7 @@ span.prop-place-cell {
   top: 64px;
   right: 24px;
   width: 210px;
-  padding-left: 4px;
+  padding-inline-start: 4px;
   max-height: calc(100% - 110px);
   overflow-y: auto;
   font: var(--text-sm) var(--font-ui);
@@ -2107,11 +2110,12 @@ span.prop-place-cell {
   z-index: 50;
   width: 240px;
   max-height: min(60vh, 480px);
+  max-height: min(60dvh, 480px);
   overflow-y: auto;
   /* right under the button with no gap, so the pointer stays on it moving down into the list */
   padding: 10px 8px 10px 10px;
   font: var(--text-sm) var(--font-ui);
-  text-align: left;
+  text-align: start;
 }
 .page-outline-title,
 .page-outline-panel .page-outline-title {
@@ -2126,25 +2130,25 @@ span.prop-place-cell {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-left: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
 }
 .page-outline li,
 .page-outline-panel li {
   position: relative;
-  padding-left: calc((var(--level) - 1) * 12px);
+  padding-inline-start: calc((var(--level) - 1) * 12px);
 }
 .outline-link {
   display: block;
   width: 100%;
-  text-align: left;
+  text-align: start;
   /* room on the left for a fold arrow, kept by every row so the headings line up */
   padding: 3px 10px 3px 22px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-left: 2px solid transparent;
-  margin-left: -1px;
+  border-inline-start: 2px solid transparent;
+  margin-inline-start: -1px;
 }
 .outline-link:hover {
   color: var(--text);
@@ -2154,7 +2158,7 @@ span.prop-place-cell {
 .page-outline-panel li.is-active > .outline-link {
   color: var(--text);
   font-weight: 550;
-  border-left-color: var(--accent);
+  border-inline-start-color: var(--accent);
 }
 .outline-fold {
   position: absolute;
@@ -2188,7 +2192,7 @@ span.prop-place-cell {
   background: var(--hover);
 }
 .mentions-toggle {
-  text-align: left;
+  text-align: start;
 }
 .app.focus-mode .sidebar,
 .app.focus-mode .page-outline,
@@ -2209,7 +2213,7 @@ span.prop-place-cell {
 .vault-chooser {
   max-width: 620px;
   margin: 0 auto;
-  text-align: left;
+  text-align: start;
   align-items: stretch;
 }
 .vault-chooser > svg,
@@ -2221,7 +2225,7 @@ span.prop-place-cell {
 .vault-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
   margin-top: 8px;
 }
 @media (max-width: 560px) {
@@ -2248,7 +2252,7 @@ span.prop-place-cell {
 }
 .brand-chevron {
   color: var(--text-faint);
-  margin-left: 2px;
+  margin-inline-start: 2px;
 }
 
 @media (max-width: 800px) {
@@ -2279,11 +2283,11 @@ span.prop-place-cell {
 .search-field {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 0 14px;
   height: 46px;
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--text-faint);
 }
@@ -2324,7 +2328,7 @@ span.prop-place-cell {
   margin: 0 -10px 2px;
   padding: 10px;
   border-radius: var(--radius);
-  text-align: left;
+  text-align: start;
 }
 .search-result:hover,
 .search-result:focus-visible {
@@ -2352,15 +2356,15 @@ span.prop-place-cell {
   white-space: nowrap;
 }
 .search-result-time {
-  margin-left: auto;
+  margin-inline-start: auto;
   flex: none;
   font-size: var(--text-sm);
   color: var(--text-faint);
 }
 .search-snippet {
   display: block;
-  padding-left: 26px;
-  font-size: 14.5px;
+  padding-inline-start: 26px;
+  font-size: var(--text-md);
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2370,7 +2374,7 @@ span.prop-place-cell {
 .palette-snippet mark {
   background: var(--accent-line);
   color: var(--text);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   padding: 0 1px;
 }
 
@@ -2413,7 +2417,7 @@ span.prop-place-cell {
   color: var(--accent);
 }
 .daily-nav-today {
-  margin-left: 6px;
+  margin-inline-start: 6px;
 }
 .daily-calendar {
   padding: 10px;
@@ -2453,7 +2457,7 @@ span.prop-place-cell {
   bottom: 4px;
   width: 4px;
   height: 4px;
-  margin-left: -2px;
+  margin-inline-start: -2px;
   border-radius: 50%;
   background: var(--accent);
 }
@@ -2477,7 +2481,7 @@ span.prop-place-cell {
 .date-field {
   display: flex;
   align-items: center;
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2529,7 +2533,7 @@ span.prop-place-cell {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-left: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
   background: var(--bg-sidebar);
   font: var(--text-sm) var(--font-ui);
 }
@@ -2572,7 +2576,7 @@ span.prop-place-cell {
   padding-right: calc(8px + var(--window-controls-width, 0px));
 }
 [data-desktop] .app.has-assistant .tab-bar {
-  padding-right: 8px;
+  padding-inline-end: 8px;
 }
 .assistant-model {
   min-width: 0;
@@ -2583,7 +2587,7 @@ span.prop-place-cell {
   font-size: var(--text-xs);
 }
 .assistant-header-actions {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: flex;
   gap: 2px;
 }
@@ -2594,7 +2598,7 @@ span.prop-place-cell {
   padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 /* every message keeps its own height, the list scrolls instead of squeezing earlier ones as it grows */
 .assistant-messages > * {
@@ -2636,7 +2640,7 @@ span.prop-place-cell {
 }
 .assistant-reply ul,
 .assistant-reply ol {
-  padding-left: 20px;
+  padding-inline-start: 20px;
 }
 .assistant-reply h2,
 .assistant-reply h3,
@@ -2707,9 +2711,10 @@ span.prop-place-cell {
 /* the change scrolls inside its own box, short enough that its buttons stay in view */
 .diff.assistant-diff {
   max-height: min(260px, 40vh);
+  max-height: min(260px, 40dvh);
   border-width: 1px 0;
   border-radius: 0;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .assistant-change-actions {
   display: flex;
@@ -2746,23 +2751,23 @@ span.prop-place-cell {
   margin: 0 12px 8px;
   padding: 8px 10px 10px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-sidebar);
 }
 .assistant-highlighted-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--text-muted);
 }
 .assistant-highlighted blockquote {
   margin: 4px 0 8px;
-  padding-left: 8px;
-  border-left: 2px solid var(--accent-line);
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid var(--accent-line);
   max-height: 96px;
   overflow: auto;
-  font-size: 13px;
+  font-size: var(--text-sm);
   white-space: pre-wrap;
 }
 .assistant-quick {
@@ -2773,10 +2778,10 @@ span.prop-place-cell {
 .assistant-quick button {
   padding: 3px 8px;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .assistant-quick button:hover:not(:disabled) {
   background: var(--hover);
@@ -2789,7 +2794,7 @@ span.prop-place-cell {
   margin: 0 12px 12px;
   padding: 6px 6px 6px 12px;
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 .assistant-input:focus-within {
@@ -2815,7 +2820,7 @@ span.prop-place-cell {
 }
 .assistant-option {
   color: var(--text-muted);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 .assistant-option.is-on {
   color: var(--accent);
@@ -2825,7 +2830,7 @@ span.prop-place-cell {
   flex: none;
   background: var(--accent);
   color: #fff;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 .assistant-send:disabled {
   opacity: 0.4;
@@ -2848,6 +2853,7 @@ span.prop-place-cell {
 .settings-dialog {
   max-width: 900px;
   height: min(660px, 84vh);
+  height: min(660px, 84dvh);
   max-height: none;
 }
 .settings-dialog .dialog-body {
@@ -2861,10 +2867,10 @@ span.prop-place-cell {
 .settings-nav {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   padding: 16px 8px;
   background: var(--bg-sidebar);
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   border-radius: var(--radius-lg) 0 0 var(--radius-lg);
   overflow-y: auto;
 }
@@ -2878,14 +2884,14 @@ span.prop-place-cell {
 .settings-nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   height: 32px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
   color: var(--text-muted);
   font-size: var(--text-sm);
   font-weight: 500;
-  text-align: left;
+  text-align: start;
 }
 .settings-nav-item:hover {
   background: var(--hover);
@@ -2902,7 +2908,7 @@ span.prop-place-cell {
 .settings-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   padding: 14px 28px 28px;
   overflow-y: auto;
   animation: fade-in 120ms var(--ease);
@@ -2912,7 +2918,7 @@ span.prop-place-cell {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-right: -14px;
+  margin-inline-end: -14px;
 }
 .settings-page-head h3 {
   font-size: 18px;
@@ -2931,7 +2937,7 @@ span.prop-place-cell {
 }
 .settings-group {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .settings-group-help {
   margin: 0;
@@ -3020,12 +3026,12 @@ span.prop-place-cell {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--text-xs);
 }
 .settings-peer {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 .settings-peer svg {
   color: var(--text-muted);
@@ -3036,7 +3042,7 @@ span.prop-place-cell {
 .settings-about {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 .settings-about > div {
   display: flex;
@@ -3070,7 +3076,7 @@ span.prop-place-cell {
     gap: 4px;
     padding: 8px;
     overflow-x: auto;
-    border-right: 0;
+    border-inline-end: 0;
     border-bottom: 1px solid var(--border);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     scrollbar-width: none;
@@ -3086,7 +3092,7 @@ span.prop-place-cell {
   }
   .settings-row:not(.is-stacked) {
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
   }
 }
 
@@ -3095,7 +3101,7 @@ span.prop-place-cell {
   position: relative;
   width: 36px;
   height: 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--border-strong);
   transition: background 150ms var(--ease);
 }
@@ -3131,7 +3137,7 @@ span.prop-place-cell {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   min-width: 200px;
   max-width: 280px;
   height: 30px;
@@ -3141,7 +3147,7 @@ span.prop-place-cell {
   background: var(--surface);
   color: var(--text);
   font-size: var(--text-sm);
-  text-align: left;
+  text-align: start;
 }
 .select-button > span {
   overflow: hidden;
@@ -3198,13 +3204,13 @@ span.prop-place-cell {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   padding: 6px 8px;
   border-radius: var(--radius-sm);
   color: var(--text);
   font-size: var(--text-sm);
-  text-align: left;
+  text-align: start;
 }
 .select-option.is-active {
   background: var(--hover);
@@ -3238,7 +3244,7 @@ span.prop-place-cell {
   border-top: 1px solid var(--border);
   color: var(--text-muted);
   font-size: var(--text-sm);
-  text-align: left;
+  text-align: start;
 }
 .select-footer:hover {
   color: var(--text);
@@ -3298,7 +3304,7 @@ span.prop-place-cell {
   margin-bottom: 8px;
 }
 .mcp-setup-kind {
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   color: var(--text-muted);
 }
@@ -3312,7 +3318,7 @@ span.prop-place-cell {
 .mcp-setup-code {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.45;
   overflow-x: auto;
 }
@@ -3328,7 +3334,7 @@ span.prop-place-cell {
 /* a sidebar item in settings: its handle to drag it, its name and whether it shows */
 .sidebar-layout-row {
   justify-content: flex-start;
-  gap: 10px;
+  gap: 12px;
   min-height: 44px;
   padding: 6px 14px 6px 8px;
 }
@@ -3350,7 +3356,7 @@ span.prop-place-cell {
 .db-calendar-files {
   display: inline-flex;
   gap: 4px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .db-calendar-files .button {
   display: inline-flex;
@@ -3372,7 +3378,7 @@ span.prop-place-cell {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--bg);
 }
@@ -3425,7 +3431,7 @@ span.prop-place-cell {
   gap: 2px;
   opacity: 0;
   background: var(--bg);
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 .file-card:hover .file-card-actions,
 .file-card:focus-within .file-card-actions {
@@ -3436,7 +3442,7 @@ span.prop-place-cell {
 .welcome-step {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-height: 180px;
 }
 .welcome-label {
@@ -3446,7 +3452,7 @@ span.prop-place-cell {
 }
 .welcome-tips {
   margin: 0;
-  padding-left: 1.2em;
+  padding-inline-start: 1.2em;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3459,7 +3465,7 @@ span.prop-place-cell {
   width: 100%;
 }
 .welcome-footer > :first-child {
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 .welcome-footer .button {
   display: inline-flex;
@@ -3485,7 +3491,7 @@ span.prop-place-cell {
   font-size: var(--text-xs);
   font-weight: 500;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent-soft);
   color: var(--accent-strong);
 }
@@ -3595,7 +3601,7 @@ span.prop-place-cell {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding-right: 2px;
+  padding-inline-end: 2px;
 }
 
 /* the journal, daily notes folded into stretches of time, each with a heading that opens and closes it */
@@ -3610,7 +3616,7 @@ span.prop-place-cell {
   padding: 4px 2px;
   font-weight: 600;
   color: var(--text-muted);
-  text-align: left;
+  text-align: start;
 }
 .journal-group-head:hover {
   color: var(--text);
@@ -3654,17 +3660,17 @@ span.prop-place-cell {
 .tasks-calendar-head strong {
   min-width: 170px;
   text-align: center;
-  font-size: var(--text-md, 15px);
+  font-size: var(--text-md);
 }
 .tasks-calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   border-top: 1px solid var(--border);
-  border-left: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
 }
 .tasks-calendar-weekday {
   padding: 6px 8px;
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   color: var(--text-faint);
   font-size: var(--text-xs);
@@ -3677,7 +3683,7 @@ span.prop-place-cell {
   min-width: 0;
   min-height: 96px;
   padding: 4px 4px 6px;
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   cursor: pointer;
 }
@@ -3698,7 +3704,7 @@ span.prop-place-cell {
   align-self: flex-end;
   min-width: 22px;
   padding: 1px 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--text-xs);
   text-align: center;
 }
@@ -3711,7 +3717,7 @@ span.prop-place-cell {
   display: block;
   overflow: hidden;
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   line-height: 1.5;
   white-space: nowrap;
@@ -3731,12 +3737,12 @@ span.prop-place-cell {
 }
 .calendar-chip-bell {
   flex: none;
-  margin-right: 3px;
+  margin-inline-end: 3px;
   vertical-align: -1px;
   opacity: 0.8;
 }
 .calendar-chip-time {
-  margin-right: 4px;
+  margin-inline-end: 4px;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
@@ -3751,11 +3757,11 @@ span.prop-place-cell {
   top: 12px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-lg);
 }
 .tasks-agenda-title {
   margin: 0 0 10px;
-  font-size: var(--text-md, 15px);
+  font-size: var(--text-md);
   text-transform: capitalize;
 }
 .tasks-agenda-list {
@@ -3777,7 +3783,7 @@ span.prop-place-cell {
   min-width: 0;
   padding: 0;
   font: inherit;
-  text-align: left;
+  text-align: start;
   color: inherit;
   cursor: pointer;
 }
@@ -3824,7 +3830,7 @@ span.prop-place-cell {
 .tasks-agenda-time {
   flex: none;
   min-width: 58px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   color: var(--text-muted);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
@@ -3846,7 +3852,7 @@ span.prop-place-cell {
 .calendars-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   width: 340px;
   padding: 12px;
 }
@@ -3901,9 +3907,9 @@ span.prop-place-cell {
 
 /* a task's date in the list, the date written in it */
 .task-date {
-  margin-left: 8px;
+  margin-inline-start: 8px;
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--hover);
   color: var(--text-muted);
   font-size: var(--text-xs);
@@ -3917,7 +3923,7 @@ span.prop-place-cell {
   gap: 4px;
   font: inherit;
   color: inherit;
-  margin-left: -17px;
+  margin-inline-start: -17px;
 }
 .section-fold:hover {
   color: var(--text-muted);
@@ -3945,13 +3951,14 @@ span.prop-place-cell {
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 .crop-stage-wrap {
   display: grid;
   place-items: center;
   min-height: 200px;
   max-height: calc(100vh - 200px);
+  max-height: calc(100dvh - 200px);
   background: var(--hover);
   border-radius: var(--radius);
   padding: 16px;
@@ -3967,6 +3974,7 @@ span.prop-place-cell {
   display: block;
   max-width: 100%;
   max-height: calc(100vh - 232px);
+  max-height: calc(100dvh - 232px);
 }
 .crop-area {
   position: absolute;
@@ -3995,7 +4003,7 @@ span.prop-place-cell {
   width: 14px;
   height: 14px;
   margin: -7px 0 0 -7px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: #fff;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
@@ -4054,10 +4062,11 @@ span.prop-place-cell {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   background: var(--popover, var(--bg));
   color: var(--text);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   box-sizing: border-box;
   overflow: hidden;
   font-family: var(--font-ui);
@@ -4083,9 +4092,9 @@ span.prop-place-cell {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 2px 8px;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: var(--hover);
   color: var(--text-muted);
   font-size: var(--text-xs);
@@ -4114,7 +4123,7 @@ span.prop-place-cell {
 }
 .quick-capture-hint {
   display: flex;
-  gap: 14px;
+  gap: 16px;
   padding: 7px 14px;
   border-top: 1px solid var(--border);
   background: var(--bg-sidebar, transparent);
@@ -4126,11 +4135,11 @@ span.prop-place-cell {
   padding: 0 4px;
   border: 1px solid var(--border);
   border-bottom-width: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--bg);
   color: var(--text-muted);
   font: inherit;
-  font-size: 10.5px;
+  font-size: var(--text-xs);
 }
 
 /* a database's timeline: rows as bars across days, the names kept at the left while it scrolls */
@@ -4145,7 +4154,7 @@ span.prop-place-cell {
   gap: 6px;
 }
 .db-timeline-bar .segmented {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .db-timeline-scroll {
   overflow-x: auto;
@@ -4175,7 +4184,7 @@ span.prop-place-cell {
   flex: none;
   width: 200px;
   background: var(--bg);
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
 }
 .db-timeline-title {
   display: flex;
@@ -4200,7 +4209,7 @@ span.prop-place-cell {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 .db-timeline-axis,
@@ -4211,8 +4220,8 @@ span.prop-place-cell {
 .db-timeline-month {
   position: absolute;
   top: 4px;
-  padding-left: 6px;
-  border-left: 1px solid var(--border);
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid var(--border);
   color: var(--text-muted);
   font-size: var(--text-xs);
   font-weight: 600;
@@ -4249,7 +4258,7 @@ span.prop-place-cell {
   height: 22px;
   display: flex;
   align-items: center;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 1px var(--accent-line);
   color: var(--text);
@@ -4353,7 +4362,7 @@ span.prop-place-cell {
 }
 .db-timeline-unplaced ul {
   margin: 6px 0 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
 }
 
 /* a database as a form, one question at a time */
@@ -4364,7 +4373,7 @@ span.prop-place-cell {
   max-width: 560px;
   padding: 20px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-lg);
 }
 .db-form-field {
   display: flex;
@@ -4429,7 +4438,7 @@ span.prop-place-cell {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  margin-left: auto;
+  margin-inline-start: auto;
   flex: none;
 }
 /* one automation being made or changed: its trigger, its actions in order, and their values */
@@ -4457,7 +4466,7 @@ span.prop-place-cell {
   padding: 0 0 0 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 .db-automation-action {
   display: flex;
@@ -4474,8 +4483,8 @@ span.prop-place-cell {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding-left: 12px;
-  border-left: 2px solid var(--border);
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--border);
 }
 
 /* notion style buttons, a block on a page or a button property's cell, in one of the option colours */
@@ -4607,7 +4616,7 @@ span.prop-place-cell {
 .button-editor-page {
   width: auto;
   max-width: 260px;
-  text-align: left;
+  text-align: start;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -4615,6 +4624,7 @@ span.prop-place-cell {
 .button-editor-popover {
   padding: 12px;
   max-height: min(70vh, 640px);
+  max-height: min(70dvh, 640px);
   overflow-y: auto;
 }
 
@@ -4671,23 +4681,23 @@ span.prop-place-cell {
 .task-details-actions {
   display: flex;
   gap: 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .task-details-check {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 .repeat-picks {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 2px;
 }
 .repeat-picks button {
   min-width: 34px;
   padding: 3px 6px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text-muted);
   font: inherit;
@@ -4719,7 +4729,7 @@ span.prop-place-cell {
   align-items: center;
   gap: 4px;
   padding: 1px 2px 1px 8px;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: var(--accent-soft);
   color: var(--text);
 }
@@ -4739,11 +4749,11 @@ span.prop-place-cell {
   min-height: 28px;
   padding: 3px 6px 3px 4px;
   color: var(--text);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 .reminder-field-empty {
-  padding-left: 4px;
+  padding-inline-start: 4px;
   color: var(--text-muted);
 }
 .reminder-field-arrow {
@@ -4785,7 +4795,7 @@ span.prop-place-cell {
 button.calendar-chip {
   display: block;
   width: 100%;
-  text-align: left;
+  text-align: start;
   font: inherit;
   cursor: pointer;
 }
@@ -4806,7 +4816,7 @@ button.calendar-chip {
 .pane .acp-header,
 .acp-floating-window .acp-header,
 .acp-embedded-chat .acp-header {
-  padding-right: 10px;
+  padding-inline-end: 10px;
   -webkit-app-region: no-drag;
 }
 .acp-header-select {
@@ -4829,10 +4839,10 @@ button.calendar-chip {
   height: 24px;
   padding: 0 7px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
   overflow: hidden;
 }
 .acp-cwd-pill span {
@@ -4866,14 +4876,14 @@ button.calendar-chip {
 .acp-session-tab {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   max-width: 140px;
   padding: 3px 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
   flex-shrink: 0;
 }
 .acp-session-tab span {
@@ -4980,7 +4990,7 @@ button.calendar-chip {
   font-weight: 500;
 }
 .acp-tool-status {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-faint);
   text-transform: capitalize;
 }
@@ -4994,7 +5004,7 @@ button.calendar-chip {
   padding: 4px 8px;
   background: var(--hover);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 .acp-diff-path {
   overflow: hidden;
@@ -5004,8 +5014,8 @@ button.calendar-chip {
 .acp-diff-num {
   display: inline-block;
   width: 26px;
-  padding-right: 6px;
-  text-align: right;
+  padding-inline-end: 6px;
+  text-align: end;
   color: var(--text-faint);
   user-select: none;
 }
@@ -5025,7 +5035,7 @@ button.calendar-chip {
 .acp-terminal-exit {
   margin-top: 4px;
   color: var(--text-faint);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 .acp-permission {
   border-color: var(--accent);
@@ -5039,10 +5049,10 @@ button.calendar-chip {
 }
 .acp-chip-inline {
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   border: 1px solid var(--border);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 .acp-msg-thumb {
   max-width: 140px;
@@ -5053,7 +5063,7 @@ button.calendar-chip {
 .acp-context-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
   padding: 0 12px 6px;
 }
 .acp-chip {
@@ -5061,10 +5071,10 @@ button.calendar-chip {
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--surface);
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-muted);
 }
 .acp-chip button {
@@ -5093,19 +5103,19 @@ button.calendar-chip {
   align-items: flex-start;
   padding: 6px 8px;
   border-radius: var(--radius-sm);
-  text-align: left;
+  text-align: start;
 }
 .acp-suggest-item:hover,
 .acp-suggest-item.is-active {
   background: var(--hover);
 }
 .acp-suggest-title {
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text);
 }
 .acp-suggest-sub {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-faint);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5138,7 +5148,7 @@ button.calendar-chip {
   border-radius: var(--radius-sm);
   background: var(--bg-sidebar);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 .acp-debug {
   border-top: 1px solid var(--border);
@@ -5200,7 +5210,7 @@ button.calendar-chip {
   user-select: none;
 }
 .acp-floating-drag button {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .acp-floating-body {
   flex: 1;
@@ -5245,7 +5255,7 @@ button.calendar-chip {
 .acp-sm-main {
   flex: 1;
   min-width: 0;
-  text-align: left;
+  text-align: start;
 }
 .acp-sm-title-row {
   display: flex;
@@ -5255,14 +5265,14 @@ button.calendar-chip {
 }
 .acp-sm-badge {
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--hover);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 .acp-sm-status {
-  margin-left: auto;
-  font-size: 11px;
+  margin-inline-start: auto;
+  font-size: var(--text-xs);
   text-transform: capitalize;
   color: var(--text-muted);
 }
@@ -5274,7 +5284,7 @@ button.calendar-chip {
   display: flex;
   gap: 12px;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-faint);
 }
 .acp-sm-actions {
@@ -5320,7 +5330,7 @@ button.calendar-chip {
 .acp-embedded-button-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -5361,11 +5371,11 @@ button.calendar-chip {
   align-items: center;
   gap: 6px;
   flex: 1;
-  text-align: left;
+  text-align: start;
   font-weight: 500;
 }
 .acp-agent-id {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--text-faint);
 }
 .acp-agent-card-actions {
@@ -5397,7 +5407,7 @@ button.calendar-chip {
   gap: 4px;
   min-height: 24px;
   width: 100%;
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 .prop-files.is-over {
   outline: 2px dashed var(--accent);
@@ -5418,7 +5428,7 @@ button.calendar-chip {
   gap: 2px;
   max-width: 100%;
   padding: 1px 4px 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--hover);
   font-size: var(--text-sm);
   line-height: 1.55;
@@ -5450,7 +5460,7 @@ button.calendar-chip {
   flex: none;
   width: 18px;
   height: 18px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   object-fit: cover;
   background: var(--surface);
 }
@@ -5462,7 +5472,7 @@ button.calendar-chip {
   height: 16px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--muted);
   cursor: pointer;
@@ -5476,7 +5486,7 @@ button.calendar-chip {
 .db-color-rules {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 .db-color-rule {
   display: flex;
@@ -5496,14 +5506,14 @@ button.calendar-chip {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 .db-color-swatch {
   display: grid;
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 .db-color-swatch:hover {
   background: var(--hover);
@@ -5570,6 +5580,7 @@ button.calendar-chip {
 }
 .file-preview .media-pdf .pdf-frame {
   height: 62vh;
+  height: 62dvh;
 }
 /* the dialog is already the pdf's own window, so the pdf has no full view of its own here */
 .file-preview .pdf-full-button {
@@ -5579,6 +5590,7 @@ button.calendar-chip {
   display: block;
   width: 100%;
   max-height: 62vh;
+  max-height: 62dvh;
   border-radius: var(--radius);
 }
 video.file-preview-player {
@@ -5647,7 +5659,7 @@ video.file-preview-player {
   flex: none;
 }
 .csv-summary {
-  margin-right: auto;
+  margin-inline-end: auto;
   align-self: center;
 }
 @media (max-width: 560px) {

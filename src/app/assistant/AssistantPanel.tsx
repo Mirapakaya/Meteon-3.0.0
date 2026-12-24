@@ -121,7 +121,7 @@ function ToolLine({ item }: { item: Extract<ChatItem, { kind: 'tool' }> }) {
   if (!item.proposal)
     return (
       <div className={`assistant-tool is-${item.status}`}>
-        {item.status === 'failed' ? <CircleAlert size={13} /> : <Icon size={13} />}
+        {item.status === 'failed' ? <CircleAlert size={14} /> : <Icon size={13} />}
         <span>{item.label}</span>
       </div>
     );
@@ -149,13 +149,13 @@ function ToolLine({ item }: { item: Extract<ChatItem, { kind: 'tool' }> }) {
         )}
         {item.status === 'running' && (
           <span className="muted small">
-            <Loader2 size={13} className="spin" /> {t('assistant.applying')}
+            <Loader2 size={14} className="spin" /> {t('assistant.applying')}
           </span>
         )}
         {item.status === 'done' && item.applied && (
           <>
             <span className="muted small">
-              <Check size={13} /> {t('assistant.done')}
+              <Check size={14} /> {t('assistant.done')}
             </span>
             <button type="button" className="button small" onClick={() => undoChange(item.id)}>
               <Undo2 size={14} /> {t('toasts.undo')}
@@ -302,7 +302,7 @@ function ApiAssistantPanel({
             title={t('assistant.assistantSettings')}
             onClick={() => openDialog({ kind: 'settings', section: 'assistant' })}
           >
-            <Settings size={15} />
+            <Settings size={16} />
           </button>
           <button
             type="button"
@@ -428,7 +428,7 @@ function ApiAssistantPanel({
               title={t('assistant.webSearch')}
               onClick={() => setPreferences({ assistantWebSearch: !prefs.assistantWebSearch })}
             >
-              <Globe size={15} />
+              <Globe size={16} />
             </button>
           )}
           <button
@@ -439,7 +439,7 @@ function ApiAssistantPanel({
             title={t('assistant.reasoning')}
             onClick={() => setPreferences({ assistantReasoning: !prefs.assistantReasoning })}
           >
-            <Brain size={15} />
+            <Brain size={16} />
           </button>
         </div>
         {chat.busy ? (

@@ -35,7 +35,7 @@ export function ButtonBlock({
       title={t('buttons.edit')}
       onClick={(event) => onEdit(event.currentTarget)}
     >
-      <Settings2 size={13} />
+      <Settings2 size={14} />
     </button>
   );
   if (!button)

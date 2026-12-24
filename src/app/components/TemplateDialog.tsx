@@ -23,7 +23,7 @@ export function TemplateDialog({ parentId }: { parentId: PageId | null }) {
     <Dialog title={t('actions.items.page_fromTemplate')} onClose={closeDialog}>
       {templates.length === 0 ? (
         <div className="empty-state compact">
-          <LayoutTemplate size={24} strokeWidth={1.5} />
+          <LayoutTemplate size={24} strokeWidth={1.75} />
           <p>
             {tr('dialogs.templatesHelp', {
               templates: TEMPLATES_TITLE,
@@ -42,7 +42,7 @@ export function TemplateDialog({ parentId }: { parentId: PageId | null }) {
               else createTemplatesPage();
             }}
           >
-            <FilePlus2 size={15} /> {t('dialogs.makeATemplate')}
+            <FilePlus2 size={16} /> {t('dialogs.makeATemplate')}
           </button>
         </div>
       ) : (

@@ -51,7 +51,7 @@ export function MonthPicker({
           aria-label={t('daily.previousMonth')}
           onClick={() => shift(-1)}
         >
-          <ChevronLeft size={15} />
+          <ChevronLeft size={16} />
         </button>
         <strong>{month.toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })}</strong>
         <button
@@ -60,7 +60,7 @@ export function MonthPicker({
           aria-label={t('daily.nextMonth')}
           onClick={() => shift(1)}
         >
-          <ChevronRight size={15} />
+          <ChevronRight size={16} />
         </button>
       </div>
       <div className="daily-calendar-grid" role="grid">
@@ -137,7 +137,7 @@ export function MonthPickerPopover({
                 onClose();
               }}
             >
-              <X size={13} /> {t('common.clear')}
+              <X size={14} /> {t('common.clear')}
             </button>
           ) : null
         }

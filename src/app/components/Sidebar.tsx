@@ -90,7 +90,7 @@ export function pageIcon(page: PageMeta): LucideIcon {
 }
 
 export function PageIcon({ page }: { page: PageMeta }) {
-  if (page.encrypted) return <Lock size={15} strokeWidth={1.75} className="icon-kind-locked" />;
+  if (page.encrypted) return <Lock size={16} strokeWidth={1.75} className="icon-kind-locked" />;
   if (page.icon) return <Emoji emoji={page.icon} />;
   // each kind of page has its own colour when colourful pages are on
   const kind = page.dailyDate ? 'daily' : page.kind;
@@ -404,7 +404,7 @@ export function Sidebar() {
                       toggleFavorite(page.id);
                     }}
                   >
-                    <Star size={12} />
+                    <Star size={14} />
                   </span>
                 </button>
               </li>
@@ -475,7 +475,7 @@ export function Sidebar() {
             title={t('sidebar.newPageTitle', { shortcut: formatShortcut('Alt+N') })}
             onClick={(event) => setNewMenu(event.currentTarget)}
           >
-            <Plus size={15} strokeWidth={1.75} />
+            <Plus size={16} strokeWidth={1.75} />
           </button>
         </div>
         {live.length === 0 ? (
@@ -554,7 +554,7 @@ export function Sidebar() {
               <Logo size={20} />
             )}
             <span className="brand-name">{shownVaultName}</span>
-            <ChevronDown size={13} className="brand-chevron" />
+            <ChevronDown size={14} className="brand-chevron" />
           </button>
         ) : (
           <button
@@ -1007,7 +1007,7 @@ const TreeRow = memo(function TreeRow(props: RowProps) {
           if (hasChildren) props.onToggle(page.id);
         }}
       >
-        <ChevronRight size={14} strokeWidth={2} className={isOpen ? 'is-open' : ''} />
+        <ChevronRight size={14} strokeWidth={1.75} className={isOpen ? 'is-open' : ''} />
       </button>
       <span className="tree-icon">
         <PageIcon page={page} />

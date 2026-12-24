@@ -42,7 +42,7 @@ export function SidebarToggle() {
         aria-label={t('topBar.openSidebar')}
         onClick={() => setUi({ mobileSidebar: true })}
       >
-        <MenuIcon size={18} strokeWidth={1.75} />
+        <MenuIcon size={20} strokeWidth={1.75} />
       </button>
       {!prefs.sidebarOpen && (
         <button
@@ -128,7 +128,7 @@ function SplitButtons() {
           title={t('topBar.swapTheTwoSides')}
           onClick={swapSides}
         >
-          <ArrowRightLeft size={15} strokeWidth={1.75} />
+          <ArrowRightLeft size={16} strokeWidth={1.75} />
         </button>
         <button
           type="button"
@@ -182,7 +182,7 @@ export function SaveIndicator({ editing }: { editing: boolean }) {
   if (status.state === 'saving') {
     return (
       <span className="save-status is-saving">
-        <Loader2 size={13} className="spin" /> <span className="save-label">{t('topBar.saving')}</span>
+        <Loader2 size={14} className="spin" /> <span className="save-label">{t('topBar.saving')}</span>
       </span>
     );
   }
@@ -299,7 +299,7 @@ export function TopBar({
             aria-haspopup="menu"
             onClick={(event) => setAnchor(event.currentTarget)}
           >
-            <MoreHorizontal size={18} strokeWidth={1.75} />
+            <MoreHorizontal size={20} strokeWidth={1.75} />
           </button>
         )}
         <SplitButtons />

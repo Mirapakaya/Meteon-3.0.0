@@ -2723,4 +2723,13 @@ export const ru: TranslationSchema = {
     indigo: 'Индиго',
     lime: 'Лаймовый',
   },
+  boot: {
+    opening: 'Открытие рабочего пространства',
+    desktopOnlyTitle: 'Meteon — настольное приложение',
+    desktopOnlyBody: 'Скачайте версию для Windows, macOS или Linux, чтобы открыть заметки.',
+    errorTitle: 'Meteon не удалось открыть рабочее пространство',
+    errorUnchanged: 'Файлы в папке не изменены.',
+    tryAgain: 'Повторить',
+    openAnotherFolder: 'Открыть другую папку',
+  },
 };

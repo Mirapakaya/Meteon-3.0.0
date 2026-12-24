@@ -6,7 +6,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import java.io.File
+import android.content.res.Configuration
+import android.graphics.Color
 import android.view.View
+import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -102,10 +105,21 @@ class MainActivity : TauriActivity() {
     keepShared(intent)
   }
 
+  private fun startupColor(): Int {
+    val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    return Color.parseColor(if (night) "#16121F" else "#F6F2EA")
+  }
+
+  override fun onWebViewCreate(webView: WebView) {
+    super.onWebViewCreate(webView)
+    webView.setBackgroundColor(startupColor())
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     keepShared(intent)
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    window.decorView.setBackgroundColor(startupColor())
     // android draws the app under the status bar, the navigation bar and the keyboard. the page is kept
     // out from under all three and clear of the notch, so the top bar can be tapped and the line being
     // typed stays in view. the strips left over take the page's colour, see DevicePlugin.setTheme

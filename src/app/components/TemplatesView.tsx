@@ -57,7 +57,7 @@ export function TemplatesView() {
             <p className="muted">{t('templatesView.subtitle')}</p>
             <div className="templates-view-bar">
               <label className="search-field">
-                <Search size={18} strokeWidth={1.75} />
+                <Search size={20} strokeWidth={1.75} />
                 <input
                   type="search"
                   placeholder={t('templatesView.search')}
@@ -73,18 +73,18 @@ export function TemplatesView() {
                 />
               </label>
               <button type="button" className="button primary" onClick={newTemplate}>
-                <Plus size={15} /> {t('dialogs.newTemplate')}
+                <Plus size={16} /> {t('dialogs.newTemplate')}
               </button>
             </div>
           </header>
           {templates.length === 0 ? (
             <div className="empty-state compact">
-              <LayoutTemplate size={24} strokeWidth={1.5} />
+              <LayoutTemplate size={24} strokeWidth={1.75} />
               <p>{t('templatesView.empty')}</p>
             </div>
           ) : matching.length === 0 ? (
             <div className="empty-state compact">
-              <Search size={24} strokeWidth={1.5} />
+              <Search size={24} strokeWidth={1.75} />
               <p>{t('templatesView.noMatch')}</p>
             </div>
           ) : (
@@ -135,7 +135,7 @@ export function TemplatesView() {
                         aria-haspopup="menu"
                         onClick={(event) => setMenu({ id: page.id, anchor: event.currentTarget })}
                       >
-                        <MoreHorizontal size={15} />
+                        <MoreHorizontal size={16} />
                       </button>
                     </div>
                   </li>

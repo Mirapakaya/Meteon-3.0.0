@@ -70,13 +70,13 @@ export function ReminderOffsets({
         {value.length ? (
           value.map((minutes) => (
             <span key={minutes} className="task-remind-chip">
-              <Bell size={12} /> {remindLabel(minutes, allDay)}
+              <Bell size={14} /> {remindLabel(minutes, allDay)}
             </span>
           ))
         ) : (
           <span className="reminder-field-empty">{t('tasks.remindNone')}</span>
         )}
-        <ChevronDown size={13} className="reminder-field-arrow" />
+        <ChevronDown size={14} className="reminder-field-arrow" />
       </button>
       {anchor && (
         <Popover anchor={anchor} onClose={close} label={t('tasks.remindChoose')} className="reminder-options">

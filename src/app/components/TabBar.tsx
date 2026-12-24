@@ -199,7 +199,7 @@ export function TabBar() {
               {!tab.pinned && <span className="tab-title">{main.title}</span>}
               {side && !tab.pinned && (
                 <span className="tab-split" title={t('tabs.splitWith', { title: side.title })}>
-                  <Columns2 size={12} />
+                  <Columns2 size={14} />
                 </span>
               )}
               {tabs.length > 1 && !tab.pinned && (
@@ -212,7 +212,7 @@ export function TabBar() {
                     closeTab(tab.id);
                   }}
                 >
-                  <X size={12} />
+                  <X size={14} />
                 </button>
               )}
             </div>

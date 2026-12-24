@@ -135,7 +135,7 @@ export function ColorRulesPanel({
               disabled={index === 0}
               onClick={() => move(index, -1)}
             >
-              <ArrowUp size={13} />
+              <ArrowUp size={14} />
             </button>
             <button
               type="button"
@@ -144,7 +144,7 @@ export function ColorRulesPanel({
               disabled={index === rules.length - 1}
               onClick={() => move(index, 1)}
             >
-              <ArrowDown size={13} />
+              <ArrowDown size={14} />
             </button>
             <button
               type="button"
@@ -152,7 +152,7 @@ export function ColorRulesPanel({
               aria-label={t('database.removeColorRule')}
               onClick={() => save((current) => current.filter((item) => item.id !== rule.id))}
             >
-              <Trash2 size={13} />
+              <Trash2 size={14} />
             </button>
           </div>
           <div className="db-rule">
@@ -225,7 +225,7 @@ export function ColorRulesPanel({
                 }))
               }
             >
-              <Plus size={13} /> {t('database.addCondition')}
+              <Plus size={14} /> {t('database.addCondition')}
             </button>
           )}
         </div>
@@ -246,7 +246,7 @@ export function ColorRulesPanel({
             ])
           }
         >
-          <Plus size={13} /> {t('database.addColorRule')}
+          <Plus size={14} /> {t('database.addColorRule')}
         </button>
       )}
     </div>

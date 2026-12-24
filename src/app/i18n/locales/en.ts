@@ -2708,4 +2708,13 @@ export const en = {
     indigo: 'Indigo',
     lime: 'Lime',
   },
+  boot: {
+    opening: 'Opening your workspace',
+    desktopOnlyTitle: 'Meteon is a desktop app',
+    desktopOnlyBody: 'Download it for Windows, macOS or Linux to open your notes.',
+    errorTitle: 'Meteon could not open your workspace',
+    errorUnchanged: 'Nothing in the folder has been changed.',
+    tryAgain: 'Try again',
+    openAnotherFolder: 'Open another folder',
+  },
 };

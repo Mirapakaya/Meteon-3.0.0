@@ -162,7 +162,7 @@ export function AutomationsPanel({ dbId, database }: { dbId: PageId; database: D
                   title={t('database.edit')}
                   onClick={() => setDraft(toDraft(automation, database, databaseIn(state), newId))}
                 >
-                  <Pencil size={13} />
+                  <Pencil size={14} />
                 </button>
                 <button
                   type="button"
@@ -171,7 +171,7 @@ export function AutomationsPanel({ dbId, database }: { dbId: PageId; database: D
                   title={t('common.remove')}
                   onClick={() => save(automations.filter((item) => item.id !== automation.id))}
                 >
-                  <Trash2 size={13} />
+                  <Trash2 size={14} />
                 </button>
               </span>
             </li>
@@ -179,7 +179,7 @@ export function AutomationsPanel({ dbId, database }: { dbId: PageId; database: D
         </ul>
       )}
       <button type="button" className="link-button" onClick={() => setDraft(newDraft(newId))}>
-        <Plus size={13} /> {t('database.autoNew')}
+        <Plus size={14} /> {t('database.autoNew')}
       </button>
     </div>
   );
@@ -310,7 +310,7 @@ function AutomationEditor({
           className="link-button"
           onClick={() => onChange({ ...draft, actions: [...draft.actions, actionDraft(newId, 'set', '')] })}
         >
-          <Plus size={13} /> {t('database.autoAddAction')}
+          <Plus size={14} /> {t('database.autoAddAction')}
         </button>
       )}
       <p className="muted small">{t('database.autoFormulaHint')}</p>
@@ -420,7 +420,7 @@ export function ActionEditor({
                 disabled={!onMove.up}
                 onClick={() => onMove.up?.()}
               >
-                <ArrowUp size={13} />
+                <ArrowUp size={14} />
               </button>
               <button
                 type="button"
@@ -430,7 +430,7 @@ export function ActionEditor({
                 disabled={!onMove.down}
                 onClick={() => onMove.down?.()}
               >
-                <ArrowDown size={13} />
+                <ArrowDown size={14} />
               </button>
             </>
           )}
@@ -442,7 +442,7 @@ export function ActionEditor({
               title={t('database.autoRemoveAction')}
               onClick={onRemove}
             >
-              <Trash2 size={13} />
+              <Trash2 size={14} />
             </button>
           )}
         </span>
@@ -522,7 +522,7 @@ export function ActionEditor({
                   }))
                 }
               >
-                <X size={13} />
+                <X size={14} />
               </button>
             </div>
           );
@@ -582,7 +582,7 @@ function FiltersEditor({
         className="link-button"
         onClick={() => onChange([...filters, { id: newId(), prop: TITLE_PROP, op: 'contains', value: '' }])}
       >
-        <Plus size={13} /> {t('database.addAFilter')}
+        <Plus size={14} /> {t('database.addAFilter')}
       </button>
     </div>
   );

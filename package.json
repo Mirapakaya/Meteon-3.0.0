@@ -2,7 +2,7 @@
   "name": "meteon",
   "productName": "Meteon",
   "private": true,
-  "version": "2.4.1",
+  "version": "2.4.2",
   "description": "A free, open source, local first workspace for notes, databases and canvases, kept as plain Markdown files. No account, no cloud, and no AI unless you bring your own.",
   "license": "Apache-2.0",
   "author": {
@@ -34,7 +34,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build:web"
+    "check": "npm run typecheck && npm run lint && npm test && npm run build:web",
+    "icons": "node scripts/icons.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -84,6 +85,7 @@
     "prettier": "^3.9.10",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.71.2",
     "vite": "^8.3.4",

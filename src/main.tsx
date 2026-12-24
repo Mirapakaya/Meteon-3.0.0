@@ -35,6 +35,7 @@ import { resolvedTheme, getPreferences } from './app/platform/preferences';
 import { toast } from './app/ui';
 import { setSession } from './app/workspace';
 import { startPlugins } from './app/plugins';
+import { t } from './app/i18n';
 
 type BootState =
   | { kind: 'loading' }
@@ -130,24 +131,24 @@ function Boot() {
   return (
     <div className="boot">
       <Logo size={36} />
-      {state.kind === 'loading' && <p className="boot-text">Opening your workspace</p>}
+      {state.kind === 'loading' && <p className="boot-text">{t('boot.opening')}</p>}
       {state.kind === 'desktopOnly' && (
         <>
-          <h1>Meteon is a desktop app</h1>
-          <p className="boot-text">Download it for Windows, macOS or Linux to open your notes.</p>
+          <h1>{t('boot.desktopOnlyTitle')}</h1>
+          <p className="boot-text">{t('boot.desktopOnlyBody')}</p>
         </>
       )}
       {state.kind === 'error' && (
         <>
-          <h1>Meteon could not open your workspace</h1>
+          <h1>{t('boot.errorTitle')}</h1>
           <p className="boot-text">{state.message}</p>
-          <p className="boot-text muted">Nothing in the folder has been changed.</p>
+          <p className="boot-text muted">{t('boot.errorUnchanged')}</p>
           <div className="button-row">
             <button type="button" className="button primary" onClick={() => window.location.reload()}>
-              Try again
+              {t('boot.tryAgain')}
             </button>
             <button type="button" className="button" onClick={() => setState({ kind: 'choose', legacy: 0 })}>
-              Open another folder
+              {t('boot.openAnotherFolder')}
             </button>
           </div>
         </>

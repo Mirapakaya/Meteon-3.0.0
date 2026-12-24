@@ -104,7 +104,7 @@ export function Lightbox({
               title={t('editor.lightbox.previous')}
               onClick={() => go(-1)}
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={20} />
             </button>
             <span className="lightbox-count">
               {index + 1} / {pictures.length}
@@ -116,7 +116,7 @@ export function Lightbox({
               title={t('editor.lightbox.next')}
               onClick={() => go(1)}
             >
-              <ChevronRight size={18} />
+              <ChevronRight size={20} />
             </button>
             <span className="lightbox-divider" />
           </>

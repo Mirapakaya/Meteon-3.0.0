@@ -7,14 +7,28 @@
   --font-mono:
     'JetBrains Mono Variable', var(--font-emoji), ui-monospace, 'Cascadia Code', Consolas, monospace;
 
-  --text-xs: 11.5px;
-  --text-sm: 12.5px;
-  --text-ui: 13.5px;
-  --text-md: 14.5px;
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 20px;
+  --icon-stroke: 1.75;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-ui: 14px;
+  --text-md: 15px;
 
   --radius-sm: 4px;
   --radius: 6px;
   --radius-lg: 10px;
+  --radius-pill: 9999px;
+  --radius-round: 50%;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
 
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
@@ -24,7 +38,7 @@
   --popover: #ffffff;
   --text: #16121f;
   --text-muted: #524a62;
-  --text-faint: #847b96;
+  --text-faint: #6c637d;
   --border: #e7e1d6;
   --border-strong: #d8d0c2;
   --hover: rgba(22, 18, 31, 0.05);
@@ -54,13 +68,13 @@
   --popover: #262036;
   --text: #f6f2ea;
   --text-muted: #bbb3ca;
-  --text-faint: #857b99;
+  --text-faint: #988fae;
   --border: #2c253b;
   --border-strong: #3d3452;
   --hover: rgba(246, 242, 234, 0.06);
   --active: rgba(246, 242, 234, 0.1);
   --accent: #7e5bf4;
-  --accent-strong: #9c7ff8;
+  --accent-strong: #a084fa;
   --accent-soft: rgba(126, 91, 244, 0.16);
   --accent-line: rgba(126, 91, 244, 0.45);
   --focus: rgba(126, 91, 244, 0.6);

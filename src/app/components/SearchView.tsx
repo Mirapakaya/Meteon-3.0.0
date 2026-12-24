@@ -64,7 +64,7 @@ export function SearchView({ query }: { query: string }) {
         <div className="collection search-view">
           <header className="collection-header">
             <label className="search-field">
-              <Search size={18} strokeWidth={1.75} />
+              <Search size={20} strokeWidth={1.75} />
               <input
                 ref={inputRef}
                 type="search"
@@ -124,7 +124,7 @@ export function SearchView({ query }: { query: string }) {
           </header>
           {query.trim() && results.length === 0 && (
             <div className="empty-state compact">
-              <Search size={24} strokeWidth={1.5} />
+              <Search size={24} strokeWidth={1.75} />
               <p>{t('searchView.noMatches', { query })}</p>
             </div>
           )}

@@ -36,8 +36,8 @@ const MAX_PASTED_IMAGE_BYTES: usize = 25 * 1024 * 1024;
 const FILE_SCHEME: &str = "meteon-file";
 
 // the window's first colours, before the interface says which theme it uses
-const LIGHT: tauri::window::Color = tauri::window::Color(0xf8, 0xf8, 0xf7, 0xff);
-const DARK: tauri::window::Color = tauri::window::Color(0x20, 0x20, 0x20, 0xff);
+const LIGHT: tauri::window::Color = tauri::window::Color(0xf6, 0xf2, 0xea, 0xff);
+const DARK: tauri::window::Color = tauri::window::Color(0x16, 0x12, 0x1f, 0xff);
 
 static READY_TO_CLOSE: AtomicBool = AtomicBool::new(false);
 

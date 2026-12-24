@@ -196,7 +196,7 @@ export function CommandPalette() {
     >
       <div className="palette" role="dialog" aria-modal="true" aria-label={t('actions.paletteAria')}>
         <div className="palette-input-row">
-          <Search size={18} strokeWidth={1.75} className="palette-search-icon" />
+          <Search size={20} strokeWidth={1.75} className="palette-search-icon" />
           <input
             ref={inputRef}
             className="palette-input"

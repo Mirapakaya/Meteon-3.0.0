@@ -2729,4 +2729,13 @@ export const pt: TranslationSchema = {
     indigo: 'Índigo',
     lime: 'Lima',
   },
+  boot: {
+    opening: 'Abrindo seu espaço de trabalho',
+    desktopOnlyTitle: 'Meteon é um aplicativo de desktop',
+    desktopOnlyBody: 'Baixe-o para Windows, macOS ou Linux para abrir suas notas.',
+    errorTitle: 'Não foi possível abrir seu espaço de trabalho no Meteon',
+    errorUnchanged: 'Nada na pasta foi alterado.',
+    tryAgain: 'Tentar novamente',
+    openAnotherFolder: 'Abrir outra pasta',
+  },
 };

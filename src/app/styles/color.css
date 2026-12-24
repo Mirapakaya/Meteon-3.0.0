@@ -313,7 +313,7 @@
   display: block;
   width: 14px;
   height: 14px;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
 }
 .menu-swatch.swatch-gray {
@@ -356,35 +356,35 @@
 /* a whole block's background, from the colour in its Turn into menu. it reaches a little past the block
    with a shadow of the same colour rather than padding, so colouring a line never moves the lines around it */
 .prose .block-bg {
-  border-radius: 4px;
-  padding-left: 6px;
-  padding-right: 6px;
-  margin-left: -6px;
-  margin-right: -6px;
+  border-radius: var(--radius-sm);
+  padding-inline-start: 6px;
+  padding-inline-end: 6px;
+  margin-inline-start: -6px;
+  margin-inline-end: -6px;
   background: var(--block-bg);
   box-shadow: 0 0 0 2px var(--block-bg);
 }
 .prose ul.block-bg,
 .prose ol.block-bg {
-  padding-left: calc(1.45em + 6px);
+  padding-inline-start: calc(1.45em + 6px);
 }
 /* a callout given a background takes it in place of its tone's, with a border to match */
 .prose .callout.block-bg {
   --callout-bg: var(--block-bg);
   --callout-border: color-mix(in srgb, var(--block-bg) 70%, var(--border));
   padding: 14px 16px 14px 14px;
-  margin-left: 0;
-  margin-right: 0;
+  margin-inline-start: 0;
+  margin-inline-end: 0;
   border-radius: var(--radius-lg);
   background: var(--callout-bg);
   box-shadow: none;
 }
 /* an item of a list on its own is coloured where its text is, its bullet and its words stay put */
 .prose li.block-bg {
-  padding-left: 0;
-  padding-right: 0;
-  margin-left: 0;
-  margin-right: 0;
+  padding-inline-start: 0;
+  padding-inline-end: 0;
+  margin-inline-start: 0;
+  margin-inline-end: 0;
 }
 .prose .block-bg-gray {
   --block-bg: var(--c-gray);
@@ -505,8 +505,8 @@
   display: inline-block;
   width: 4px;
   height: 0.8em;
-  margin-right: 0.45em;
-  border-radius: 2px;
+  margin-inline-end: 0.45em;
+  border-radius: var(--radius-sm);
   background: var(--accent);
   vertical-align: -0.05em;
 }
@@ -517,7 +517,7 @@
   color: var(--accent);
 }
 :root[data-colorful='true'] .prose blockquote {
-  border-left-color: var(--accent-line);
+  border-inline-start-color: var(--accent-line);
 }
 :root[data-colorful='true'] .prose hr {
   border-top-color: var(--accent-line);
@@ -697,7 +697,7 @@
 .color-dot {
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   display: grid;
   place-items: center;
   font: 600 13px var(--font-ui);
@@ -717,6 +717,7 @@
 .page-cover {
   position: relative;
   height: clamp(160px, 28vh, 260px);
+  height: clamp(160px, 28dvh, 260px);
   background-size: cover;
   background-position: center;
 }
@@ -753,7 +754,7 @@
 }
 .cover-choice {
   height: 44px;
-  border-radius: 6px;
+  border-radius: var(--radius);
 }
 .cover-choice.is-active {
   outline: 2px solid var(--accent);
@@ -762,7 +763,7 @@
 /* pictures already in the vault, under the gradients, scrolling when there are many */
 .cover-picker-heading {
   margin: 12px 0 6px;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .cover-pictures {
   max-height: 200px;
@@ -839,7 +840,7 @@
 .home-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
   margin: 24px 0 32px;
 }
 .home-stat {
@@ -851,7 +852,7 @@
   border-radius: var(--radius-lg);
   background: var(--tint, var(--hover));
   color: var(--tint-text, var(--text));
-  text-align: left;
+  text-align: start;
   font-family: var(--font-ui);
 }
 .home-stat strong {
@@ -881,7 +882,7 @@ button.home-stat:hover {
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--surface);
-  text-align: left;
+  text-align: start;
   transition:
     transform 120ms var(--ease),
     box-shadow 120ms var(--ease);
@@ -906,7 +907,7 @@ button.home-stat:hover {
   display: grid;
   place-items: center;
   font-size: 18px;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-popover);
 }
@@ -941,7 +942,7 @@ button.home-stat:hover {
 .heatmap {
   display: grid;
   grid-template-columns: repeat(53, minmax(0, 1fr));
-  gap: 3px;
+  gap: 2px;
 }
 .heatmap-months {
   margin-bottom: 6px;
@@ -955,13 +956,13 @@ button.home-stat:hover {
 .heatmap-week {
   display: grid;
   grid-template-rows: repeat(7, auto);
-  gap: 3px;
+  gap: 2px;
 }
 .heatmap-day {
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--hover);
 }
 .heatmap-foot {
@@ -976,7 +977,7 @@ button.home-stat:hover {
 .heatmap-legend {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
 }
 .heatmap-legend .heatmap-day {
   width: 11px;
@@ -1014,7 +1015,7 @@ button.home-stat:hover {
   padding: 12px 14px;
   border-radius: var(--radius-lg);
   background: var(--accent-soft);
-  text-align: left;
+  text-align: start;
   font-family: var(--font-ui);
 }
 .rediscover span {
@@ -1133,7 +1134,7 @@ button.home-stat:hover {
   display: block;
   margin: 0.4em 0;
   padding: 10px 14px 4px;
-  border-left: 3px solid var(--accent-line);
+  border-inline-start: 3px solid var(--accent-line);
   border-radius: 0 var(--radius) var(--radius) 0;
   background: var(--hover);
 }
@@ -1264,14 +1265,14 @@ button.home-stat:hover {
   display: block;
   width: 140px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--hover);
   overflow: hidden;
 }
 .review-progress-bar > span {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--accent);
   transition: width 240ms var(--ease);
 }
@@ -1297,10 +1298,10 @@ button.home-stat:hover {
   left: 16px;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   max-width: calc(100% - 32px);
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--hover);
   color: var(--text-muted);
   font: var(--text-xs) var(--font-ui);
@@ -1322,7 +1323,7 @@ button.home-stat:hover {
   width: 64px;
   height: 2px;
   margin: 26px 0 22px;
-  border-radius: 1px;
+  border-radius: var(--radius-sm);
   background: var(--accent-line);
 }
 .review-back {
@@ -1346,12 +1347,12 @@ button.home-stat:hover {
 .review-show {
   height: 42px;
   padding: 0 20px;
-  gap: 10px;
+  gap: 12px;
 }
 .review-grades {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
   margin-top: 18px;
 }
 .review-grade {
@@ -1362,7 +1363,7 @@ button.home-stat:hover {
   gap: 2px;
   padding: 12px 8px 11px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   font-family: var(--font-ui);
   transition:
     transform 120ms var(--ease),
@@ -1428,7 +1429,7 @@ button.home-stat:hover {
 .review-example {
   margin: 6px 0;
   padding: 8px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--hover);
   font: 14px var(--font-mono);
   color: var(--text);
@@ -1516,6 +1517,7 @@ button.home-stat:hover {
   border-radius: var(--radius);
   overflow: auto;
   max-height: 60vh;
+  max-height: 60dvh;
 }
 .diff-line {
   padding: 0 10px 0 0;
@@ -1574,7 +1576,7 @@ button.home-stat:hover {
   min-width: 32px;
   height: 30px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   font-family: var(--font-emoji), var(--font-ui);
   font-size: 17px;
   color: var(--text-muted);
@@ -1606,7 +1608,7 @@ button.home-stat:hover {
   font-family: var(--font-emoji), sans-serif;
   font-size: 24px;
   line-height: 1;
-  border-radius: 6px;
+  border-radius: var(--radius);
   display: grid;
   place-items: center;
 }
@@ -1727,7 +1729,7 @@ button.home-stat:hover {
   background: currentColor;
 }
 .canvas-node .emoji-img {
-  margin-right: 6px;
+  margin-inline-end: 6px;
 }
 
 /* sync through a cloud app's folder */
@@ -1751,7 +1753,7 @@ button.home-stat:hover {
   display: flex;
   width: 52px;
   height: 34px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   overflow: hidden;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
 }
@@ -1769,7 +1771,7 @@ button.home-stat:hover {
 .palette-lines i {
   display: block;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   opacity: 0.7;
 }
 .palette-lines i + i {
@@ -1845,7 +1847,7 @@ button.home-stat:hover {
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 .icon-colour:hover {
   background: var(--hover);
@@ -1856,7 +1858,7 @@ button.home-stat:hover {
 .icon-colour-dot {
   width: 14px;
   height: 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-muted);
   background: currentColor;
 }
@@ -1878,7 +1880,7 @@ button.home-stat:hover {
   place-items: center;
   width: 16px;
   height: 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--popover);
   border: 1px solid var(--border);
   color: var(--text-muted);

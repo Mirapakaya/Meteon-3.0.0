@@ -29,7 +29,7 @@ export function VaultChooser({ legacy }: { legacy: number }) {
       )}
       <div className="vault-actions">
         <button type="button" className="data-action" onClick={() => void createVault(options)}>
-          <FolderPlus size={20} strokeWidth={1.5} />
+          <FolderPlus size={20} strokeWidth={1.75} />
           <span>
             <strong>{t('vaultChooser.createNewVault')}</strong>
             <span className="muted">{t('vaultChooser.createNewVaultHelp')}</span>
@@ -37,7 +37,7 @@ export function VaultChooser({ legacy }: { legacy: number }) {
         </button>
         {canOpenFolders && (
           <button type="button" className="data-action" onClick={() => void chooseVaultFolder(options)}>
-            <FolderOpen size={20} strokeWidth={1.5} />
+            <FolderOpen size={20} strokeWidth={1.75} />
             <span>
               <strong>{t('vaultChooser.openFolder')}</strong>
               <span className="muted">{t('vaultChooser.openFolderHelp')}</span>
@@ -48,7 +48,7 @@ export function VaultChooser({ legacy }: { legacy: number }) {
       {recent.length > 0 && (
         <section className="vault-recent" aria-label={t('vaultChooser.recentVaultsAria')}>
           <h2 className="section-label">
-            <History size={13} /> {t('vaultChooser.recentlyOpened')}
+            <History size={14} /> {t('vaultChooser.recentlyOpened')}
           </h2>
           <ul className="link-list">
             {recent.map((item) => (

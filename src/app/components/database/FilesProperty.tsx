@@ -381,7 +381,7 @@ export function FileChips({
                     setMenu({ path, anchor: event.currentTarget });
                   }}
                 >
-                  <MoreHorizontal size={11} />
+                  <MoreHorizontal size={14} />
                 </button>
                 <button
                   type="button"
@@ -392,7 +392,7 @@ export function FileChips({
                     remove(path);
                   }}
                 >
-                  <X size={11} />
+                  <X size={14} />
                 </button>
               </>
             )}
@@ -490,7 +490,7 @@ export function FilesInput({
               input.current?.click();
             }}
           >
-            <Plus size={13} />
+            <Plus size={14} />
           </button>
           <input
             ref={input}
