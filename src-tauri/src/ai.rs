@@ -200,9 +200,7 @@ struct Stored {
 struct State {
     stored: Option<Stored>,
     // per-provider keys read from the keychain / Android Keystore (or session memory)
-    keys: HashMap<String, Option<String>>,
-    // legacy single key migrated lazily on first read
-    key: Option<Option<String>>,
+    keys: Option<HashMap<String, Option<String>>>,
     keychain: Option<bool>,
     // the keys for searching the web, by who does it
     search_keys: Option<HashMap<String, Option<String>>>,
@@ -210,8 +208,7 @@ struct State {
 
 static STATE: Mutex<State> = Mutex::new(State {
     stored: None,
-    keys: HashMap::new(),
-    key: None,
+    keys: None,
     keychain: None,
     search_keys: None,
 });
@@ -464,7 +461,7 @@ fn save(state: &mut State, stored: Stored) -> Result<(), String> {
 }
 
 fn read_key_for(state: &mut State, provider_id: &str) -> Option<String> {
-    if let Some(cached) = state.keys.get(provider_id) {
+    if let Some(cached) = state.keys.as_ref().and_then(|map| map.get(provider_id)) {
         return cached.clone();
     }
     let slot = key_slot(provider_id);
@@ -484,7 +481,10 @@ fn read_key_for(state: &mut State, provider_id: &str) -> Option<String> {
             }
         }
     }
-    state.keys.insert(provider_id.to_string(), key.clone());
+    state
+        .keys
+        .get_or_insert_with(HashMap::new)
+        .insert(provider_id.to_string(), key.clone());
     key
 }
 
@@ -535,7 +535,10 @@ fn set_key_for(state: &mut State, provider_id: &str, key: Option<String>) {
     if keychain_works(state) {
         keychain::write(&slot, key.as_deref());
     }
-    state.keys.insert(provider_id.to_string(), key);
+    state
+        .keys
+        .get_or_insert_with(HashMap::new)
+        .insert(provider_id.to_string(), key);
 }
 
 // a key of null removes only the active provider's key; switching provider preserves every provider's key, model, and url
@@ -1149,6 +1152,7 @@ pub async fn turn(request: Value) -> Value {
                 "code": failure.code,
                 "status": failure.status,
                 "retryable": failure.retryable,
+                "retryAfterMs": failure.retry_after_ms,
                 "details": failure.details,
             })
         }),
@@ -1375,6 +1379,9 @@ async fn claude_turn(request: &Value, stored: &Stored, key: &str) -> Result<Valu
             message: CONTEXT_FULL.into(),
             code: Some("context"),
             status: None,
+            retryable: false,
+            retry_after_ms: None,
+            details: String::new(),
         });
     }
     if reason == "refusal" {
