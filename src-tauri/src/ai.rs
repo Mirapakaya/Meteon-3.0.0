@@ -439,14 +439,187 @@ struct Failure {
     message: String,
     code: Option<&'static str>,
     status: Option<u16>,
+    retryable: bool,
+    retry_after_ms: Option<u64>,
+    details: String,
 }
 
 impl From<String> for Failure {
     fn from(message: String) -> Self {
+        let retryable = is_retryable_network_text(&message);
         Failure {
-            message,
+            details: redact_secrets(&message),
+            message: redact_secrets(&message),
             code: None,
             status: None,
+            retryable,
+            retry_after_ms: None,
+        }
+    }
+}
+
+const MAX_RETRIES: u32 = 3;
+
+fn is_daily_quota(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    [
+        "insufficient_quota",
+        "insufficient quota",
+        "daily limit",
+        "daily quota",
+        "quota exceeded",
+        "quota exhausted",
+        "per day",
+        "requests per day",
+        "exceeded your current quota",
+        "billing",
+    ]
+    .iter()
+    .any(|needle| lower.contains(needle))
+}
+
+fn is_retryable_status(status: u16, body: &str) -> bool {
+    match status {
+        400 | 401 | 403 | 404 => false,
+        429 => !is_daily_quota(body),
+        500 | 502 | 503 | 504 | 529 => true,
+        _ => false,
+    }
+}
+
+fn is_retryable_network_text(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    ["timeout", "timed out", "connection reset", "temporarily"]
+        .iter()
+        .any(|needle| lower.contains(needle))
+}
+
+fn parse_retry_after_ms(header: Option<&str>) -> Option<u64> {
+    let raw = header?.trim();
+    if let Ok(secs) = raw.parse::<f64>() {
+        if secs.is_finite() && secs > 0.0 {
+            return Some((secs * 1000.0).round().min(30_000.0) as u64);
+        }
+    }
+    None
+}
+
+fn backoff_delay_ms(attempt: u32, retry_after_ms: Option<u64>) -> u64 {
+    let base = (1000u64.saturating_mul(1u64 << attempt.min(3))).min(8000);
+    // deterministic-safe lightweight jitter from system clock nanos (0.75x..1.25x)
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.subsec_nanos() as u64)
+        .unwrap_or(500);
+    let factor = 750 + (nanos % 501);
+    let jittered = base.saturating_mul(factor) / 1000;
+    jittered.max(retry_after_ms.unwrap_or(0)).min(30_000)
+}
+
+fn redact_secrets(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut rest = input;
+    for marker in ["sk-", "AIza", "gsk_", "xai-", "hf_", "tvly-"] {
+        let mut rebuilt = String::with_capacity(rest.len());
+        let mut cursor = rest;
+        while let Some(idx) = cursor.find(marker) {
+            rebuilt.push_str(&cursor[..idx]);
+            let after = &cursor[idx..];
+            let token_len = after
+                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+                .unwrap_or(after.len());
+            if token_len >= marker.len() + 10 {
+                rebuilt.push_str("[redacted-key]");
+                cursor = &after[token_len..];
+            } else {
+                rebuilt.push_str(&after[..token_len]);
+                cursor = &after[token_len..];
+            }
+        }
+        rebuilt.push_str(cursor);
+        out = rebuilt;
+        rest = input;
+        if out != input {
+            // apply sequentially over updated buffer below
+            break;
+        }
+    }
+    if out.is_empty() {
+        out = input.to_string();
+    }
+    for marker in ["sk-", "AIza", "gsk_", "xai-", "hf_", "tvly-"] {
+        if !out.contains(marker) {
+            continue;
+        }
+        let mut rebuilt = String::with_capacity(out.len());
+        let mut cursor = out.as_str();
+        while let Some(idx) = cursor.find(marker) {
+            rebuilt.push_str(&cursor[..idx]);
+            let after = &cursor[idx..];
+            let token_len = after
+                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+                .unwrap_or(after.len());
+            if token_len >= marker.len() + 10 {
+                rebuilt.push_str("[redacted-key]");
+            } else {
+                rebuilt.push_str(&after[..token_len]);
+            }
+            cursor = &after[token_len..];
+        }
+        rebuilt.push_str(cursor);
+        out = rebuilt;
+    }
+    out
+}
+
+async fn send_json_with_retry<F>(make_request: F, local: bool) -> Result<Value, Failure>
+where
+    F: Fn() -> reqwest::RequestBuilder,
+{
+    let mut attempt: u32 = 0;
+    loop {
+        match make_request().send().await {
+            Ok(response) => {
+                if response.status().is_success() {
+                    return response
+                        .json()
+                        .await
+                        .map_err(|error| Failure::from(describe_error(&error, local)));
+                }
+                let status = response.status().as_u16();
+                let retry_after_ms = parse_retry_after_ms(
+                    response
+                        .headers()
+                        .get(reqwest::header::RETRY_AFTER)
+                        .and_then(|v| v.to_str().ok()),
+                );
+                let body = response.text().await.unwrap_or_default();
+                let mut failure = error_of(status, &body, local);
+                failure.retry_after_ms = retry_after_ms;
+                let can_retry = failure.code.is_none()
+                    && is_retryable_status(status, &body)
+                    && attempt < MAX_RETRIES;
+                if can_retry {
+                    let wait = backoff_delay_ms(attempt, retry_after_ms);
+                    attempt += 1;
+                    tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
+                    continue;
+                }
+                return Err(failure);
+            }
+            Err(error) => {
+                let message = describe_error(&error, local);
+                let is_transient = error.is_timeout() || error.is_connect() || is_retryable_network_text(&message);
+                if is_transient && attempt < MAX_RETRIES {
+                    let wait = backoff_delay_ms(attempt, None);
+                    attempt += 1;
+                    tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
+                    continue;
+                }
+                let mut failure = Failure::from(message);
+                failure.retryable = is_transient;
+                return Err(failure);
+            }
         }
     }
 }
@@ -480,6 +653,9 @@ fn error_of(status: u16, body: &str, local_chat: bool) -> Failure {
                 message: CONTEXT_FULL.into(),
                 code: Some("context"),
                 status: Some(status),
+                retryable: false,
+                retry_after_ms: None,
+                details: redact_secrets(&detail),
             }
         }
         // a model on this computer that runs out of room for the conversation often dies without a word,
@@ -489,13 +665,20 @@ fn error_of(status: u16, body: &str, local_chat: bool) -> Failure {
                 message: format!("Context window limit most likely reached: the model returned an error ({status}) without saying why. Start a new chat, or give the model a longer context length in its settings."),
                 code: Some("contextLikely"),
                 status: Some(status),
+                retryable: false,
+                retry_after_ms: None,
+                details: String::new(),
             }
         }
         _ if detail.is_empty() => format!("The service returned an error ({status})."),
         _ => format!("The service returned an error ({status}): {detail}"),
     };
+    let clean_message = redact_secrets(&message);
     Failure {
-        message,
+        retryable: is_retryable_status(status, body),
+        retry_after_ms: None,
+        details: redact_secrets(&detail),
+        message: clean_message,
         code: None,
         status: Some(status),
     }
@@ -698,7 +881,14 @@ pub async fn turn(request: Value) -> Value {
     };
     let result = tokio::select! {
         result = work => result.unwrap_or_else(|failure| {
-            json!({ "ok": false, "error": failure.message, "code": failure.code, "status": failure.status })
+            json!({
+                "ok": false,
+                "error": failure.message,
+                "code": failure.code,
+                "status": failure.status,
+                "retryable": failure.retryable,
+                "details": failure.details,
+            })
         }),
         _ = stopped => json!({ "ok": false, "error": "Stopped." }),
     };
@@ -866,22 +1056,16 @@ async fn claude_turn(request: &Value, stored: &Stored, key: &str) -> Result<Valu
     // a long web search pauses the turn, sending it back as it is lets claude carry on
     for _ in 0..MAX_PAUSES {
         let body = claude_body(request, stored, &history);
-        let response = anthropic(
-            client().post(format!("{ANTHROPIC}/messages?beta=true")),
-            key,
+        let http = client();
+        reply = send_json_with_retry(
+            || {
+                anthropic(http.post(format!("{ANTHROPIC}/messages?beta=true")), key)
+                    .header("anthropic-beta", "server-side-fallback-2026-07-01")
+                    .json(&body)
+            },
+            false,
         )
-        .header("anthropic-beta", "server-side-fallback-2026-07-01")
-        .json(&body)
-        .send()
-        .await
-        .map_err(|error| describe_error(&error, false))?;
-        if !response.status().is_success() {
-            return Err(http_error(response, false).await);
-        }
-        reply = response
-            .json()
-            .await
-            .map_err(|error| describe_error(&error, false))?;
+        .await?;
         let part = reply["content"].as_array().cloned().unwrap_or_default();
         // the whole reply goes back next time, as it came, so nothing the model needs is lost
         history.push(json!({ "role": "assistant", "content": part }));
@@ -1042,28 +1226,21 @@ async fn compatible_turn(
     if options["webSearch"].as_bool() == Some(true) && stored.provider == "openrouter" {
         body["plugins"] = json!([{ "id": "web" }]);
     }
-    let mut post = client()
-        .post(format!("{}/chat/completions", stored.base_url))
-        .json(&body);
-    if let Some(key) = key {
-        post = post.bearer_auth(key);
-    }
-    // openrouter shows where requests come from
-    if stored.provider == "openrouter" {
-        post = post.header("X-Title", "Meteon");
-    }
+    let http = client();
+    let url = format!("{}/chat/completions", stored.base_url);
     let local = stored.provider == "custom";
-    let response = post
-        .send()
-        .await
-        .map_err(|error| describe_error(&error, local))?;
-    if !response.status().is_success() {
-        return Err(http_error(response, local).await);
-    }
-    let body: Value = response
-        .json()
-        .await
-        .map_err(|error| describe_error(&error, local))?;
+    let is_openrouter = stored.provider == "openrouter";
+    let make_post = || {
+        let mut req = http.post(&url);
+        if let Some(key) = key {
+            req = req.bearer_auth(key);
+        }
+        if is_openrouter {
+            req = req.header("X-Title", "Meteon");
+        }
+        req.json(&body)
+    };
+    let body: Value = send_json_with_retry(make_post, local).await?;
     let choice = &body["choices"][0];
     let message = &choice["message"];
     if !message.is_object() {
@@ -1224,6 +1401,21 @@ mod tests {
             "Too many requests for now, try again in a moment."
         );
         assert_eq!(error_of(404, "", true).code, None);
+    }
+
+    #[test]
+    fn retry_rules_match_transient_and_skip_client_or_quota_errors() {
+        for status in [429, 500, 502, 503, 504, 529] {
+            assert!(is_retryable_status(status, "temporary rate limit"), "{status}");
+        }
+        for status in [400, 401, 403, 404] {
+            assert!(!is_retryable_status(status, "bad request"), "{status}");
+        }
+        assert!(!is_retryable_status(429, "You exceeded your current quota"));
+        assert!(!is_retryable_status(429, "insufficient_quota"));
+        assert_eq!(parse_retry_after_ms(Some("4")), Some(4000));
+        assert_eq!(parse_retry_after_ms(Some("999")), Some(30_000));
+        assert!(!redact_secrets("bad key sk-1234567890abcdef").contains("sk-1234567890abcdef"));
     }
 
     #[test]

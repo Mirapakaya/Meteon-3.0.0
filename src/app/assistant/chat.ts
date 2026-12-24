@@ -7,6 +7,7 @@ import { desktop } from '../platform/desktop';
 import { getPreferences } from '../platform/preferences';
 import { activeRoute } from '../router';
 import { getSession, getState } from '../workspace';
+import { formatErrorDetails, isRetryableFailure, selectRelevantTools, trimHistory } from './retry';
 import { assistantRules } from './rules';
 import { SELECTION_TOOL, selectionContext } from './selection';
 import { pageReadBy, requiresAlwaysAsk, runTool, TOOL_SPECS, WEB_SEARCH_TOOL } from './tools';
@@ -17,13 +18,23 @@ import { t } from '../i18n';
 import type { TranslationKey } from '../i18n';
 
 // how many rounds of tools one message may take before the assistant has to stop and answer
-const MAX_STEPS = 16;
+const MAX_STEPS = 12;
 
 export type ChatItem =
   | { kind: 'user'; id: string; text: string }
   | { kind: 'assistant'; id: string; text: string }
   // newChat offers to start over, when the conversation has grown too long for the model
-  | { kind: 'note'; id: string; text: string; tone: 'info' | 'error'; newChat?: boolean }
+  | {
+      kind: 'note';
+      id: string;
+      text: string;
+      tone: 'info' | 'error';
+      newChat?: boolean;
+      retryable?: boolean;
+      canRetry?: boolean;
+      canSwitchModel?: boolean;
+      details?: string;
+    }
   | {
       kind: 'tool';
       id: string;
@@ -166,10 +177,25 @@ export function useChat(): ChatState {
 }
 
 // a conversation that outgrew the model is told in the chosen language, with a way to start over
-export function failureNote(result: Extract<AssistantTurnResult, { ok: false }>): ChatItem {
+let lastFailedPrompt: string | null = null;
+
+export function failureNote(
+  result: Extract<AssistantTurnResult, { ok: false }>,
+  meta?: { provider?: string; model?: string; canRetry?: boolean },
+): ChatItem {
   const tone = stopped ? 'info' : 'error';
+  const details = formatErrorDetails({
+    provider: meta?.provider ?? provider ?? 'unknown',
+    model: meta?.model ?? '',
+    status: result.status,
+    error: result.error,
+    code: result.code,
+    details: result.details,
+  });
+  const canSwitchModel = !stopped;
+  const canRetry = !stopped && (meta?.canRetry ?? true);
   if (result.code === 'context')
-    return { kind: 'note', id: nextId(), text: t('assistant.contextFull'), tone, newChat: true };
+    return { kind: 'note', id: nextId(), text: t('assistant.contextFull'), tone, newChat: true, canSwitchModel, details };
   if (result.code === 'contextLikely')
     return {
       kind: 'note',
@@ -177,8 +203,26 @@ export function failureNote(result: Extract<AssistantTurnResult, { ok: false }>)
       text: t('assistant.contextLikely', { status: String(result.status ?? '') }),
       tone,
       newChat: true,
+      canSwitchModel,
+      details,
     };
-  return { kind: 'note', id: nextId(), text: result.error, tone };
+  return {
+    kind: 'note',
+    id: nextId(),
+    text: result.error,
+    tone,
+    retryable: isRetryableFailure(result),
+    canRetry,
+    canSwitchModel,
+    details,
+  };
+}
+
+export async function retryLastMessage(): Promise<void> {
+  if (state.busy || !lastFailedPrompt) return;
+  const prompt = lastFailedPrompt;
+  lastFailedPrompt = null;
+  await sendMessageInternal(prompt, true);
 }
 
 export function newChat(): void {
@@ -345,6 +389,10 @@ async function handleCall(call: ToolCall): Promise<ToolResult> {
 }
 
 export async function sendMessage(text: string): Promise<void> {
+  await sendMessageInternal(text, false);
+}
+
+async function sendMessageInternal(text: string, isRetry: boolean): Promise<void> {
   const assistant = desktop?.assistant;
   const message = text.trim();
   if (!assistant || !message || state.busy) return;
@@ -364,7 +412,7 @@ export async function sendMessage(text: string): Promise<void> {
   provider = settings.provider;
   stopped = false;
   commitEditors();
-  push({ kind: 'user', id: nextId(), text: message });
+  if (!isRetry) push({ kind: 'user', id: nextId(), text: message });
   set({ busy: true });
   const system = assistantRules(new Date());
   const prefs = getPreferences();
@@ -383,17 +431,19 @@ export async function sendMessage(text: string): Promise<void> {
       currentTurn = nextId();
       const result = await assistant.turn({
         id: currentTurn,
-        history,
+        history: trimHistory(history),
         add,
         system,
-        tools: toolsNow(prefs.assistantWebSearch && !own),
+        tools: selectRelevantTools(message, toolsNow(prefs.assistantWebSearch && !own)),
         options,
       });
       currentTurn = null;
       if (!result.ok) {
-        push(failureNote(result));
+        lastFailedPrompt = message;
+        push(failureNote(result, { provider: settings.provider, model: settings.model, canRetry: !stopped }));
         return;
       }
+      lastFailedPrompt = null;
       history = result.history;
       owed = [];
       for (const id of sending) pictures.add(id);

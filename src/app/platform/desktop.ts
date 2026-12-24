@@ -184,6 +184,8 @@ export type AssistantTurnResult =
       // without a reason, which is what it does when the conversation outgrows its context window
       code?: 'context' | 'contextLikely' | null;
       status?: number | null;
+      retryable?: boolean;
+      details?: string;
     };
 
 // the optional assistant, its key never leaves the main process

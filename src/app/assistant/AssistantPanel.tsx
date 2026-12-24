@@ -32,7 +32,7 @@ import { openDialog } from '../ui';
 import { getState } from '../workspace';
 import { SEARCH_NAMES, SETTINGS_CHANGED } from './AssistantSettings';
 import { AgentClientView } from './AgentClientView';
-import { answerProposal, newChat, searchesItself, sendMessage, stopTurn, undoChange, useChat } from './chat';
+import { answerProposal, newChat, retryLastMessage, searchesItself, sendMessage, stopTurn, undoChange, useChat } from './chat';
 import { clearSelection, useAttachedSelection } from './selection';
 import type { ChatItem } from './chat';
 import { t } from '../i18n';
@@ -341,14 +341,40 @@ function ApiAssistantPanel({
           if (item.kind === 'note')
             return (
               <div key={item.id} className={`assistant-note is-${item.tone}`}>
-                {item.text}
-                {item.newChat && (
-                  <>
-                    {' '}
-                    <button type="button" className="link-button" onClick={newChat}>
-                      {t('assistant.newChat')}
-                    </button>
-                  </>
+                <div>{item.text}</div>
+                {(item.newChat || item.canRetry || item.canSwitchModel || item.details) && (
+                  <div className="assistant-note-actions">
+                    {item.canRetry && (
+                      <button type="button" className="button small" onClick={() => void retryLastMessage()}>
+                        Retry
+                      </button>
+                    )}
+                    {item.canSwitchModel && (
+                      <button
+                        type="button"
+                        className="button small"
+                        onClick={() => openDialog({ kind: 'settings', section: 'assistant' })}
+                      >
+                        Switch model
+                      </button>
+                    )}
+                    {item.details && (
+                      <button
+                        type="button"
+                        className="button small"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(item.details ?? '');
+                        }}
+                      >
+                        Copy details
+                      </button>
+                    )}
+                    {item.newChat && (
+                      <button type="button" className="button small" onClick={newChat}>
+                        {t('assistant.newChat')}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             );
