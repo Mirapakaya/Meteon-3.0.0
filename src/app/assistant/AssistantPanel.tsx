@@ -1,20 +1,5 @@
 import katex from 'katex';
-import {
-  ArrowUp,
-  Brain,
-  Check,
-  CircleAlert,
-  FileText,
-  Globe,
-  Loader2,
-  Plus,
-  Search,
-  Settings,
-  Sparkles,
-  Square,
-  Undo2,
-  X,
-} from 'lucide-react';
+import { ArrowUp, Bot, Brain, Check, CircleAlert, FileText, Globe, Loader2, Plus, Search, Settings, SlidersHorizontal, Sparkles, Square, Undo2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { diffLines } from '../../core/diff';
 import type { DiffLine } from '../../core/diff';
@@ -209,15 +194,6 @@ export function AssistantPanel() {
           onPointerDown={startResize}
           onDoubleClick={() => setPreferences({ assistantWidth: 380 })}
         />
-        <div className="assistant-engine-switch">
-          <button
-            type="button"
-            className="button small"
-            onClick={() => setPreferences({ assistantEngine: 'api' })}
-          >
-            Built-in Chat
-          </button>
-        </div>
         <AgentClientView
           origin="panel"
           onOpenSessionManager={() => openDialog({ kind: 'sessionManager' })}
@@ -320,21 +296,23 @@ function ApiAssistantPanel({
           {desktop?.acp && (
             <button
               type="button"
-              className="button small"
-              title="Switch to external agent (ACP)"
+              className="icon-button"
+              aria-label="Switch to external agent"
+              title="Switch to external agent"
               onClick={() => setPreferences({ assistantEngine: 'acp' })}
             >
-              Agent
+              <Bot size={15} />
             </button>
           )}
           {ready && (
             <button
               type="button"
-              className="button small"
+              className="icon-button"
+              aria-label="Choose model"
               title="Choose model"
               onClick={() => void openModelPicker()}
             >
-              Model
+              <SlidersHorizontal size={15} />
             </button>
           )}
           <button
