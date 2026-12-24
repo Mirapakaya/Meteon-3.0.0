@@ -6,9 +6,12 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import java.io.File
+import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.view.View
+import androidx.core.view.WindowCompat
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
@@ -21,6 +24,24 @@ class MainActivity : TauriActivity() {
     // files shared with meteon, such as a pdf, copied into its cache until the page takes them
     val sharedFiles = mutableListOf<String>()
     private const val MAX_SHARED_BYTES = 100L * 1024 * 1024
+    const val PREFS_NAME = "meteon_appearance"
+    const val KEY_DARK = "dark"
+    const val KEY_COLOR = "color"
+    const val DEFAULT_DARK_HEX = "#16121F"
+    const val DEFAULT_LIGHT_HEX = "#F6F2EA"
+
+    fun isValidHex(value: String?): Boolean =
+      value != null && Regex("^#[0-9a-fA-F]{6}$").matches(value)
+
+    fun resolveStartupTheme(
+      savedDark: Boolean?,
+      savedColor: String?,
+      systemNight: Boolean,
+    ): Pair<Boolean, Int> {
+      val dark = savedDark ?: systemNight
+      val hex = if (isValidHex(savedColor)) savedColor!! else if (dark) DEFAULT_DARK_HEX else DEFAULT_LIGHT_HEX
+      return dark to Color.parseColor(hex)
+    }
   }
 
   // the name the sharing app gave the file, or the end of its address
@@ -105,21 +126,44 @@ class MainActivity : TauriActivity() {
     keepShared(intent)
   }
 
-  private fun startupColor(): Int {
-    val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    return Color.parseColor(if (night) "#16121F" else "#F6F2EA")
+  private fun startupTheme(): Pair<Boolean, Int> {
+    val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    val savedDark = if (prefs.contains(KEY_DARK)) prefs.getBoolean(KEY_DARK, false) else null
+    val savedColor = prefs.getString(KEY_COLOR, null)
+    val systemNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    return resolveStartupTheme(savedDark, savedColor, systemNight)
+  }
+
+  private fun applyBarsAndWindow(dark: Boolean, color: Int) {
+    window.setBackgroundDrawable(ColorDrawable(color))
+    window.decorView.setBackgroundColor(color)
+    val controller = WindowCompat.getInsetsController(window, window.decorView)
+    controller.isAppearanceLightStatusBars = !dark
+    controller.isAppearanceLightNavigationBars = !dark
   }
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
-    webView.setBackgroundColor(startupColor())
+    val (_, color) = startupTheme()
+    webView.setBackgroundColor(color)
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    val (dark, color) = startupTheme()
+    setTheme(if (dark) R.style.Theme_Meteon_Dark else R.style.Theme_Meteon_Light)
     keepShared(intent)
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
-    window.decorView.setBackgroundColor(startupColor())
+    applyBarsAndWindow(dark, color)
+    if (Build.VERSION.SDK_INT >= 31) {
+      try {
+        splashScreen.setOnExitAnimationListener { view ->
+          view.remove()
+        }
+      } catch (_: Exception) {
+        // some launchers skip the platform splash animation listener
+      }
+    }
     // android draws the app under the status bar, the navigation bar and the keyboard. the page is kept
     // out from under all three and clear of the notch, so the top bar can be tapped and the line being
     // typed stays in view. the strips left over take the page's colour, see DevicePlugin.setTheme

@@ -429,6 +429,8 @@ export interface DesktopBridge {
   onZoom?(listener: (percent: number) => void): () => void;
   // the colour of the page, for the window behind it
   setTheme(theme: 'light' | 'dark', color?: string): void;
+  // tells the native window the first themed frame is ready to show
+  firstPaint?(): void;
   // the native window buttons of the electron versions, which took the colours under them
   paintTitleBar?(color: string, symbolColor: string): void;
   // the window filling the whole screen without its bars, or back as it was

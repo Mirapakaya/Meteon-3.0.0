@@ -43,6 +43,70 @@ const LIGHT: tauri::window::Color = tauri::window::Color(0xf6, 0xf2, 0xea, 0xff)
 const DARK: tauri::window::Color = tauri::window::Color(0x16, 0x12, 0x1f, 0xff);
 
 static READY_TO_CLOSE: AtomicBool = AtomicBool::new(false);
+static WINDOW_SHOWN: AtomicBool = AtomicBool::new(false);
+
+fn parse_hex_color(hex: &str) -> Option<tauri::window::Color> {
+    if hex.len() != 7 || !hex.starts_with('#') || !hex[1..].chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let ch = |at: usize| u8::from_str_radix(&hex[at..at + 2], 16).ok();
+    Some(tauri::window::Color(ch(1)?, ch(3)?, ch(5)?, 0xff))
+}
+
+fn appearance_path(dir: &Path) -> PathBuf {
+    dir.join("appearance.json")
+}
+
+fn save_appearance(dir: &Path, theme: &str, color: Option<&str>) {
+    let _ = std::fs::create_dir_all(dir);
+    let dark = theme == "dark";
+    let clean = color.filter(|hex| parse_hex_color(hex).is_some());
+    let data = json!({ "dark": dark, "color": clean });
+    let target = appearance_path(dir);
+    let tmp = dir.join("appearance.json.tmp");
+    if std::fs::write(&tmp, data.to_string()).is_ok() {
+        let _ = std::fs::rename(&tmp, &target);
+    }
+}
+
+fn resolve_startup_color(dir: Option<&Path>, system_dark: bool) -> (bool, tauri::window::Color) {
+    let saved = dir
+        .and_then(|d| std::fs::read_to_string(appearance_path(d)).ok())
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok());
+    let dark = saved
+        .as_ref()
+        .and_then(|v| v.get("dark"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(system_dark);
+    let bg = saved
+        .as_ref()
+        .and_then(|v| v.get("color"))
+        .and_then(|v| v.as_str())
+        .and_then(parse_hex_color)
+        .unwrap_or(if dark { DARK } else { LIGHT });
+    (dark, bg)
+}
+
+fn show_main_once<R: Runtime>(app: &AppHandle<R>) {
+    if WINDOW_SHOWN.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if cfg!(debug_assertions) && std::env::var("METEON_HIDDEN").as_deref() == Ok("1") {
+        return;
+    }
+    if let Some(window) = main_window(app) {
+        #[cfg(desktop)]
+        if background::launched_at_login() && background::read().start_minimized {
+            let _ = window.minimize();
+        }
+        let _ = window.show();
+    }
+}
+
+#[tauri::command]
+fn first_paint<R: Runtime>(app: AppHandle<R>) {
+    show_main_once(&app);
+}
 
 // a file of a vault the system asked meteon to open, until the interface takes it: the vault and the path in it
 static OPENED: Mutex<Option<(String, String)>> = Mutex::new(None);
@@ -201,8 +265,9 @@ fn open_capture<R: Runtime>(app: &AppHandle<R>) {
         }
     };
     {
-        let dark = matches!(window.theme(), Ok(tauri::Theme::Dark));
-        let _ = window.set_background_color(Some(if dark { DARK } else { LIGHT }));
+        let sys_dark = matches!(window.theme(), Ok(tauri::Theme::Dark));
+        let (_, bg) = resolve_startup_color(app.path().app_config_dir().ok().as_deref(), sys_dark);
+        let _ = window.set_background_color(Some(bg));
         let _ = window.show();
         let _ = window.set_focus();
         // clicking away puts it back out of sight, the way the system's own boxes go
@@ -362,22 +427,15 @@ fn close_ready<R: Runtime>(app: AppHandle<R>) {
 }
 
 #[tauri::command]
-fn set_theme<R: Runtime>(window: WebviewWindow<R>, theme: String, color: Option<String>) {
+fn set_theme<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>, theme: String, color: Option<String>) {
     // the page's own colour when it sends one, a colour theme changes it
-    let page = color.filter(|hex| {
-        hex.len() == 7 && hex.starts_with('#') && hex[1..].chars().all(|c| c.is_ascii_hexdigit())
-    });
+    let page = color.filter(|hex| parse_hex_color(hex).is_some());
+    if let Ok(dir) = app.path().app_config_dir() {
+        save_appearance(&dir, &theme, page.as_deref());
+    }
     let background = page
         .as_deref()
-        .and_then(|hex| {
-            let channel = |at: usize| u8::from_str_radix(&hex[at..at + 2], 16).ok();
-            Some(tauri::window::Color(
-                channel(1)?,
-                channel(3)?,
-                channel(5)?,
-                0xff,
-            ))
-        })
+        .and_then(parse_hex_color)
         .unwrap_or(if theme == "dark" { DARK } else { LIGHT });
     let _ = window.set_background_color(Some(background));
     #[cfg(target_os = "android")]
@@ -2095,19 +2153,16 @@ fn create_window<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         .hidden_title(true)
         .traffic_light_position(tauri::LogicalPosition::new(16.0, 21.0));
     let window = builder.build()?;
-    let dark = matches!(window.theme(), Ok(tauri::Theme::Dark));
-    let _ = window.set_background_color(Some(if dark { DARK } else { LIGHT }));
+    let sys_dark = matches!(window.theme(), Ok(tauri::Theme::Dark));
+    let (_, startup_bg) = resolve_startup_color(app.path().app_config_dir().ok().as_deref(), sys_dark);
+    let _ = window.set_background_color(Some(startup_bg));
     native::setup_webview(&window);
-    // the window shows at once in the colour of the app rather than after the page's first paint, so opening
-    // meteon never looks like nothing happened
-    if !(cfg!(debug_assertions) && std::env::var("METEON_HIDDEN").as_deref() == Ok("1")) {
-        // started with the computer and asked to stay out of the way, it waits in the taskbar
-        #[cfg(desktop)]
-        if background::launched_at_login() && background::read().start_minimized {
-            let _ = window.minimize();
-        }
-        window.show()?;
-    }
+    // reveal after the webview reports its first paint, with a short timeout so the window never stays hidden
+    let fallback = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(350)).await;
+        show_main_once(&fallback);
+    });
     let closing = app.clone();
     window.on_window_event(move |event| {
         // the interface writes pending edits and a backup before the window closes, for five seconds at most
@@ -2236,6 +2291,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             close_ready,
             set_theme,
+            first_paint,
             set_zoom,
             spell_languages,
             set_spell_languages,
@@ -2512,5 +2568,39 @@ mod tests {
             .unwrap();
         assert_eq!(serve_file(&other).status(), 404);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn startup_color_honors_all_four_app_and_system_theme_combinations() {
+        let base = std::env::temp_dir().join(format!("meteon-theme-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+
+        // No saved file yet -> follows system
+        assert_eq!(resolve_startup_color(Some(&base), false), (false, LIGHT));
+        assert_eq!(resolve_startup_color(Some(&base), true), (true, DARK));
+
+        // app=dark, system=light -> stays dark (no white flash)
+        save_appearance(&base, "dark", None);
+        assert_eq!(resolve_startup_color(Some(&base), false), (true, DARK));
+        // app=dark, system=dark -> stays dark
+        assert_eq!(resolve_startup_color(Some(&base), true), (true, DARK));
+
+        // app=light, system=dark -> stays light (no dark flash)
+        save_appearance(&base, "light", None);
+        assert_eq!(resolve_startup_color(Some(&base), true), (false, LIGHT));
+        // app=light, system=light -> stays light
+        assert_eq!(resolve_startup_color(Some(&base), false), (false, LIGHT));
+
+        // Custom palette color preserved; invalid hex falls back to theme default
+        save_appearance(&base, "dark", Some("#2e3440"));
+        assert_eq!(
+            resolve_startup_color(Some(&base), false),
+            (true, tauri::window::Color(0x2e, 0x34, 0x40, 0xff))
+        );
+        save_appearance(&base, "light", Some("bad"));
+        assert_eq!(resolve_startup_color(Some(&base), true), (false, LIGHT));
+
+        std::fs::remove_dir_all(&base).unwrap();
     }
 }

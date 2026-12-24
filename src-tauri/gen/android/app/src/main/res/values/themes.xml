@@ -8,4 +8,22 @@
         <item name="android:statusBarColor">@color/lunar_white</item>
         <item name="android:navigationBarColor">@color/lunar_white</item>
     </style>
+    <style name="Theme.Meteon.Light" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/meteor_purple</item>
+        <item name="colorOnPrimary">@color/lunar_white</item>
+        <item name="colorSecondary">@color/orbital_violet</item>
+        <item name="colorTertiary">@color/cosmic_magenta</item>
+        <item name="android:windowBackground">@color/lunar_white</item>
+        <item name="android:statusBarColor">@color/lunar_white</item>
+        <item name="android:navigationBarColor">@color/lunar_white</item>
+    </style>
+    <style name="Theme.Meteon.Dark" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/orbital_violet</item>
+        <item name="colorOnPrimary">@color/deep_space</item>
+        <item name="colorSecondary">@color/meteor_purple</item>
+        <item name="colorTertiary">@color/cosmic_magenta</item>
+        <item name="android:windowBackground">@color/deep_space</item>
+        <item name="android:statusBarColor">@color/deep_space</item>
+        <item name="android:navigationBarColor">@color/deep_space</item>
+    </style>
 </resources>

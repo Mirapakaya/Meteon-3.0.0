@@ -247,13 +247,23 @@ class DevicePlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   // the strip behind the status bar takes the colour of the page, with icons that can be read on it
+  // persist both values so the next cold launch paints the app's own theme before the first frame
   @Command
   fun setTheme(invoke: Invoke) {
     val args = invoke.parseArgs(ThemeArgs::class.java)
+    val hex = if (MainActivity.isValidHex(args.color)) args.color
+    else if (args.dark) MainActivity.DEFAULT_DARK_HEX else MainActivity.DEFAULT_LIGHT_HEX
+    activity.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+      .edit()
+      .putBoolean(MainActivity.KEY_DARK, args.dark)
+      .putString(MainActivity.KEY_COLOR, hex)
+      .apply()
     activity.runOnUiThread {
       try {
+        val color = Color.parseColor(hex)
         val window = activity.window
-        window.decorView.setBackgroundColor(Color.parseColor(args.color))
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(color))
+        window.decorView.setBackgroundColor(color)
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.isAppearanceLightStatusBars = !args.dark
         controller.isAppearanceLightNavigationBars = !args.dark

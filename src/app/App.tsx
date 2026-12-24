@@ -89,6 +89,9 @@ function useTheme(theme: 'system' | 'light' | 'dark', palette: Palette) {
     };
     watchTitleBar();
     apply();
+    if (desktop?.firstPaint) {
+      requestAnimationFrame(() => requestAnimationFrame(() => desktop?.firstPaint?.()));
+    }
     const media = matchMedia('(prefers-color-scheme: dark)');
     media.addEventListener('change', apply);
     return () => media.removeEventListener('change', apply);

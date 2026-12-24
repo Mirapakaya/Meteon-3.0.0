@@ -236,6 +236,7 @@ export function tauriBridge(): DesktopBridge | null {
       return () => zoomListeners.delete(listener);
     },
     setTheme: (theme, color) => void invoke('set_theme', { theme, color: color ?? null }),
+    firstPaint: () => void invoke('first_paint'),
     openExternal: (url) => invoke('open_external', { url }),
     showDataFolder: () => invoke('show_data_folder'),
     showBackupsFolder: () => invoke('show_backups'),
