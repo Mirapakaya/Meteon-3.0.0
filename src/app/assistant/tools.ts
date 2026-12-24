@@ -31,13 +31,24 @@ export interface Proposal {
   pageId: PageId | null;
   before: string;
   after: string;
+  /** Always prompt the user even when assistantAsk is turned off. */
+  alwaysAsk?: boolean;
+  /** Number of items affected by this change (>20 forces confirmation). */
+  itemCount?: number;
   apply: () => Promise<AppliedChange>;
 }
 
 export interface AppliedChange {
   pageId: PageId;
   message: string;
-  undo: () => void;
+  /** Present only when the change can genuinely be reverted. */
+  undo?: () => void;
+}
+
+export const BULK_CONFIRM_THRESHOLD = 20;
+
+export function requiresAlwaysAsk(proposal: Proposal): boolean {
+  return Boolean(proposal.alwaysAsk || (proposal.itemCount ?? 0) > BULK_CONFIRM_THRESHOLD);
 }
 
 export type ToolOutcome =
@@ -206,17 +217,22 @@ export const TOOL_SPECS: AssistantToolSpec[] = [
   {
     name: 'list_actions',
     description:
-      'List all available app buttons and commands (navigation, creating notes/databases/canvases, tabs, views, theme, search, settings, etc.) with their ids and whether they are currently enabled.',
-    parameters: { type: 'object', properties: {} },
+      'List allowed app actions (navigation, tabs, views, search, and creating notes/databases/canvases). Settings, vault switching, themes, exports, backups, publish, restore, and agent permissions are excluded.',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Optional filter text matching action id, label, or group.' },
+      },
+    },
   },
   {
     name: 'run_action',
     description:
-      'Trigger an app button or command by id (from list_actions). Safe navigation, view, and creation actions run straight away; destructive or export/backup/publish actions ask the user to approve first.',
+      'Run an allow-listed app action by id (from list_actions). Reversible page actions (favorite, duplicate, move, archive, trash) propose approval first.',
     parameters: {
       type: 'object',
       properties: {
-        action: { type: 'string', description: 'Exact action id from list_actions (for example "page.new", "view.theme", "go.tasks").' },
+        action: { type: 'string', description: 'Exact allowed action id from list_actions (for example "page.new", "go.tasks").' },
       },
       required: ['action'],
     },
@@ -494,21 +510,33 @@ export function runTool(call: ToolCall): ToolOutcome {
         } catch {
           ctx = { pageId: null };
         }
-        const items = allActions().map((action) => {
-          let enabled: boolean;
-          try {
-            enabled = action.enabled ? action.enabled(ctx) : true;
-          } catch {
-            enabled = false;
-          }
-          return {
-            id: action.id,
-            label: action.label,
-            group: action.group,
-            enabled,
-            ...(action.shortcut ? { shortcut: action.shortcut } : {}),
-          };
-        });
+        const filter = text(input, 'query', false).trim().toLowerCase();
+        const items = allActions()
+          .filter((action) => ALLOWED_ACTIONS.has(action.id))
+          .filter((action) => {
+            if (!filter) return true;
+            return (
+              action.id.toLowerCase().includes(filter) ||
+              action.label.toLowerCase().includes(filter) ||
+              action.group.toLowerCase().includes(filter)
+            );
+          })
+          .map((action) => {
+            let enabled: boolean;
+            try {
+              enabled = action.enabled ? Boolean(action.enabled(ctx)) : true;
+            } catch {
+              enabled = false;
+            }
+            return {
+              id: action.id,
+              label: action.label,
+              group: action.group,
+              enabled,
+              needsApproval: CONFIRM_ACTIONS.has(action.id),
+              ...(action.shortcut ? { shortcut: action.shortcut } : {}),
+            };
+          });
         return { kind: 'result', content: JSON.stringify(items) };
       }
       case 'run_action':
@@ -577,11 +605,14 @@ function proposeCreate(state: WorkspaceState, input: Record<string, unknown>): P
 function proposeTrash(state: WorkspaceState, input: Record<string, unknown>): Proposal {
   const found = guarded(findPage(state, text(input, 'page')));
   const inside = descendantsOf(state.pages, found.id).length;
+  const itemCount = 1 + inside;
   return {
     title: `Move “${displayTitle(found)}”${inside ? ` and the ${inside} page${inside === 1 ? '' : 's'} inside it` : ''} to the trash`,
     pageId: found.id,
     before: found.kind === 'page' ? pageMarkdown(state, state.docs[found.id]) : '',
     after: '',
+    itemCount,
+    alwaysAsk: itemCount > BULK_CONFIRM_THRESHOLD,
     apply: async () => {
       const result = run({ type: 'page.trash', id: found.id, now: Date.now() });
       if (!result.ok) throw new Error(result.error);
@@ -641,24 +672,65 @@ function proposeChange(state: WorkspaceState, tool: string, input: Record<string
   };
 }
 
-const APPROVAL_ACTIONS = new Set([
-  'page.trash',
-  'page.archive',
-  'page.duplicate',
-  'page.move',
-  'page.exportMarkdown',
-  'page.exportPdf',
-  'page.publish',
-  'data.importMarkdown',
-  'data.exportAll',
-  'data.publish',
-  'data.backup',
-  'data.restore',
-  'acp.approvePermission',
-  'acp.rejectPermission',
+// Explicit allow list: settings, vault switching, theme, exports, backups, restore, publish,
+// and external agent (ACP) permissions are never exposed or runnable by the assistant.
+const SAFE_ACTIONS = new Set([
+  'tab.new',
+  'tab.close',
+  'tab.duplicate',
+  'tab.reopen',
+  'tab.closeOthers',
+  'go.back',
+  'go.forward',
+  'go.home',
+  'go.journal',
+  'go.tasks',
+  'go.trash',
+  'go.archive',
+  'go.notifications',
+  'go.templates',
+  'go.graph',
+  'go.review',
+  'go.tags',
+  'daily.today',
+  'page.localGraph',
+  'page.find',
+  'page.history',
+  'page.new',
+  'page.newSubpage',
+  'page.newDatabase',
+  'page.newCanvas',
+  'page.newMindMap',
+  'page.newHandwriting',
+  'page.fromTemplate',
+  'capture',
+  'search',
+  'search.all',
+  'view.split',
+  'view.swapSplit',
+  'view.closeSplit',
+  'view.sidebar',
+  'view.reading',
+  'view.focus',
+  'view.shortcuts',
 ]);
 
+const CONFIRM_ACTIONS = new Set([
+  'page.favorite',
+  'page.duplicate',
+  'page.move',
+  'page.archive',
+  'page.trash',
+]);
+
+export const ALLOWED_ACTIONS: ReadonlySet<string> = new Set([...SAFE_ACTIONS, ...CONFIRM_ACTIONS]);
+
 function handleRunAction(actionId: string): ToolOutcome {
+  if (!ALLOWED_ACTIONS.has(actionId)) {
+    throw new ToolError(
+      `Action "${actionId}" is not allowed for the assistant. Call list_actions to see permitted ids.`,
+    );
+  }
   const action = allActions().find((item) => item.id === actionId);
   if (!action) {
     throw new ToolError(`There is no action called "${actionId}". Call list_actions to see valid ids.`);
@@ -667,7 +739,11 @@ function handleRunAction(actionId: string): ToolOutcome {
   if (action.enabled && !action.enabled(ctx)) {
     throw new ToolError(`Action "${action.label}" (${action.id}) is not available right now.`);
   }
-  if (APPROVAL_ACTIONS.has(action.id)) {
+  if (CONFIRM_ACTIONS.has(action.id)) {
+    const itemCount =
+      action.id === 'page.trash' && ctx.pageId
+        ? 1 + descendantsOf(getState().pages, ctx.pageId).length
+        : 1;
     return {
       kind: 'proposal',
       proposal: {
@@ -675,12 +751,13 @@ function handleRunAction(actionId: string): ToolOutcome {
         pageId: ctx.pageId,
         before: '',
         after: `Action: ${action.id} (${action.label})`,
+        itemCount,
+        alwaysAsk: itemCount > BULK_CONFIRM_THRESHOLD,
         apply: async () => {
           runAction(action.id);
           return {
             pageId: ctx.pageId ?? '',
             message: `Ran "${action.label}".`,
-            undo: () => undefined,
           };
         },
       },

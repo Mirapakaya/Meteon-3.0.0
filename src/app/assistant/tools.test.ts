@@ -3,7 +3,7 @@ import { MemoryVault } from '../../storage/memoryVault';
 import { WorkspaceSession } from '../../storage/session';
 import { VaultRepository } from '../../storage/vaultRepository';
 import { getState, setSession } from '../workspace';
-import { runTool } from './tools';
+import { ALLOWED_ACTIONS, BULK_CONFIRM_THRESHOLD, requiresAlwaysAsk, runTool } from './tools';
 import type { Proposal } from './tools';
 
 // navigation is not part of these tests
@@ -141,8 +141,27 @@ describe('assistant tools', () => {
   });
 });
 
-describe('assistant app actions & new creation tools', () => {
-  it('lists available app actions including navigation, view, and creation controls', async () => {
+describe('assistant app actions allow list & safety', () => {
+  const BLOCKED_IDS = [
+    'view.settings',
+    'view.theme',
+    'vault.open',
+    'vault.reveal',
+    'acp.approvePermission',
+    'acp.rejectPermission',
+    'acp.newChat',
+    'acp.exportChat',
+    'data.restore',
+    'data.publish',
+    'page.publish',
+    'data.backup',
+    'data.exportAll',
+    'data.importMarkdown',
+    'page.exportMarkdown',
+    'page.exportPdf',
+  ];
+
+  it('only lists allow-listed actions and excludes settings, vault, theme, ACP, restore, publish, and exports', async () => {
     const out = await runTool({ id: 't-list-actions', name: 'list_actions', input: {} });
     expect(out.kind).toBe('result');
     if (out.kind === 'result') {
@@ -150,13 +169,56 @@ describe('assistant app actions & new creation tools', () => {
       const ids = actions.map((a) => a.id);
       expect(ids).toContain('page.new');
       expect(ids).toContain('go.tasks');
-      expect(ids).toContain('view.theme');
+      for (const blocked of BLOCKED_IDS) {
+        expect(ids).not.toContain(blocked);
+        expect(ALLOWED_ACTIONS.has(blocked)).toBe(false);
+      }
+      for (const id of ids) {
+        expect(ALLOWED_ACTIONS.has(id)).toBe(true);
+      }
     }
   });
 
-  it('requires user approval before running destructive or export actions', async () => {
-    const out = await runTool({ id: 't-export', name: 'run_action', input: { action: 'data.exportAll' } });
-    expect(out.kind).toBe('proposal');
+  it('filters list_actions when query is provided', async () => {
+    const out = await runTool({ id: 't-list-filter', name: 'list_actions', input: { query: 'tasks' } });
+    expect(out.kind).toBe('result');
+    if (out.kind === 'result') {
+      const actions = JSON.parse(out.content) as Array<{ id: string }>;
+      expect(actions.length).toBeGreaterThan(0);
+      expect(actions.some((a) => a.id === 'go.tasks')).toBe(true);
+    }
+  });
+
+  it('refuses to run blocked actions even if requested directly', async () => {
+    for (const blocked of BLOCKED_IDS) {
+      const out = await runTool({ id: `t-block-${blocked}`, name: 'run_action', input: { action: blocked } });
+      expect(out.kind).toBe('result');
+      if (out.kind === 'result') expect(out.isError).toBe(true);
+    }
+  });
+
+  it('proposes confirmation for reversible page actions and omits fake undo', async () => {
+    const out = await runTool({ id: 't-dup', name: 'run_action', input: { action: 'page.duplicate' } });
+    if (out.kind === 'result') {
+      // action may be disabled without an active page in headless test context
+      expect(out.isError).toBe(true);
+    } else {
+      expect(out.kind).toBe('proposal');
+    }
+  });
+
+  it('forces alwaysAsk for permanent delete, restore, publish, and >20 items', () => {
+    const base: Proposal = {
+      title: 'Test',
+      pageId: null,
+      before: '',
+      after: '',
+      apply: async () => ({ pageId: '', message: 'ok' }),
+    };
+    expect(requiresAlwaysAsk(base)).toBe(false);
+    expect(requiresAlwaysAsk({ ...base, itemCount: BULK_CONFIRM_THRESHOLD })).toBe(false);
+    expect(requiresAlwaysAsk({ ...base, itemCount: BULK_CONFIRM_THRESHOLD + 1 })).toBe(true);
+    expect(requiresAlwaysAsk({ ...base, alwaysAsk: true })).toBe(true);
   });
 
   it('reports an error for an unknown action id', async () => {

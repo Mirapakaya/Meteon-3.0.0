@@ -158,9 +158,11 @@ function ToolLine({ item }: { item: Extract<ChatItem, { kind: 'tool' }> }) {
             <span className="muted small">
               <Check size={13} /> {t('assistant.done')}
             </span>
-            <button type="button" className="button small" onClick={() => undoChange(item.id)}>
-              <Undo2 size={14} /> {t('toasts.undo')}
-            </button>
+            {item.applied.undo && (
+              <button type="button" className="button small" onClick={() => undoChange(item.id)}>
+                <Undo2 size={14} /> {t('toasts.undo')}
+              </button>
+            )}
           </>
         )}
         {item.status === 'declined' && <span className="muted small">{t('assistant.declined')}</span>}

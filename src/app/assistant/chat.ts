@@ -9,7 +9,7 @@ import { activeRoute } from '../router';
 import { getSession, getState } from '../workspace';
 import { assistantRules } from './rules';
 import { SELECTION_TOOL, selectionContext } from './selection';
-import { pageReadBy, runTool, TOOL_SPECS, WEB_SEARCH_TOOL } from './tools';
+import { pageReadBy, requiresAlwaysAsk, runTool, TOOL_SPECS, WEB_SEARCH_TOOL } from './tools';
 import { picturesOn } from './vision';
 import type { AssistantImage, AssistantSettings, AssistantTurnResult } from '../platform/desktop';
 import type { AppliedChange, Proposal, ToolCall } from './tools';
@@ -205,7 +205,7 @@ export function answerProposal(itemId: string, approved: boolean): void {
 
 export function undoChange(itemId: string): void {
   const item = state.items.find((entry) => entry.id === itemId);
-  if (item?.kind !== 'tool' || !item.applied) return;
+  if (item?.kind !== 'tool' || !item.applied?.undo) return;
   commitEditors();
   item.applied.undo();
   update(itemId, { status: 'undone' });
@@ -315,7 +315,7 @@ async function handleCall(call: ToolCall): Promise<ToolResult> {
     return { id: call.id, content: outcome.content, isError: outcome.isError ?? false };
   }
   const { proposal } = outcome;
-  const ask = getPreferences().assistantAsk;
+  const ask = getPreferences().assistantAsk || requiresAlwaysAsk(proposal);
   push({
     kind: 'tool',
     id: itemId,
