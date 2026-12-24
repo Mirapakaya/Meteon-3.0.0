@@ -1216,15 +1216,6 @@ function AboutSettings() {
             {t('settings.about.shortcutsButton')}
           </button>
         </SettingRow>
-        <SettingRow label={t('settings.about.sourceCode')} help={t('settings.about.sourceCodeHelp')}>
-          <button
-            type="button"
-            className="button small"
-            onClick={() => openHref('https://github.com/Mirapakaya/Meteon')}
-          >
-            {t('settings.about.gitHubButton')}
-          </button>
-        </SettingRow>
       </SettingsGroup>
       <p className="settings-group-help">{t('settings.about.footer')}</p>
     </>

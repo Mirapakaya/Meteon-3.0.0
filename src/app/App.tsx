@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { t } from './i18n';
 import { ACTION_SHORTCUTS, allActions, matchesShortcut, runAction } from './actions';
 import { CommandPalette } from './components/CommandPalette';
+import { MobileNav } from './components/MobileNav';
 import { Dialogs } from './components/Dialogs';
 import { ReviewView } from './components/ReviewView';
 import { TagsView, TagView } from './components/TagsView';
@@ -647,6 +648,7 @@ export function FileWindow({ id }: { id: string }) {
           <Pane pane="main" route={{ name: 'page', id, find: null }} active />
         </div>
       </main>
+      <MobileNav />
       <Dialogs />
       <Toasts />
       <ZoomLevel />

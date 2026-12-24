@@ -74,6 +74,37 @@ export function ModelPicker({
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ModelFilter>('all');
 
+  const counts = useMemo(() => {
+    const map: Record<ModelFilter, number> = {
+      all: models.length,
+      free: 0,
+      paid: 0,
+      tools: 0,
+      vision: 0,
+      reasoning: 0,
+      long: 0,
+      local: 0,
+      favorites: 0,
+    };
+    const favSet = new Set(favoriteModels);
+    for (const m of models) {
+      if (m.free === true) map.free++;
+      if (m.free === false) map.paid++;
+      if (m.tools) map.tools++;
+      if (m.vision) map.vision++;
+      if (m.reasoning) map.reasoning++;
+      if (typeof m.contextLength === 'number' && m.contextLength >= 100_000) map.long++;
+      if (m.local) map.local++;
+      if (favSet.has(m.id)) map.favorites++;
+    }
+    return map;
+  }, [models, favoriteModels]);
+
+  const activeFilters = useMemo(
+    () => FILTERS.filter((f) => f.id === 'all' || f.id === 'favorites' || counts[f.id] > 0),
+    [counts],
+  );
+
   const visible = useMemo(
     () => filterModels(models, query, filter, favoriteModels),
     [models, query, filter, favoriteModels],
@@ -111,7 +142,7 @@ export function ModelPicker({
           />
         </div>
         <div className="model-picker-filters" role="tablist">
-          {FILTERS.map((f) => (
+          {activeFilters.map((f) => (
             <button
               key={f.id}
               type="button"
@@ -120,7 +151,7 @@ export function ModelPicker({
               className={`model-filter-chip${filter === f.id ? ' is-active' : ''}`}
               onClick={() => setFilter(f.id)}
             >
-              {f.label}
+              {f.label} ({counts[f.id]})
             </button>
           ))}
         </div>
@@ -144,6 +175,7 @@ export function ModelPicker({
                   <span className="model-picker-id">{m.name && m.name !== m.id ? m.name : m.id}</span>
                   <span className="model-picker-badges">
                     {m.free === true && <span className="model-badge is-free">Free</span>}
+                    {m.free === false && <span className="model-badge">Paid</span>}
                     {m.tools && <span className="model-badge">Tools</span>}
                     {m.vision && <span className="model-badge">Vision</span>}
                     {m.reasoning && <span className="model-badge">Reasoning</span>}

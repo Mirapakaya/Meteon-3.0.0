@@ -1,0 +1,134 @@
+/* Notion-inspired rounded minimal polish in Meteon's palette (mobile dock + soft corners) */
+
+:root {
+  --radius-sm: 6px;
+  --radius: 9px;
+  --radius-lg: 14px;
+}
+
+/* Soft, clean rounded surfaces instead of boxy rectangles */
+.nav-item,
+.tree-row,
+.menu-item,
+.settings-nav-item,
+.tab,
+.button,
+.icon-button,
+.text-input,
+.select-trigger,
+.search-input {
+  border-radius: var(--radius);
+}
+
+.popover,
+.menu,
+.dialog,
+.settings-dialog,
+.palette,
+.assistant-consent,
+.memory-item {
+  border-radius: var(--radius-lg);
+}
+
+.prose .callout,
+.prose pre,
+.assistant-reply pre,
+.assistant-user,
+.assistant-tool,
+.assistant-note {
+  border-radius: 12px;
+}
+
+.model-filter-chip,
+.model-badge,
+.tag-chip {
+  border-radius: 999px;
+}
+
+/* Desktop keeps the clean collapsible sidebar and zero bottom dock */
+.mobile-bottom-nav {
+  display: none;
+}
+
+/* Mobile (phones & narrow panes): Notion-style floating rounded pill dock, no hamburger button clutter */
+@media (max-width: 760px) {
+  /* Hide the hamburger menu toggle; the Pages button lives in the floating bottom dock */
+  .top-bar .icon-button.mobile-only {
+    display: none;
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--popover) 88%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-popover);
+  }
+
+  .app.mobile-sidebar-open .mobile-bottom-nav,
+  .app.focus-mode .mobile-bottom-nav {
+    z-index: 120;
+  }
+
+  .mobile-nav-btn {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 140ms var(--ease), color 140ms var(--ease), transform 90ms var(--ease);
+  }
+
+  .mobile-nav-btn:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+
+  .mobile-nav-btn:active {
+    transform: scale(0.95);
+  }
+
+  .mobile-nav-btn.is-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .mobile-nav-btn.is-compose {
+    background: var(--accent);
+    color: #fff;
+    margin-left: 2px;
+  }
+
+  .mobile-nav-btn.is-compose:hover {
+    background: var(--accent-strong);
+    color: #fff;
+  }
+
+  /* Leave breathing room so bottom content never sits under the floating pill dock */
+  .page-scroll,
+  .view-scroll,
+  .home-scroll,
+  .db-scroll {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  /* Clean rounded drawer sheet feel on mobile */
+  .sidebar {
+    border-radius: 0 20px 20px 0;
+  }
+}

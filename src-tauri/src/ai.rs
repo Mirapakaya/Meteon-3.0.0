@@ -33,7 +33,7 @@ const PROVIDERS: [Provider; 18] = [
         label: "Claude",
         base_url: "",
         needs_key: true,
-        default_model: "claude-opus-5-5",
+        default_model: "",
         key_url: "https://console.anthropic.com/settings/keys",
     },
     Provider {
@@ -1019,9 +1019,37 @@ pub async fn models() -> Value {
                 _ => break,
             }
         }
-        return json!({ "ok": true, "models": models });
+        models.sort();
+        let meta: Vec<Value> = models
+            .iter()
+            .map(|id| {
+                json!({
+                    "id": id,
+                    "name": id,
+                    "free": false,
+                    "tools": true,
+                    "vision": !id.contains("claude-2"),
+                    "reasoning": id.contains("3-7") || id.contains("opus-4") || id.contains("sonnet-4"),
+                    "contextLength": Value::Null,
+                    "local": false,
+                })
+            })
+            .collect();
+        return json!({ "ok": true, "models": models, "meta": meta });
+    }
+    if stored.provider == "cloudflare" && stored.base_url.contains("ACCOUNT_ID") {
+        return json!({
+            "ok": false,
+            "models": [],
+            "error": "Replace ACCOUNT_ID in the Base URL with your Cloudflare Account ID first."
+        });
     }
     let mut request = client.get(format!("{}/models", stored.base_url));
+    if stored.provider == "openrouter" {
+        request = request
+            .header("HTTP-Referer", "https://github.com/Mirapakaya/Meteon")
+            .header("X-Title", "Meteon");
+    }
     if let Some(key) = &key {
         request = request.bearer_auth(key);
     }
@@ -1036,74 +1064,60 @@ pub async fn models() -> Value {
         return json!({ "ok": false, "models": [], "error": http_error(response, false).await.message });
     }
     let body: Value = response.json().await.unwrap_or(Value::Null);
-    let skip = [
-        "embed",
-        "tts",
-        "whisper",
-        "dall-e",
-        "moderation",
-        "transcribe",
-        "image",
-        "audio",
-        "realtime",
-        "imagen",
-        "veo",
-    ];
     let mut meta: Vec<Value> = Vec::new();
     let is_local_url =
         stored.base_url.contains("localhost") || stored.base_url.contains("127.0.0.1");
-    // only models that chat, not the ones for pictures, speech or embeddings
-    for item in body["data"].as_array().into_iter().flatten() {
-        let id = match &item["id"] {
-            Value::String(id) => id.trim_start_matches("models/").to_string(),
-            other => other.to_string(),
+    let entries = body["data"]
+        .as_array()
+        .or_else(|| body["models"].as_array())
+        .into_iter()
+        .flatten();
+    // only chat-capable models for this provider, excluding embeddings, image/video/audio, rerank, moderation
+    for item in entries {
+        let id = match item["id"].as_str().or_else(|| item["name"].as_str()) {
+            Some(s) => s.trim_start_matches("models/").to_string(),
+            None => continue,
         };
-        // opencode says of each model what it is for
-        if provider.id == "opencode" && item["type"].as_str().is_some_and(|kind| kind != "chat") {
+        if !is_chat_model(provider.id, &id, item) {
             continue;
         }
-        let lower = id.to_lowercase();
-        if !id.is_empty() && !skip.iter().any(|word| lower.contains(word)) {
-            let prompt_price = item["pricing"]["prompt"].as_str();
-            let completion_price = item["pricing"]["completion"].as_str();
-            let explicit_free = (prompt_price == Some("0") && completion_price == Some("0"))
-                || lower.ends_with(":free")
-                || item["free"].as_bool() == Some(true);
-            let explicit_paid = prompt_price
-                .and_then(|p| p.parse::<f64>().ok())
-                .is_some_and(|p| p > 0.0);
-            let tools = item["supported_parameters"]
-                .as_array()
-                .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some("tools")))
-                || item["capabilities"]["tool_calling"].as_bool() == Some(true);
-            let vision = item["architecture"]["modality"]
-                .as_str()
-                .is_some_and(|m| m.contains("image"))
-                || item["capabilities"]["vision"].as_bool() == Some(true)
-                || lower.contains("vision")
-                || lower.contains("-vl");
-            let reasoning = lower.contains("reason")
-                || lower.contains("r1")
-                || lower.contains("o1")
-                || lower.contains("o3")
-                || lower.contains("think");
-            let context_length = item["context_length"]
-                .as_u64()
-                .or_else(|| item["context_window"].as_u64())
-                .or_else(|| item["top_provider"]["context_length"].as_u64());
-            let name = item["name"].as_str().unwrap_or(&id).to_string();
-            meta.push(json!({
-                "id": id,
-                "name": name,
-                "free": if explicit_free { json!(true) } else if explicit_paid { json!(false) } else { Value::Null },
-                "tools": tools,
-                "vision": vision,
-                "reasoning": reasoning,
-                "contextLength": context_length,
-                "local": local || is_local_url,
-            }));
-            models.push(id);
-        }
+        let lower = id.to_ascii_lowercase();
+        let free_flag = model_pricing_free(&id, item);
+        let tools = item["supported_parameters"]
+            .as_array()
+            .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some("tools")))
+            || item["capabilities"]["tool_calling"].as_bool() == Some(true)
+            || item["capabilities"]["function_calling"].as_bool() == Some(true)
+            || item["supports_tools"].as_bool() == Some(true);
+        let vision = item["architecture"]["modality"]
+            .as_str()
+            .is_some_and(|m| m.contains("image"))
+            || item["capabilities"]["vision"].as_bool() == Some(true)
+            || item["supports_image_input"].as_bool() == Some(true)
+            || lower.contains("vision")
+            || lower.contains("-vl");
+        let reasoning = is_reasoning_model(&id, item);
+        let context_length = item["context_length"]
+            .as_u64()
+            .or_else(|| item["context_window"].as_u64())
+            .or_else(|| item["max_context_length"].as_u64())
+            .or_else(|| item["top_provider"]["context_length"].as_u64());
+        let name = item["name"].as_str().unwrap_or(&id).to_string();
+        meta.push(json!({
+            "id": id,
+            "name": name,
+            "free": match free_flag {
+                Some(true) => json!(true),
+                Some(false) => json!(false),
+                None => Value::Null,
+            },
+            "tools": tools,
+            "vision": vision,
+            "reasoning": reasoning,
+            "contextLength": context_length,
+            "local": local || is_local_url,
+        }));
+        models.push(id);
     }
     models.sort();
     meta.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
@@ -1267,8 +1281,6 @@ fn claude_body(request: &Value, stored: &Stored, history: &[Value]) -> Value {
         "messages": history,
         // the rules and tools stay the same all conversation, so they are read from the cache after the first turn
         "cache_control": { "type": "ephemeral" },
-        // a declined request is answered by the model anthropic recommends for it instead of stopping
-        "fallbacks": "default",
     });
     if options["reasoning"].as_bool() == Some(true) {
         if older {
@@ -1416,6 +1428,162 @@ async fn claude_turn(request: &Value, stored: &Stored, key: &str) -> Result<Valu
     }))
 }
 
+fn parse_price(value: &Value) -> Option<f64> {
+    match value {
+        Value::Number(n) => n.as_f64(),
+        Value::String(s) => s.trim().parse::<f64>().ok(),
+        _ => None,
+    }
+    .filter(|p| p.is_finite() && *p >= 0.0)
+}
+
+fn is_chat_model(provider_id: &str, id: &str, item: &Value) -> bool {
+    let lower = id.to_ascii_lowercase();
+    if id.is_empty() {
+        return false;
+    }
+    let skip = [
+        "embed",
+        "rerank",
+        "bge-",
+        "bge/",
+        "e5-",
+        "minilm",
+        "mpnet",
+        "colpali",
+        "tts",
+        "stt",
+        "whisper",
+        "transcribe",
+        "speech",
+        "voice",
+        "dall-e",
+        "moderation",
+        "guard",
+        "shield",
+        "safeguard",
+        "reward",
+        "image",
+        "imagen",
+        "flux",
+        "sdxl",
+        "diffusion",
+        "audio",
+        "realtime",
+        "veo",
+        "sora",
+        "kling",
+        "luma",
+        "ocr",
+        "layout",
+        "clip-",
+        "clip/",
+        "computer-use",
+        "canary",
+        "parakeet",
+    ];
+    if skip.iter().any(|word| lower.contains(word)) {
+        return false;
+    }
+    // provider-specific capability checks
+    if provider_id == "opencode" && item["type"].as_str().is_some_and(|k| k != "chat") {
+        return false;
+    }
+    if provider_id == "together" && item["type"].as_str().is_some_and(|k| k != "chat") {
+        return false;
+    }
+    if provider_id == "mistral"
+        && item["capabilities"]["completion_chat"].as_bool() == Some(false)
+    {
+        return false;
+    }
+    if provider_id == "fireworks" && item["supports_chat"].as_bool() == Some(false) {
+        return false;
+    }
+    if provider_id == "cohere" {
+        if let Some(endpoints) = item["endpoints"].as_array() {
+            if !endpoints.is_empty()
+                && !endpoints.iter().any(|e| e.as_str() == Some("chat"))
+            {
+                return false;
+            }
+        }
+    }
+    if provider_id == "cloudflare" {
+        if let Some(task) = item["task"]["name"].as_str() {
+            if !task.eq_ignore_ascii_case("Text Generation") {
+                return false;
+            }
+        }
+    }
+    if let Some(out_mods) = item["architecture"]["output_modalities"].as_array() {
+        if !out_mods.is_empty() && !out_mods.iter().any(|m| m.as_str() == Some("text")) {
+            return false;
+        }
+    }
+    if let Some(tag) = item["pipeline_tag"].as_str() {
+        if !matches!(tag, "text-generation" | "image-text-to-text" | "conversational") {
+            return false;
+        }
+    }
+    true
+}
+
+fn model_pricing_free(id: &str, item: &Value) -> Option<bool> {
+    let lower = id.to_ascii_lowercase();
+    if lower.ends_with(":free")
+        || item["free"].as_bool() == Some(true)
+        || item["is_free"].as_bool() == Some(true)
+        || item["pricing"].as_str().is_some_and(|p| p.eq_ignore_ascii_case("free"))
+    {
+        return Some(true);
+    }
+    let prompt = parse_price(&item["pricing"]["prompt"])
+        .or_else(|| parse_price(&item["pricing"]["input"]));
+    let completion = parse_price(&item["pricing"]["completion"])
+        .or_else(|| parse_price(&item["pricing"]["output"]));
+    match (prompt, completion) {
+        (Some(p), Some(c)) if p == 0.0 && c == 0.0 => Some(true),
+        (Some(p), _) if p > 0.0 => Some(false),
+        (_, Some(c)) if c > 0.0 => Some(false),
+        _ => None,
+    }
+}
+
+fn is_reasoning_model(id: &str, item: &Value) -> bool {
+    let lower = id.to_ascii_lowercase();
+    if item["supported_parameters"]
+        .as_array()
+        .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some("reasoning")))
+        || item["capabilities"]["reasoning"].as_bool() == Some(true)
+    {
+        return true;
+    }
+    if lower.contains("reasoner")
+        || lower.contains("reasoning")
+        || lower.contains("thinking")
+        || lower.contains("qwq")
+        || lower.contains("magistral")
+    {
+        return true;
+    }
+    let tokens: Vec<&str> = lower
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|t| !t.is_empty())
+        .collect();
+    tokens
+        .iter()
+        .any(|t| matches!(*t, "r1" | "o1" | "o3" | "o4" | "o1mini" | "o3mini" | "o4mini"))
+}
+
+fn should_strip_unsupported(status: u16, body: &str, needles: &[&str]) -> bool {
+    if !matches!(status, 400 | 422) {
+        return false;
+    }
+    let lower = body.to_ascii_lowercase();
+    needles.iter().any(|n| lower.contains(n))
+}
+
 fn parse_arguments(raw: Option<&str>) -> Value {
     match raw {
         None | Some("") => json!({}),
@@ -1482,12 +1650,46 @@ async fn compatible_turn(
             })
         })
         .collect();
-    let mut body = json!({ "model": stored.model, "messages": messages, "tools": tools });
+    if stored.provider == "cloudflare" && stored.base_url.contains("ACCOUNT_ID") {
+        return Err(
+            "Replace ACCOUNT_ID in the Base URL with your Cloudflare Account ID first.".into(),
+        );
+    }
+    // strip provider-only echoed fields from assistant history so strict APIs accept it
+    let clean_messages: Vec<Value> = messages
+        .into_iter()
+        .map(|mut msg| {
+            if let Some(obj) = msg.as_object_mut() {
+                if obj.get("role").and_then(|r| r.as_str()) == Some("assistant") {
+                    obj.remove("reasoning");
+                    obj.remove("reasoning_content");
+                    obj.remove("refusal");
+                    obj.remove("annotations");
+                }
+                if obj.get("role").and_then(|r| r.as_str()) == Some("tool")
+                    && obj
+                        .get("content")
+                        .and_then(|c| c.as_str())
+                        .is_none_or(str::is_empty)
+                {
+                    obj.insert("content".into(), json!("ok"));
+                }
+            }
+            msg
+        })
+        .collect();
+    let mut body = json!({ "model": stored.model, "messages": clean_messages });
+    if !tools.is_empty() {
+        body["tools"] = json!(tools);
+    }
     let options = &request["options"];
     if options["reasoning"].as_bool() == Some(true) {
         if stored.provider == "openrouter" {
             body["reasoning"] = json!({ "effort": "high" });
-        } else {
+        } else if matches!(
+            stored.provider.as_str(),
+            "openai" | "xai" | "gemini" | "groq" | "cerebras"
+        ) {
             body["reasoning_effort"] = json!("high");
         }
     }
@@ -1499,17 +1701,75 @@ async fn compatible_turn(
     let url = format!("{}/chat/completions", stored.base_url);
     let local = stored.provider == "custom";
     let is_openrouter = stored.provider == "openrouter";
-    let make_post = || {
-        let mut req = http.post(&url);
-        if let Some(key) = key {
-            req = req.bearer_auth(key);
+    let mut payload = body;
+    let body: Value = {
+        let mut stripped_reasoning = false;
+        let mut stripped_plugins = false;
+        let mut stripped_tools = false;
+        loop {
+            let current_payload = payload.clone();
+            let attempt = send_json_with_retry(
+                || {
+                    let mut req = http.post(&url);
+                    if let Some(key) = key {
+                        req = req.bearer_auth(key);
+                    }
+                    if is_openrouter {
+                        req = req
+                            .header("HTTP-Referer", "https://github.com/Mirapakaya/Meteon")
+                            .header("X-Title", "Meteon");
+                    }
+                    req.json(&current_payload)
+                },
+                local,
+            )
+            .await;
+            match attempt {
+                Ok(ok) => break ok,
+                Err(failure) => {
+                    let status = failure.status.unwrap_or(0);
+                    let detail = format!("{} {}", failure.message, failure.details);
+                    if !stripped_reasoning
+                        && (payload.get("reasoning").is_some()
+                            || payload.get("reasoning_effort").is_some())
+                        && should_strip_unsupported(status, &detail, &["reasoning"])
+                    {
+                        if let Some(obj) = payload.as_object_mut() {
+                            obj.remove("reasoning");
+                            obj.remove("reasoning_effort");
+                        }
+                        stripped_reasoning = true;
+                        continue;
+                    }
+                    if !stripped_plugins
+                        && payload.get("plugins").is_some()
+                        && should_strip_unsupported(status, &detail, &["plugin"])
+                    {
+                        if let Some(obj) = payload.as_object_mut() {
+                            obj.remove("plugins");
+                        }
+                        stripped_plugins = true;
+                        continue;
+                    }
+                    if !stripped_tools
+                        && payload.get("tools").is_some()
+                        && should_strip_unsupported(
+                            status,
+                            &detail,
+                            &["tool", "function", "endpoint that support"],
+                        )
+                    {
+                        if let Some(obj) = payload.as_object_mut() {
+                            obj.remove("tools");
+                        }
+                        stripped_tools = true;
+                        continue;
+                    }
+                    return Err(failure);
+                }
+            }
         }
-        if is_openrouter {
-            req = req.header("X-Title", "Meteon");
-        }
-        req.json(&body)
     };
-    let body: Value = send_json_with_retry(make_post, local).await?;
     let choice = &body["choices"][0];
     let message = &choice["message"];
     if !message.is_object() {
@@ -1670,6 +1930,48 @@ mod tests {
             "Too many requests for now, try again in a moment."
         );
         assert_eq!(error_of(404, "", true).code, None);
+    }
+
+    #[test]
+    fn filters_chat_models_and_detects_pricing_accurately() {
+        assert!(is_chat_model("openai", "gpt-4o", &json!({})));
+        assert!(!is_chat_model("openai", "text-embedding-3-large", &json!({})));
+        assert!(!is_chat_model("together", "black-forest-labs/FLUX.1-dev", &json!({})));
+        assert!(!is_chat_model("openrouter", "rerank-v3", &json!({})));
+        assert!(!is_chat_model(
+            "mistral",
+            "mistral-embed",
+            &json!({ "capabilities": { "completion_chat": false } })
+        ));
+        assert!(!is_chat_model(
+            "openrouter",
+            "weird-model",
+            &json!({ "architecture": { "output_modalities": ["image"] } })
+        ));
+        assert_eq!(
+            model_pricing_free("m:free", &json!({})),
+            Some(true)
+        );
+        assert_eq!(
+            model_pricing_free("m", &json!({ "pricing": { "prompt": "0.000", "completion": "0" } })),
+            Some(true)
+        );
+        assert_eq!(
+            model_pricing_free("m", &json!({ "pricing": { "prompt": 0, "completion": 0 } })),
+            Some(true)
+        );
+        assert_eq!(
+            model_pricing_free("m", &json!({ "pricing": { "prompt": "0.000001", "completion": "0.000002" } })),
+            Some(false)
+        );
+        assert_eq!(model_pricing_free("m", &json!({})), None);
+        assert!(is_reasoning_model("deepseek/deepseek-r1", &json!({})));
+        assert!(is_reasoning_model("openai/o3-mini", &json!({})));
+        assert!(!is_reasoning_model("openai/gpt-4o-turbo1", &json!({})));
+        assert!(!is_reasoning_model("meta/coder1-pro3", &json!({})));
+        assert!(should_strip_unsupported(400, "Unknown field: reasoning_effort", &["reasoning"]));
+        assert!(!should_strip_unsupported(404, "No endpoints support tools", &["tool"]));
+        assert!(should_strip_unsupported(422, "Model does not support tools", &["tool"]));
     }
 
     #[test]

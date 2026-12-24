@@ -9,6 +9,7 @@ import { useTranslation } from '../i18n';
 import { tr } from '../i18n/rich';
 import { copyText, desktop } from '../platform/desktop';
 import type {
+  AssistantModelMeta,
   AssistantProviderId,
   AssistantSearchProvider,
   AssistantSettings as Settings,
@@ -16,6 +17,7 @@ import type {
 } from '../platform/desktop';
 import { setPreferences, usePreferences } from '../platform/preferences';
 import { AcpSettings } from './AcpSettings';
+import { ModelPicker as ModelPickerSheet } from './ModelPicker';
 import { MemorySettings } from './MemorySettings';
 
 // the open panel listens for this to show the provider and model that were just picked
@@ -77,6 +79,8 @@ export function AssistantSettings() {
   const [checked, setChecked] = useState<{ for: string; connection: Connection } | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [typing, setTyping] = useState(false);
+  const [modelMeta, setModelMeta] = useState<AssistantModelMeta[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const api = desktop?.assistant;
 
   const [mcpCopied, setMcpCopied] = useState(false);
@@ -113,6 +117,9 @@ export function AssistantSettings() {
       // a local server with a single model needs no choosing
       if (result.ok && result.models.length === 1 && needsModel)
         void api.configure({ model: result.models[0]! }).then((next) => live && setSettings(next));
+      if (result.ok) {
+        setModelMeta(result.meta ?? result.models.map((id) => ({ id, name: id })));
+      }
       setChecked({
         for: target,
         connection: result.ok
@@ -336,14 +343,27 @@ export function AssistantSettings() {
               }
             >
               {listed ? (
-                <Select<string>
-                  label={t('settings.assistant.model')}
-                  value={settings.model || null}
-                  placeholder={t('settings.assistant.chooseModel')}
-                  options={modelOptions.map((model) => ({ value: model, label: model }))}
-                  footer={{ label: t('settings.assistant.typeModelName'), onSelect: () => setTyping(true) }}
-                  onChange={(model) => void configure({ model })}
-                />
+                <>
+                  <button
+                    type="button"
+                    className="button small"
+                    onClick={() => setPickerOpen(true)}
+                  >
+                    {settings.model || t('settings.assistant.chooseModel')}
+                  </button>
+                  {pickerOpen && (
+                    <ModelPickerSheet
+                      models={
+                        modelMeta.length > 0
+                          ? modelMeta
+                          : modelOptions.map((id) => ({ id, name: id }))
+                      }
+                      current={settings.model}
+                      onSelect={(model) => void configure({ model })}
+                      onClose={() => setPickerOpen(false)}
+                    />
+                  )}
+                </>
               ) : (
                 <input
                   className="text-input small settings-input"
