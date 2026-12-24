@@ -1,23 +1,45 @@
-/* Notion-inspired rounded minimal polish in Meteon's palette (mobile dock + soft corners) */
+/* ==========================================================================
+   Meteon — Notion-inspired rounded design system (every screen & component)
+   Uses Meteon's palette exclusively; zero forced hover clutter or broken
+   absolute positioning; smooth rounded surfaces instead of boxy rectangles.
+   ========================================================================== */
 
 :root {
   --radius-sm: 6px;
-  --radius: 9px;
-  --radius-lg: 14px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
 }
 
-/* Soft, clean rounded surfaces instead of boxy rectangles */
-.nav-item,
-.tree-row,
-.menu-item,
-.settings-nav-item,
-.tab,
+/* ---------- 1. Global controls, menus, popovers, dialogs ---------- */
 .button,
 .icon-button,
 .text-input,
 .select-trigger,
-.search-input {
+.search-input,
+.nav-item,
+.tree-row,
+.tree-rename,
+.menu-item,
+.settings-nav-item,
+.tab,
+.sidebar-fold,
+.crumb,
+.move-target,
+.history-item,
+.link-row,
+.search-result {
   border-radius: var(--radius);
+}
+
+.button {
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 90ms var(--ease);
+}
+
+.button:active:not(:disabled),
+.icon-button:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .popover,
@@ -25,34 +47,342 @@
 .dialog,
 .settings-dialog,
 .palette,
+.settings-group,
 .assistant-consent,
-.memory-item {
+.memory-item,
+.acp-floating-window,
+.acp-agent-card,
+.acp-sm-row,
+.file-preview,
+.graph-controls,
+.canvas-toolbar,
+.canvas-zoom {
   border-radius: var(--radius-lg);
 }
 
-.prose .callout,
-.prose pre,
-.assistant-reply pre,
-.assistant-user,
-.assistant-tool,
-.assistant-note {
+.dialog-backdrop,
+.palette-backdrop,
+.model-picker-backdrop {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.dialog,
+.settings-dialog,
+.palette,
+.model-picker-sheet {
+  box-shadow: var(--shadow-dialog);
+  border: 1px solid var(--border);
+}
+
+.popover,
+.menu,
+.canvas-toolbar,
+.canvas-zoom,
+.graph-controls {
+  box-shadow: var(--shadow-popover);
+  border: 1px solid var(--border);
+}
+
+.kbd {
+  border-radius: 6px;
+}
+
+.nav-badge,
+.nav-count,
+.tag-chip,
+.calendar-chip,
+.model-filter-chip,
+.model-badge,
+.acp-chip,
+.acp-chip-inline,
+.acp-cwd-pill,
+.acp-sm-badge,
+.file-chip,
+.canvas-swatch {
+  border-radius: var(--radius-pill);
+}
+
+/* ---------- 2. Sidebar & top tabs (clean minimal Notion chrome) ---------- */
+.sidebar {
+  border-right: 1px solid var(--border);
+}
+
+.sidebar-nav,
+.sidebar-section {
+  gap: 2px;
+}
+
+.nav-item,
+.tree-row {
+  transition: background-color 120ms var(--ease), color 120ms var(--ease);
+}
+
+.nav-item.is-active,
+.tree-row.is-active,
+.settings-nav-item.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tab-bar {
+  gap: 4px;
+}
+
+.tab {
+  border-radius: 10px;
+  transition: background-color 120ms var(--ease);
+}
+
+.top-bar {
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+/* ---------- 3. Home, Search, Journal, Files, Notifications, Settings ---------- */
+.home-header {
+  margin-bottom: 20px;
+}
+
+.home-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+}
+
+.home-columns {
+  gap: 14px;
+}
+
+.home-empty,
+.empty-state,
+.canvas-empty {
+  border-radius: var(--radius-lg);
+}
+
+.search-field {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.search-result {
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
+}
+
+.search-result:hover {
+  background: var(--hover);
+  border-color: var(--border);
+}
+
+.journal-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 6px 8px;
+}
+
+.journal-group-head {
+  border-radius: var(--radius);
+}
+
+.file-grid {
+  gap: 12px;
+}
+
+.file-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+
+.file-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-popover);
+}
+
+.file-card-preview {
+  border-radius: 10px 10px 0 0;
+}
+
+.settings-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.banner {
   border-radius: 12px;
 }
 
-.model-filter-chip,
-.model-badge,
-.tag-chip {
-  border-radius: 999px;
+/* ---------- 4. Page Editor & Content Blocks ---------- */
+.prose .callout,
+.prose pre,
+.prose .image-block img,
+.page-section {
+  border-radius: 12px;
 }
 
-/* Desktop keeps the clean collapsible sidebar and zero bottom dock */
+.prose blockquote {
+  border-radius: 0 8px 8px 0;
+}
+
+.prose .image-holder {
+  border-radius: 12px;
+}
+
+/* ---------- 5. Databases (table, board, gallery, form, rules, tabs) ---------- */
+.db-bar {
+  gap: 6px;
+}
+
+.db-tab {
+  border-radius: var(--radius-pill);
+  transition: background-color 120ms var(--ease), color 120ms var(--ease);
+}
+
+.db-tab.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.db-table-wrap {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  overflow: auto;
+}
+
+.db-board {
+  gap: 12px;
+}
+
+.db-column {
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px;
+}
+
+.db-card {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.db-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-popover);
+  transform: translateY(-1px);
+}
+
+.db-gallery {
+  gap: 12px;
+}
+
+.db-form {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+}
+
+.db-automation-row,
+.db-color-rule {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.calendars-panel,
+.calendars-row {
+  border-radius: 12px;
+}
+
+/* ---------- 6. Canvas & Graph ---------- */
+.canvas-node {
+  border-radius: 12px;
+}
+
+.canvas-toolbar {
+  border-radius: var(--radius-pill);
+  padding: 4px 6px;
+}
+
+.canvas-zoom {
+  border-radius: var(--radius-pill);
+}
+
+.graph-controls {
+  border-radius: var(--radius-lg);
+}
+
+/* ---------- 7. Assistant, ACP & Floating Window ---------- */
+.assistant-user,
+.assistant-reply pre,
+.assistant-tool,
+.assistant-note,
+.assistant-change,
+.assistant-highlighted,
+.acp-tool,
+.acp-plan,
+.acp-thought,
+.acp-permission,
+.acp-terminal,
+.acp-diff-wrap {
+  border-radius: 12px;
+}
+
+.assistant-input,
+.acp-input {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+
+.assistant-input:focus-within,
+.acp-input:focus-within {
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.assistant-send {
+  border-radius: var(--radius-pill);
+}
+
+.assistant-quick button,
+.assistant-change-actions .button {
+  border-radius: var(--radius-pill);
+}
+
+.acp-session-tab,
+.acp-suggest {
+  border-radius: 12px;
+}
+
+.acp-floating-fab {
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-dialog);
+}
+
+.acp-floating-window {
+  border-radius: 18px;
+  box-shadow: var(--shadow-dialog);
+  border: 1px solid var(--border);
+}
+
+/* ---------- 8. Mobile (<= 760px): Notion floating pill dock + bottom sheets ---------- */
 .mobile-bottom-nav {
   display: none;
 }
 
-/* Mobile (phones & narrow panes): Notion-style floating rounded pill dock, no hamburger button clutter */
 @media (max-width: 760px) {
-  /* Hide the hamburger menu toggle; the Pages button lives in the floating bottom dock */
+  /* Hide hamburger menu toggle — Pages lives right in the floating Notion dock */
   .top-bar .icon-button.mobile-only {
     display: none;
   }
@@ -67,10 +397,10 @@
     align-items: center;
     gap: 4px;
     padding: 5px 6px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--popover) 88%, transparent);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(145%);
+    backdrop-filter: blur(20px) saturate(145%);
     border: 1px solid var(--border);
     box-shadow: var(--shadow-popover);
   }
@@ -84,7 +414,7 @@
     width: 44px;
     height: 44px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: transparent;
     color: var(--text-muted);
     display: inline-flex;
@@ -100,7 +430,7 @@
   }
 
   .mobile-nav-btn:active {
-    transform: scale(0.95);
+    transform: scale(0.94);
   }
 
   .mobile-nav-btn.is-active {
@@ -119,16 +449,65 @@
     color: #fff;
   }
 
-  /* Leave breathing room so bottom content never sits under the floating pill dock */
+  /* Leave room at the bottom so content scrolls clear above the floating dock */
   .page-scroll,
-  .view-scroll,
-  .home-scroll,
-  .db-scroll {
-    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  .home,
+  .search-view,
+  .db-table-wrap,
+  .db-board,
+  .db-gallery,
+  .flat-list,
+  .sidebar-scroll {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
   }
 
-  /* Clean rounded drawer sheet feel on mobile */
+  /* Smooth rounded side drawer on phones */
   .sidebar {
-    border-radius: 0 20px 20px 0;
+    border-radius: 0 22px 22px 0;
+    border-right: 1px solid var(--border);
+    box-shadow: var(--shadow-dialog);
+  }
+
+  /* Notion-style bottom sheets for dialogs, settings, command palette, and model picker */
+  .dialog-backdrop,
+  .palette-backdrop,
+  .model-picker-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .dialog,
+  .settings-dialog,
+  .palette,
+  .model-picker-sheet {
+    width: 100%;
+    max-width: 100%;
+    max-height: 88vh;
+    max-height: 88dvh;
+    border-radius: 22px 22px 0 0;
+    margin: 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .dialog::before,
+  .palette::before,
+  .model-picker-sheet::before {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    margin: 8px auto 4px;
+    flex: none;
+  }
+
+  /* Clean single-column home cards on phones */
+  .home-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-section {
+    padding: 12px 14px;
   }
 }
