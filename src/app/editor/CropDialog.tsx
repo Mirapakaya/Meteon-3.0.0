@@ -288,7 +288,7 @@ export function CropDialog({ editor, pos, onClose }: { editor: Editor; pos: numb
               }
             }}
           >
-            <RotateCcw size={16} />
+            <RotateCcw size={15} />
           </button>
           <span className="crop-spacer" />
           <button type="button" className="button" onClick={onClose}>

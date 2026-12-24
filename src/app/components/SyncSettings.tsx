@@ -135,7 +135,7 @@ export function NetworkSettings() {
               }`}
               {peer.seen && versionWarning(t, status.version, peer.name, peer.version) && (
                 <span className="settings-warning">
-                  <TriangleAlert size={14} /> {versionWarning(t, status.version, peer.name, peer.version)}
+                  <TriangleAlert size={13} /> {versionWarning(t, status.version, peer.name, peer.version)}
                 </span>
               )}
             </>
@@ -147,7 +147,7 @@ export function NetworkSettings() {
             disabled={!peer.reachable || !status.enabled || busy !== null}
             onClick={() => void syncNow(peer.id, peer.name)}
           >
-            <RefreshCw size={14} className={busy === peer.id ? 'spin' : ''} /> {t('settings.sync.syncNow')}
+            <RefreshCw size={13} className={busy === peer.id ? 'spin' : ''} /> {t('settings.sync.syncNow')}
           </button>
           <button
             type="button"
@@ -193,7 +193,7 @@ export function NetworkSettings() {
       </SettingRow>
       <SettingRow label={t('settings.sync.addComputer')} help={t('settings.sync.addComputerHelp')}>
         <button type="button" className="button small" onClick={() => openDialog({ kind: 'pair' })}>
-          <Link2 size={14} /> {t('settings.sync.pairButton')}
+          <Link2 size={13} /> {t('settings.sync.pairButton')}
         </button>
       </SettingRow>
       {copyMenu && (
@@ -418,7 +418,7 @@ export function PairDialog() {
                   </label>
                   {versionWarning(t, status.version, item.name, item.version) && (
                     <p className="settings-warning">
-                      <TriangleAlert size={14} /> {versionWarning(t, status.version, item.name, item.version)}
+                      <TriangleAlert size={13} /> {versionWarning(t, status.version, item.name, item.version)}
                     </p>
                   )}
                 </li>

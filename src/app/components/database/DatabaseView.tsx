@@ -694,7 +694,7 @@ function ViewSettings({
             onClose();
           }}
         >
-          <Trash2 size={14} /> {t('database.deleteView')}
+          <Trash2 size={13} /> {t('database.deleteView')}
         </button>
       </div>
     </Popover>
@@ -747,7 +747,7 @@ function ColumnSuggestion({
           }
         }}
       >
-        <X size={14} />
+        <X size={13} />
       </button>
     </div>
   );
@@ -786,7 +786,7 @@ function Toolbar({
             onClick={open('filter')}
             disabled={!editable}
           >
-            <Filter size={14} /> {t('database.filter')}
+            <Filter size={13} /> {t('database.filter')}
             {view.filters.length ? ` ${view.filters.length}` : ''}
           </button>
           <button
@@ -795,7 +795,7 @@ function Toolbar({
             onClick={open('sort')}
             disabled={!editable}
           >
-            <ArrowDownUp size={14} /> {t('database.sort')}
+            <ArrowDownUp size={13} /> {t('database.sort')}
             {view.sorts.length ? ` ${view.sorts.length}` : ''}
           </button>
         </>
@@ -808,13 +808,13 @@ function Toolbar({
           onClick={open('colors')}
           disabled={!editable}
         >
-          <Paintbrush size={14} /> {t('database.colors')}
+          <Paintbrush size={13} /> {t('database.colors')}
           {view.colorRules?.length ? ` ${view.colorRules.length}` : ''}
         </button>
       )}
       {view.type !== 'dashboard' && view.type !== 'form' && (
         <button type="button" className="text-tool" onClick={open('layout')} disabled={!editable}>
-          <Settings2 size={14} />{' '}
+          <Settings2 size={13} />{' '}
           {view.type === 'chart'
             ? t('database.chart.settings')
             : view.type === 'calendar' || view.type === 'timeline'
@@ -825,7 +825,7 @@ function Toolbar({
         </button>
       )}
       <button type="button" className="text-tool" onClick={open('properties')}>
-        <Eye size={14} /> {t('database.properties')}
+        <Eye size={13} /> {t('database.properties')}
       </button>
       {editable && (
         <button
@@ -833,7 +833,7 @@ function Toolbar({
           className={`text-tool${database.automations?.length ? ' is-active' : ''}`}
           onClick={open('automations')}
         >
-          <Zap size={14} /> {t('database.automations')}
+          <Zap size={13} /> {t('database.automations')}
           {database.automations?.length ? ` ${database.automations.length}` : ''}
         </button>
       )}
@@ -897,7 +897,7 @@ function Toolbar({
               }))
             }
           >
-            <Plus size={14} /> {t('database.addAFilter')}
+            <Plus size={13} /> {t('database.addAFilter')}
           </button>
         </Popover>
       )}
@@ -961,7 +961,7 @@ function Toolbar({
                   }))
                 }
               >
-                <X size={14} />
+                <X size={13} />
               </button>
             </div>
           ))}
@@ -975,7 +975,7 @@ function Toolbar({
               }))
             }
           >
-            <Plus size={14} /> {t('database.addASort')}
+            <Plus size={13} /> {t('database.addASort')}
           </button>
         </Popover>
       )}
@@ -1201,7 +1201,7 @@ function Toolbar({
                       title={t('database.addAsAColumn')}
                       onClick={() => addColumnsFromPages(dbId, [key])}
                     >
-                      <Plus size={14} />
+                      <Plus size={13} />
                     </button>
                   </li>
                 ))}
@@ -1325,7 +1325,7 @@ function ViewProperties({
                     move(prop.id, index + (event.key === 'ArrowUp' ? -1 : 1));
                   }}
                 >
-                  <GripVertical size={14} />
+                  <GripVertical size={13} />
                 </button>
               )}
               <span className="db-prop-name">{prop.name}</span>
@@ -1348,7 +1348,7 @@ function ViewProperties({
                   }))
                 }
               >
-                {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
+                {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
               </button>
             </li>
           );
@@ -1413,7 +1413,7 @@ function GroupSettings({
                   }))
                 }
               >
-                <ArrowUp size={14} />
+                <ArrowUp size={13} />
               </button>
               <button
                 type="button"
@@ -1427,7 +1427,7 @@ function GroupSettings({
                   }))
                 }
               >
-                <ArrowDown size={14} />
+                <ArrowDown size={13} />
               </button>
               <button
                 type="button"
@@ -1447,7 +1447,7 @@ function GroupSettings({
                   })
                 }
               >
-                {off ? <EyeOff size={14} /> : <Eye size={14} />}
+                {off ? <EyeOff size={13} /> : <Eye size={13} />}
               </button>
             </li>
           );
@@ -1541,7 +1541,7 @@ function RowTitle({
           title={t('database.addSubItem', { title: displayTitle(row) })}
           onClick={nest.onAdd}
         >
-          <Plus size={14} />
+          <Plus size={13} />
         </button>
       )}
       <button
@@ -1551,7 +1551,7 @@ function RowTitle({
         title={t('common.open')}
         onClick={() => openPage(row.id)}
       >
-        <Maximize2 size={14} />
+        <Maximize2 size={13} />
       </button>
     </div>
   );
@@ -1977,7 +1977,7 @@ function TableView({
                   aria-label={t('page.addAProperty')}
                   onClick={(event) => setAdding(event.currentTarget)}
                 >
-                  <Plus size={14} />
+                  <Plus size={13} />
                 </button>
               </th>
             )}
@@ -2321,7 +2321,7 @@ function BoardView({ dbId, database, view, rows, props, editable }: ViewProps) {
                 className="db-new-row"
                 onClick={() => newRowAndOpen(dbId, { [prop.id]: groupValue(prop, group.key), ...extra })}
               >
-                <Plus size={14} /> {t('database.new')}
+                <Plus size={13} /> {t('database.new')}
               </button>
             )}
           </section>
@@ -2411,7 +2411,7 @@ function CalendarView({ dbId, database, view, rows, editable }: Omit<ViewProps, 
           aria-label={t('database.previousMonth')}
           onClick={() => shift(-1)}
         >
-          <ChevronLeft size={16} />
+          <ChevronLeft size={15} />
         </button>
         <button
           type="button"
@@ -2426,7 +2426,7 @@ function CalendarView({ dbId, database, view, rows, editable }: Omit<ViewProps, 
           aria-label={t('database.nextMonth')}
           onClick={() => shift(1)}
         >
-          <ChevronRight size={16} />
+          <ChevronRight size={15} />
         </button>
         <span className="db-calendar-files">
           <button
@@ -2512,7 +2512,7 @@ function CalendarView({ dbId, database, view, rows, editable }: Omit<ViewProps, 
                   aria-label={t('database.newRowOn', { date: day.toLocaleDateString(dateLocale()) })}
                   onClick={() => newRowAndOpen(dbId, { [prop.id]: key })}
                 >
-                  <Plus size={14} />
+                  <Plus size={12} />
                 </button>
               )}
             </div>

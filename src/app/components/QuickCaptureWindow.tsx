@@ -66,7 +66,7 @@ export function QuickCaptureWindow() {
           {t('dialogs.captureWindowTitle')}
         </span>
         <span className="quick-capture-target" data-tauri-drag-region>
-          <CalendarDays size={14} /> {t('dialogs.captureWindowTarget')}
+          <CalendarDays size={13} /> {t('dialogs.captureWindowTarget')}
         </span>
       </header>
       <textarea

@@ -4,7 +4,6 @@
 
 .editor-loading {
   min-height: 40vh;
-  min-height: 40dvh;
 }
 
 .editor-surface {
@@ -19,7 +18,6 @@
   line-height: 1.7;
   color: var(--text);
   min-height: 40vh;
-  min-height: 40dvh;
   caret-color: var(--accent);
   word-wrap: break-word;
   white-space: pre-wrap;
@@ -34,7 +32,7 @@
 
 .font-mono .prose {
   font-family: var(--font-mono);
-  font-size: var(--text-md);
+  font-size: 14.5px;
   line-height: 1.75;
 }
 
@@ -112,7 +110,7 @@
   color: var(--accent-strong);
   text-decoration: none;
   background: var(--accent-soft);
-  border-radius: var(--radius-sm);
+  border-radius: 3px;
   padding: 0 0.22em;
   cursor: pointer;
   font-weight: 500;
@@ -140,7 +138,7 @@
 
 .prose pre {
   font-family: var(--font-mono);
-  font-size: var(--text-ui);
+  font-size: 13.5px;
   line-height: 1.6;
   background: var(--code-bg);
   border: 1px solid var(--border);
@@ -160,8 +158,8 @@
 
 /* sides are named by where a line starts, so a quote or a list in arabic or hebrew has them on the right */
 .prose blockquote {
-  margin-inline-start: 0;
-  margin-inline-end: 0;
+  margin-left: 0;
+  margin-right: 0;
   padding-inline-start: 1em;
   border-inline-start: 3px solid var(--border-strong);
   color: var(--text-muted);
@@ -327,7 +325,7 @@
 /* whole blocks picked by dragging in the margin */
 .prose .is-block-selected {
   background: var(--selection);
-  border-radius: var(--radius-sm);
+  border-radius: 4px;
 }
 
 /* a picture or a video covers its own background, so a picked one is ringed */
@@ -354,7 +352,7 @@
   z-index: 40;
   border: 1px solid var(--accent-line);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
-  border-radius: var(--radius-sm);
+  border-radius: 3px;
   pointer-events: none;
 }
 
@@ -366,7 +364,7 @@
 .prose .ProseMirror-selectednode {
   outline: 2px solid var(--accent-line);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  border-radius: 2px;
 }
 
 .prose p.is-empty::before,
@@ -429,7 +427,7 @@
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   padding: 3px;
   font-family: var(--font-ui);
   font-size: var(--text-sm);
@@ -440,7 +438,7 @@
   place-items: center;
   width: 30px;
   height: 28px;
-  border-radius: var(--radius-sm);
+  border-radius: 5px;
   color: var(--text-muted);
 }
 
@@ -457,7 +455,7 @@
 .text-tool {
   height: 28px;
   padding: 0 8px;
-  border-radius: var(--radius-sm);
+  border-radius: 5px;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -481,7 +479,7 @@
 /* the heading levels the toolbar's heading button opens, in a row in place of the other buttons */
 .heading-panel {
   display: flex;
-  gap: 2px;
+  gap: 1px;
 }
 
 .link-form {
@@ -495,7 +493,7 @@
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: 5px;
   background: var(--bg);
   outline: none;
 }
@@ -511,7 +509,7 @@
 .link-apply {
   height: 28px;
   padding: 0 10px;
-  border-radius: var(--radius-sm);
+  border-radius: 5px;
   background: var(--text);
   color: var(--bg);
   font-weight: 500;
@@ -562,7 +560,7 @@
   z-index: 1;
   padding: 10px 8px 4px;
   margin: 0 -6px;
-  padding-inline-start: 14px;
+  padding-left: 14px;
   background: var(--popover);
   font-size: var(--text-xs);
   font-weight: 550;
@@ -572,12 +570,12 @@
 .suggestion-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   min-height: 42px;
   padding: 5px 8px;
-  border-radius: var(--radius);
-  text-align: start;
+  border-radius: 7px;
+  text-align: left;
   color: var(--text);
 }
 
@@ -592,7 +590,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 7px;
   background: var(--surface);
   color: var(--text-muted);
 }
@@ -612,7 +610,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .suggestion-title {
@@ -623,7 +621,7 @@
 }
 
 .suggestion-description {
-  font-size: var(--text-xs);
+  font-size: 12px;
   color: var(--text-faint);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -633,7 +631,7 @@
 .suggestion-hint {
   flex: none;
   padding: 1px 6px;
-  border-radius: var(--radius-sm);
+  border-radius: 4px;
   background: var(--hover);
   color: var(--text-faint);
   font: 11px var(--font-mono);
@@ -646,7 +644,7 @@
   gap: 4px 12px;
   padding: 7px 12px;
   border-top: 1px solid var(--border);
-  font-size: var(--text-xs);
+  font-size: 11px;
   color: var(--text-faint);
   white-space: nowrap;
 }
@@ -654,10 +652,10 @@
 .suggestion-footer kbd {
   display: inline-block;
   min-width: 16px;
-  margin-inline-end: 2px;
+  margin-right: 2px;
   padding: 0 4px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: 4px;
   font: inherit;
   text-align: center;
 }
@@ -700,7 +698,6 @@
   display: block;
   max-width: 100%;
   max-height: 80vh;
-  max-height: 80dvh;
   margin: 0 auto;
   border-radius: var(--radius);
 }
@@ -716,7 +713,7 @@
   width: 6px;
   height: min(48px, 40%);
   transform: translateY(-50%);
-  border-radius: var(--radius-sm);
+  border-radius: 3px;
   background: rgba(0, 0, 0, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.8);
   cursor: ew-resize;
@@ -739,7 +736,7 @@
 }
 
 .prose .image-block.is-missing {
-  text-align: start;
+  text-align: left;
   padding: 14px 16px;
   font-family: var(--font-ui);
   font-size: var(--text-sm);
@@ -754,12 +751,12 @@
   font-size: 0.875em;
   line-height: 1.5;
   color: var(--text-muted);
-  text-align: start;
+  text-align: left;
   outline: none;
   cursor: text;
 }
 .prose .image-block.is-align-right .image-caption {
-  text-align: end;
+  text-align: right;
 }
 .prose .image-caption:empty::before {
   content: attr(data-placeholder);
@@ -778,7 +775,7 @@
   bottom: 8px;
   padding: 1px 6px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 4px;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
   font: 600 10px/16px var(--font-ui);
@@ -827,7 +824,7 @@
 .prose .file-block {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -907,7 +904,7 @@
   content: '';
   width: 7px;
   height: 7px;
-  border-inline-end: 1.75px solid currentColor;
+  border-right: 1.75px solid currentColor;
   border-bottom: 1.75px solid currentColor;
   transform: rotate(-45deg);
   transition: transform 120ms var(--ease);
@@ -993,7 +990,7 @@
 
 .find-match {
   background: var(--mark);
-  border-radius: var(--radius-sm);
+  border-radius: 2px;
 }
 
 .find-match.is-current {
@@ -1027,7 +1024,7 @@
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: 5px;
   background: var(--bg);
   outline: none;
 }
@@ -1038,7 +1035,7 @@
 
 .find-count {
   min-width: 64px;
-  text-align: end;
+  text-align: right;
   font-size: var(--text-sm);
   color: var(--text-faint);
   font-variant-numeric: tabular-nums;
@@ -1053,7 +1050,7 @@
 
 .prose.preview {
   min-height: 0;
-  font-size: var(--text-md);
+  font-size: 15px;
 }
 
 /* a paragraph other pages link to shows its ^id when hovered, the way it is written in the file */
@@ -1111,9 +1108,9 @@
 }
 .block-drag-ghost[data-count]::after {
   content: attr(data-count);
-  margin-inline-start: 8px;
+  margin-left: 8px;
   padding: 0 6px;
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   background: var(--accent);
   color: var(--accent-contrast, #fff);
   font-size: var(--text-xs);
@@ -1124,7 +1121,7 @@
   left: 0;
   z-index: 199;
   height: 3px;
-  border-radius: var(--radius-sm);
+  border-radius: 2px;
   background: var(--accent);
   pointer-events: none;
   will-change: transform;
@@ -1152,7 +1149,7 @@ html.is-dragging-blocks * {
 /* words kept picked while more are picked elsewhere with ctrl held, shown like the selection */
 .prose .is-extra-selection {
   background: var(--selection);
-  border-radius: var(--radius-sm);
+  border-radius: 2px;
 }
 
 /* the grip on top of a column, dragged left or right to put the column in another place */
@@ -1204,7 +1201,7 @@ html.is-dragging-blocks * {
 .column-divider::after {
   content: '';
   width: 2px;
-  border-radius: var(--radius-sm);
+  border-radius: 1px;
   background: var(--border-strong);
   transition: background-color 120ms var(--ease);
 }
@@ -1234,10 +1231,10 @@ html.is-resizing-columns * {
 
 /* a picture set to one side of the page */
 .prose .image-block.is-align-left {
-  text-align: start;
+  text-align: left;
 }
 .prose .image-block.is-align-right {
-  text-align: end;
+  text-align: right;
 }
 .prose .image-block.is-align-left img,
 .prose .image-block.is-align-right img {
@@ -1311,7 +1308,7 @@ html.is-resizing-columns * {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  border-radius: var(--radius-sm);
+  border-radius: 4px;
   transition: transform 80ms linear;
   cursor: zoom-in;
   user-select: none;
@@ -1331,7 +1328,7 @@ html.is-resizing-columns * {
   align-items: center;
   gap: 2px;
   padding: 4px 6px;
-  border-radius: var(--radius-lg);
+  border-radius: 10px;
   background: rgba(30, 30, 30, 0.92);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
   color: #fff;
@@ -1356,7 +1353,7 @@ html.is-resizing-columns * {
   min-width: 52px;
   padding: 4px 6px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: 6px;
   background: transparent;
   color: #fff;
   font: inherit;
@@ -1381,7 +1378,7 @@ html.is-resizing-columns * {
   z-index: 30;
   padding: 3px 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: 99px;
   background: var(--popover);
   box-shadow: var(--shadow-popover);
   color: var(--text-muted);

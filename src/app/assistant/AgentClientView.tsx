@@ -92,7 +92,7 @@ function ThoughtBlock({ text, showEmojis }: { text: string; showEmojis: boolean 
   return (
     <div className="acp-thought">
       <button type="button" className="acp-collapse-toggle" onClick={() => setOpen(!open)}>
-        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
         <span>
           {showEmojis ? '💭 ' : ''}
           {t('acp.thought')}
@@ -208,13 +208,13 @@ function ToolCallBlock({
     <div className={`acp-tool is-${item.status}`}>
       <div className="acp-tool-head">
         {running ? (
-          <Loader2 size={14} className="spin" />
+          <Loader2 size={13} className="spin" />
         ) : item.status === 'failed' ? (
-          <CircleAlert size={14} />
+          <CircleAlert size={13} />
         ) : item.terminalId ? (
-          <Terminal size={14} />
+          <Terminal size={13} />
         ) : (
-          <Wrench size={14} />
+          <Wrench size={13} />
         )}
         <span className="acp-tool-title">
           {emoji}
@@ -228,7 +228,7 @@ function ToolCallBlock({
             aria-label={t('acp.toggleToolOutput')}
             onClick={() => setShowOutput(!showOutput)}
           >
-            {showOutput ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            {showOutput ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
           </button>
         )}
       </div>
@@ -285,7 +285,7 @@ function PermissionCard({
           <span className="muted small">
             {item.status === 'approved' ? (
               <>
-                <Check size={14} /> {item.chosenOptionName || t('acp.allowed')}
+                <Check size={13} /> {item.chosenOptionName || t('acp.allowed')}
               </>
             ) : (
               item.chosenOptionName || t('acp.rejected')
@@ -478,7 +478,7 @@ export function AgentClientView({
       }}
     >
       <header className="assistant-header acp-header">
-        <Bot size={16} />
+        <Bot size={15} />
         <select
           className="acp-header-select"
           aria-label={t('acp.selectAgent')}
@@ -503,7 +503,7 @@ export function AgentClientView({
               });
             }}
           >
-            <FolderOpen size={14} />
+            <FolderOpen size={12} />
             <span>{cwdShort}</span>
           </button>
         )}
@@ -517,7 +517,7 @@ export function AgentClientView({
               aria-label={t('acp.sessionManager')}
               onClick={onOpenSessionManager}
             >
-              <Layers size={16} />
+              <Layers size={15} />
               {waitingElsewhere > 0 && <span className="acp-badge-dot" />}
             </button>
           )}
@@ -533,7 +533,7 @@ export function AgentClientView({
                 })
               }
             >
-              <Download size={16} />
+              <Download size={15} />
             </button>
           )}
           <button
@@ -556,7 +556,7 @@ export function AgentClientView({
               aria-label={t('assistant.assistantSettings')}
               onClick={onOpenSettings}
             >
-              <Settings size={16} />
+              <Settings size={15} />
             </button>
           )}
           {onClose && (
@@ -668,7 +668,7 @@ export function AgentClientView({
       {prefs.acpDebugMode && session && (
         <div className="acp-debug">
           <button type="button" className="acp-collapse-toggle" onClick={() => setShowDebug(!showDebug)}>
-            {showDebug ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            {showDebug ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
             <span>{t('acp.debugTitle', { count: session.debugLog.length })}</span>
           </button>
           {showDebug && (
@@ -709,7 +709,7 @@ export function AgentClientView({
                 aria-label={t('acp.removeItem', { name: m.title })}
                 onClick={() => setExplicitMentions((prev) => prev.filter((x) => x.id !== m.id))}
               >
-                <X size={14} />
+                <X size={11} />
               </button>
             </span>
           ))}
@@ -721,7 +721,7 @@ export function AgentClientView({
                 aria-label={t('acp.removeItem', { name: att.name })}
                 onClick={() => setAttachments((prev) => prev.filter((x) => x.id !== att.id))}
               >
-                <X size={14} />
+                <X size={11} />
               </button>
             </span>
           ))}

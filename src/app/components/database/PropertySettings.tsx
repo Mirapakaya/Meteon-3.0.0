@@ -473,7 +473,7 @@ export function PropertySettings({
                 onClose();
               }}
             >
-              <EyeOff size={14} /> {t('database.hide')}
+              <EyeOff size={13} /> {t('database.hide')}
             </button>
           </>
         )}
@@ -500,7 +500,7 @@ export function PropertySettings({
             onClose();
           }}
         >
-          <Trash2 size={14} /> {t('common.delete')}
+          <Trash2 size={13} /> {t('common.delete')}
         </button>
       </div>
     </Popover>
@@ -566,7 +566,7 @@ function OptionRow({
           onStep(event.key === 'ArrowUp' ? -1 : 1);
         }}
       >
-        <GripVertical size={14} />
+        <GripVertical size={13} />
       </button>
       <DraftInput
         type="text"
@@ -606,7 +606,7 @@ function OptionRow({
           }))
         }
       >
-        <X size={14} />
+        <X size={13} />
       </button>
     </li>
   );
@@ -700,7 +700,7 @@ function RelationShowProps({ dbId, prop }: { dbId: PageId; prop: PropDef }) {
                 }
               >
                 <span>{item.name}</span>
-                {on && <Check size={14} />}
+                {on && <Check size={13} />}
               </button>
             </li>
           );

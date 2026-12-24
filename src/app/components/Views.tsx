@@ -240,7 +240,7 @@ export function TasksView({ focus = null }: { focus?: CalendarFocus | null }) {
             <TasksCalendar mode={layout} tasks={all} state={state} focus={focus} />
           ) : shown.length === 0 ? (
             <div className="empty-state compact">
-              <CheckSquare size={24} strokeWidth={1.75} />
+              <CheckSquare size={24} strokeWidth={1.5} />
               <p>
                 {all.length === 0
                   ? t('tasks.emptyAll')
@@ -331,7 +331,7 @@ function CalendarsPanel({ tasks, state }: { tasks: TaskRef[]; state: WorkspaceSt
                 role="group"
                 aria-label={t('tasks.calendarRemindersFor', { name: calendar.name })}
               >
-                <Bell size={14} aria-hidden="true" />
+                <Bell size={13} aria-hidden="true" />
                 <span className="muted">{t('tasks.calendarReminders')}</span>
                 <ReminderOffsets
                   value={rules.feeds[feedKey(calendar)]?.default ?? []}
@@ -394,7 +394,7 @@ export function ArchiveView() {
           </header>
           {archived.length === 0 ? (
             <div className="empty-state compact">
-              <Archive size={24} strokeWidth={1.75} />
+              <Archive size={24} strokeWidth={1.5} />
               <p>{t('archive.emptyMessage')}</p>
             </div>
           ) : (
@@ -455,13 +455,13 @@ export function TrashView() {
             <p className="muted">{t('trash.subtitle')}</p>
             {trashed.length > 0 && (
               <button type="button" className="button danger" onClick={() => emptyTrash(trashed.length)}>
-                <Trash2 size={16} /> {t('trash.emptyTrashButton')}
+                <Trash2 size={15} /> {t('trash.emptyTrashButton')}
               </button>
             )}
           </header>
           {trashed.length === 0 ? (
             <div className="empty-state compact">
-              <Trash2 size={24} strokeWidth={1.75} />
+              <Trash2 size={24} strokeWidth={1.5} />
               <p>{t('trash.emptyMessage')}</p>
             </div>
           ) : (

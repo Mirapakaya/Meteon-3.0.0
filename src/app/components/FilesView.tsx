@@ -109,7 +109,7 @@ export function FilesView() {
           </header>
           {files !== null && shownFiles.length === 0 ? (
             <div className="empty-state compact">
-              <Paperclip size={24} strokeWidth={1.75} />
+              <Paperclip size={24} strokeWidth={1.5} />
               <p>{t('files.empty')}</p>
             </div>
           ) : (

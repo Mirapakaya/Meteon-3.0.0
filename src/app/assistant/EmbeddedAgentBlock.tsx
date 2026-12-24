@@ -80,7 +80,7 @@ export function EmbeddedAgentChat({ source }: { source: string }) {
           disabled={!prefs.assistant}
           onClick={() => setStarted(true)}
         >
-          <Bot size={14} /> {t('acp.startEmbedded')}
+          <Bot size={13} /> {t('acp.startEmbedded')}
         </button>
         {!prefs.assistant && <span className="acp-embedded-prompt-preview">{t('acp.needsAssistant')}</span>}
       </div>
@@ -135,7 +135,7 @@ export function EmbeddedAgentButton({ source }: { source: string }) {
         title={prefs.assistant ? undefined : t('acp.needsAssistant')}
         onClick={() => void trigger()}
       >
-        <Play size={14} /> {label}
+        <Play size={13} /> {label}
       </button>
       {prompt && <span className="acp-embedded-prompt-preview">{prompt}</span>}
     </div>

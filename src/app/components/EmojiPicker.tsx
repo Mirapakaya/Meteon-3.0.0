@@ -431,7 +431,7 @@ function MineGrid({ current, onPick }: { current: string | null; onPick: (icon: 
                 title={t('emoji.removeMine', { name: item.name })}
                 onClick={() => void removeCustomEmoji(item.name)}
               >
-                <X size={14} />
+                <X size={10} />
               </button>
             </span>
           );

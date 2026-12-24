@@ -174,7 +174,7 @@ export function TasksCalendar({
                   >
                     {reminded(event) && (
                       <Bell
-                        size={14}
+                        size={10}
                         className="calendar-chip-bell"
                         aria-label={t('tasks.eventHasReminders')}
                       />
@@ -286,7 +286,7 @@ function DayAgenda({
                     {event.title || t('tasks.untitledEvent')}
                     {reminded(event) && (
                       <Bell
-                        size={14}
+                        size={12}
                         className="calendar-chip-bell"
                         aria-label={t('tasks.eventHasReminders')}
                       />
@@ -353,7 +353,7 @@ function DayAgenda({
           aria-label={t('tasks.addForDay')}
           disabled={!draft.trim()}
         >
-          <Plus size={16} />
+          <Plus size={15} />
         </button>
       </form>
     </aside>

@@ -16,5 +16,4 @@
   var root = document.documentElement;
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
-  root.style.backgroundColor = theme === 'dark' ? '#16121f' : '#fbf9f5';
 })();

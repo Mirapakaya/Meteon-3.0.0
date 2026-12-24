@@ -38,7 +38,7 @@
 .prose .toc {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   margin: 10px 0;
   padding: 8px 0;
 }
@@ -46,7 +46,7 @@
   cursor: pointer;
 }
 .toc-item {
-  text-align: start;
+  text-align: left;
   color: var(--text-muted);
   padding: 3px 8px;
   border-radius: var(--radius-sm);
@@ -60,10 +60,10 @@
   color: var(--text);
 }
 .toc-2 {
-  padding-inline-start: 24px;
+  padding-left: 24px;
 }
 .toc-3 {
-  padding-inline-start: 40px;
+  padding-left: 40px;
 }
 .toc-empty {
   color: var(--text-faint);
@@ -76,7 +76,7 @@
 .date-mention {
   display: inline;
   padding: 1px 4px;
-  border-radius: var(--radius-sm);
+  border-radius: 4px;
   color: var(--accent-strong);
   font: inherit;
   font-weight: 500;
@@ -170,7 +170,7 @@
   font-weight: 600;
 }
 .base-view-name span {
-  margin-inline-start: 4px;
+  margin-left: 4px;
   color: var(--text-faint);
   font-weight: 400;
 }
@@ -185,7 +185,7 @@
 .base-table td {
   padding: 6px 10px;
   border: 1px solid var(--border);
-  text-align: start;
+  text-align: left;
   vertical-align: top;
 }
 .base-table th {
@@ -210,12 +210,12 @@
   font-weight: 600;
 }
 .base-card span {
-  margin-inline-end: 6px;
+  margin-right: 6px;
   color: var(--text-muted);
 }
 .base-list {
   margin: 0;
-  padding-inline-start: 20px;
+  padding-left: 20px;
 }
 .base-link {
   color: inherit;
@@ -295,8 +295,8 @@
   color: var(--accent);
 }
 .media-pdf .pdf-status {
-  margin-inline-start: auto;
-  font-size: var(--text-xs);
+  margin-left: auto;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .media-pdf .pdf-frame {
@@ -312,7 +312,7 @@
 /* pdf.js's highlight toolbar sits inside the page's text, whose letters are sized to the pdf, and its buttons
    would take that size and push their icons out of view */
 .media-pdf .editToolbar {
-  font-size: var(--text-sm);
+  font-size: 13px;
   line-height: normal;
 }
 .media-pdf.is-loading {
@@ -346,7 +346,7 @@
 }
 .pdf-full .pdf-name {
   display: block;
-  margin-inline-end: 8px;
+  margin-right: 8px;
 }
 .media-pdf.pdf-full .pdf-frame {
   flex: 1;
@@ -363,7 +363,7 @@
   z-index: 80;
   width: 280px;
   padding: 10px;
-  font-size: var(--text-sm);
+  font-size: 13px;
 }
 .pdf-note-dialog textarea {
   display: block;
@@ -371,7 +371,7 @@
   min-height: 84px;
   resize: vertical;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: 8px;
   padding: 6px 8px;
   background: var(--bg);
   color: var(--text);
@@ -451,7 +451,7 @@
   font-weight: 700;
   color: var(--text);
   padding: 2px 4px;
-  margin-inline-start: -4px;
+  margin-left: -4px;
   border-radius: var(--radius-sm);
 }
 .inline-database-title:hover {
@@ -567,7 +567,7 @@
     margin: 0 !important;
   }
   .page-cover {
-    border-radius: var(--radius-lg);
+    border-radius: 8px;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -663,7 +663,7 @@
   place-items: center;
   width: 18px;
   height: 18px;
-  border-radius: var(--radius-sm);
+  border-radius: 4px;
   color: var(--text-faint);
   opacity: 0;
 }
@@ -730,7 +730,7 @@ html.is-printing body {
   background: var(--code-bg);
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: var(--text-ui);
+  font-size: 13.5px;
   line-height: 1.65;
   padding: 16px 18px;
   tab-size: 2;
@@ -751,7 +751,7 @@ html.is-printing body {
   min-height: 160px;
   margin-top: 6px;
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-size: 12.5px;
   line-height: 1.6;
   resize: vertical;
 }
@@ -803,7 +803,7 @@ html.is-printing body {
   gap: 6px;
 }
 .db-column-head .muted {
-  margin-inline-start: auto;
+  margin-left: auto;
 }
 .db-column-dot {
   width: 8px;
@@ -825,7 +825,7 @@ html.is-printing body {
 .db-progress-bar {
   flex: 1;
   height: 5px;
-  border-radius: var(--radius-pill);
+  border-radius: 99px;
   background: var(--active);
   overflow: hidden;
 }
@@ -850,7 +850,7 @@ html.is-printing body {
   gap: 4px;
   max-width: 100%;
   padding: 0 6px 0 4px;
-  border-radius: var(--radius-sm);
+  border-radius: 5px;
   font-size: var(--text-sm);
   line-height: 1.6;
   color: var(--text);
@@ -880,9 +880,9 @@ html.is-printing body {
 .relation-chip-prop {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding-inline-start: 5px;
-  border-inline-start: 1px solid var(--border-strong);
+  gap: 3px;
+  padding-left: 5px;
+  border-left: 1px solid var(--border-strong);
   color: var(--text-muted);
   font-size: var(--text-xs);
   text-decoration: none;
@@ -908,7 +908,7 @@ html.is-printing body {
   width: 100%;
   padding: 5px 8px;
   border-radius: var(--radius-sm);
-  text-align: start;
+  text-align: left;
   font-size: var(--text-sm);
 }
 .relation-option:hover {
@@ -948,7 +948,7 @@ html.is-printing body {
 .formula-input {
   min-height: 132px;
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-size: 12.5px;
   resize: vertical;
 }
 .formula-help summary {
@@ -965,13 +965,13 @@ html.is-printing body {
   gap: 2px;
 }
 .formula-examples code {
-  font-size: var(--text-xs);
+  font-size: 11.5px;
 }
 
 .page-link .page-link-icon {
   width: 1.05em;
   height: 1.05em;
-  margin-inline-end: 4px;
+  margin-right: 4px;
   vertical-align: -0.15em;
 }
 
@@ -987,15 +987,15 @@ html.is-printing body {
 .prose .inline-database .db-table th,
 .prose .inline-database .db-table td {
   border-top: 0;
-  border-inline-start: 0;
-  border-inline-end: 1px solid var(--border);
+  border-left: 0;
+  border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   background: none;
   vertical-align: middle;
 }
 .prose .inline-database .db-table th:last-child,
 .prose .inline-database .db-table td:last-child {
-  border-inline-end: 0;
+  border-right: 0;
 }
 /* the colours the view's rules give rows and cells still show, see .db-table tr.has-tint */
 .prose .inline-database .db-table tr.has-tint > td,
@@ -1026,7 +1026,7 @@ html.is-printing body {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: var(--radius-lg);
+  border-radius: 8px;
   overflow: hidden;
   background: var(--bg-subtle, #000);
 }
@@ -1060,7 +1060,7 @@ html.is-printing body {
   max-width: 550px;
   padding: 14px 16px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: 12px;
   color: inherit;
   text-decoration: none;
 }
@@ -1072,7 +1072,7 @@ html.is-printing body {
 }
 .post-card-link {
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 .post-frame {
@@ -1113,7 +1113,7 @@ html.is-printing body {
   gap: 6px;
   min-width: 0;
   font-weight: inherit;
-  text-align: start;
+  text-align: left;
 }
 
 /* what the head of a group works out over its rows, a count unless the view picks another. with none picked
@@ -1144,7 +1144,7 @@ button.db-group-calc:hover {
   opacity: 1;
 }
 .db-column-head .db-group-calc {
-  margin-inline-start: auto;
+  margin-left: auto;
 }
 .db-group-chevron {
   color: var(--text-faint);
@@ -1163,13 +1163,13 @@ button.db-group-calc:hover {
   gap: 4px;
 }
 .db-group-list .chip {
-  margin-inline-end: auto;
+  margin-right: auto;
 }
 
 /* which of its views a database in a page shows */
 .inline-database-view {
-  margin-inline-start: auto;
-  margin-inline-end: 4px;
+  margin-left: auto;
+  margin-right: 4px;
   width: auto;
 }
 
@@ -1193,7 +1193,7 @@ button.db-group-calc:hover {
   min-width: 0;
   padding: 14px 16px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md, 8px);
   background: var(--bg);
 }
 .dashboard-tile.is-wide {
@@ -1265,13 +1265,13 @@ button.db-group-calc:hover {
 }
 .dashboard-hbar-track {
   height: 10px;
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   background: var(--hover);
 }
 .dashboard-hbar {
   display: block;
   height: 100%;
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
 }
 .dashboard-donut {
   display: flex;
@@ -1297,8 +1297,8 @@ button.db-group-calc:hover {
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-inline-end: 6px;
-  border-radius: var(--radius-pill);
+  margin-right: 6px;
+  border-radius: 999px;
 }
 .dashboard-line {
   width: 100%;
@@ -1379,7 +1379,7 @@ button.db-group-calc:hover {
   flex: none;
   width: 9px;
   height: 9px;
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
 }
 .db-chart-donut {
   display: flex;
@@ -1502,7 +1502,7 @@ button.db-group-calc:hover {
 }
 .bookmark-title {
   font-weight: 550;
-  font-size: var(--text-md);
+  font-size: var(--text-md, 15px);
 }
 .bookmark-description {
   color: var(--text-muted);
@@ -1516,7 +1516,7 @@ button.db-group-calc:hover {
 .link-mention {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 .bookmark-site {
   color: var(--text-faint);
@@ -1529,7 +1529,7 @@ button.db-group-calc:hover {
 /* a link drawn as a chip with its page's title */
 .link-mention {
   padding: 0 5px;
-  border-radius: var(--radius-sm);
+  border-radius: 4px;
   background: var(--hover);
   color: var(--text);
   text-decoration: none;
@@ -1587,7 +1587,7 @@ button.db-group-calc:hover {
 .site-icon img {
   width: 14px;
   height: 14px;
-  border-radius: var(--radius-sm);
+  border-radius: 3px;
   object-fit: contain;
 }
 /* a website that won't be shown in another page: what it is and a button to open it in the browser */
@@ -1610,7 +1610,7 @@ button.db-group-calc:hover {
 .web-embed-refused-text {
   max-width: 560px;
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: 13px;
 }
 
 /* a synced block whose block was deleted in its own page */
@@ -1623,7 +1623,7 @@ button.db-group-calc:hover {
 
 /* a group split again by a second property, its sub-groups set in under it, and a board's lanes */
 .db-subgroup {
-  margin-inline-start: 18px;
+  margin-left: 18px;
 }
 .db-subgroup .db-group-head {
   font-size: var(--text-sm);
@@ -1631,7 +1631,7 @@ button.db-group-calc:hover {
 .db-lanes {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 .db-lane > .db-group-head {
   margin-bottom: 6px;
@@ -1666,7 +1666,7 @@ button.db-group-calc:hover {
 }
 .db-total-kind {
   color: var(--muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-xs, 0.75rem);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -1731,7 +1731,7 @@ button.db-group-calc:hover {
   padding: 0;
   line-height: 14px;
   border-radius: 50%;
-  font-size: var(--text-sm);
+  font-size: 13px;
   opacity: 0;
 }
 .prose .tabs-item:hover .tabs-close,
@@ -1802,5 +1802,5 @@ button.db-group-calc:hover {
   display: block;
 }
 .prose .tabs-item:has(.tabs-close) .tabs-tab {
-  padding-inline-end: 20px;
+  padding-right: 20px;
 }

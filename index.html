@@ -7,33 +7,25 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f2ea" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#16121f" />
     <style>
-      html,
-      body,
-      #root {
+      :where(html, body, #root) {
         margin: 0;
         height: 100%;
-        background: #fbf9f5;
-        color: #16121f;
+        background: var(--bg, #fbf9f5);
+        color: var(--text, #16121f);
       }
       @media (prefers-color-scheme: dark) {
-        html:not([data-theme='light']),
-        html:not([data-theme='light']) body,
-        html:not([data-theme='light']) #root {
-          background: #16121f;
-          color: #f6f2ea;
+        :where(html:not([data-theme='light']), html:not([data-theme='light']) body, html:not([data-theme='light']) #root) {
+          background: var(--bg, #16121f);
+          color: var(--text, #f6f2ea);
         }
       }
-      html[data-theme='dark'],
-      html[data-theme='dark'] body,
-      html[data-theme='dark'] #root {
-        background: #16121f;
-        color: #f6f2ea;
+      :where(html[data-theme='dark'], html[data-theme='dark'] body, html[data-theme='dark'] #root) {
+        background: var(--bg, #16121f);
+        color: var(--text, #f6f2ea);
       }
-      html[data-theme='light'],
-      html[data-theme='light'] body,
-      html[data-theme='light'] #root {
-        background: #fbf9f5;
-        color: #16121f;
+      :where(html[data-theme='light'], html[data-theme='light'] body, html[data-theme='light'] #root) {
+        background: var(--bg, #fbf9f5);
+        color: var(--text, #16121f);
       }
     </style>
     <script src="./theme-init.js"></script>

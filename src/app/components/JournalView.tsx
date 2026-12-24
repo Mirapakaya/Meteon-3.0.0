@@ -85,7 +85,7 @@ export function JournalView() {
             <p className="muted">{t('journal.subtitle')}</p>
             <div className="templates-view-bar">
               <label className="search-field">
-                <Search size={20} strokeWidth={1.75} />
+                <Search size={18} strokeWidth={1.75} />
                 <input
                   type="search"
                   placeholder={t('journal.search')}
@@ -106,7 +106,7 @@ export function JournalView() {
                 aria-haspopup="dialog"
                 onClick={(event) => setCalendar(calendar ? null : event.currentTarget)}
               >
-                <CalendarDays size={16} />
+                <CalendarDays size={17} />
               </button>
               <button type="button" className="button primary" onClick={() => openToday()}>
                 {hasToday ? t('journal.openToday') : t('journal.writeToday')}
@@ -130,12 +130,12 @@ export function JournalView() {
           )}
           {notes.length === 0 ? (
             <div className="empty-state compact">
-              <BookOpen size={24} strokeWidth={1.75} />
+              <BookOpen size={24} strokeWidth={1.5} />
               <p>{t('journal.empty')}</p>
             </div>
           ) : groups.length === 0 ? (
             <div className="empty-state compact">
-              <Search size={24} strokeWidth={1.75} />
+              <Search size={24} strokeWidth={1.5} />
               <p>{t('journal.noMatch')}</p>
             </div>
           ) : (

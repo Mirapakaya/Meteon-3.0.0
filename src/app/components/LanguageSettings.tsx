@@ -136,7 +136,7 @@ function SpellLanguages() {
               aria-label={t('settings.language.removeLanguage', { language: languageName(code) })}
               onClick={() => void save(info.chosen.filter((item) => item !== code))}
             >
-              <X size={14} />
+              <X size={11} />
             </button>
           </span>
         ))}

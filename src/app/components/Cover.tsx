@@ -145,11 +145,11 @@ export function CoverPicker({
             })
           }
         >
-          <ImageIcon size={14} /> {t('page.useAnImage')}
+          <ImageIcon size={13} /> {t('page.useAnImage')}
         </button>
         {page.cover && (
           <button type="button" className="button small danger" onClick={() => pick(null)}>
-            <Trash2 size={14} /> {t('common.remove')}
+            <Trash2 size={13} /> {t('common.remove')}
           </button>
         )}
       </div>

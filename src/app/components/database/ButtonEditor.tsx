@@ -220,7 +220,7 @@ function StepTools({
             disabled={!onMove.up}
             onClick={() => onMove.up?.()}
           >
-            <ArrowUp size={14} />
+            <ArrowUp size={13} />
           </button>
           <button
             type="button"
@@ -230,7 +230,7 @@ function StepTools({
             disabled={!onMove.down}
             onClick={() => onMove.down?.()}
           >
-            <ArrowDown size={14} />
+            <ArrowDown size={13} />
           </button>
         </>
       )}
@@ -241,7 +241,7 @@ function StepTools({
         title={t('buttons.removeStep')}
         onClick={onRemove}
       >
-        <Trash2 size={14} />
+        <Trash2 size={13} />
       </button>
     </span>
   );

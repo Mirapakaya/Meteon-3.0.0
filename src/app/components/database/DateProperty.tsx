@@ -127,7 +127,7 @@ function DateValuePopover({
                 onClose();
               }}
             >
-              <X size={14} /> {t('common.clear')}
+              <X size={13} /> {t('common.clear')}
             </button>
           ) : null
         }
@@ -347,14 +347,14 @@ export function DateSettings({ dbId, prop }: { dbId: PageId; prop: PropDef }) {
         <span className="task-details-when task-reminders">
           {reminds.map((minutes) => (
             <span key={minutes} className="task-remind-chip">
-              <Bell size={14} /> {propRemindLabel(minutes)}
+              <Bell size={12} /> {propRemindLabel(minutes)}
               <button
                 type="button"
                 className="icon-button"
                 aria-label={t('tasks.remindRemove', { when: propRemindLabel(minutes) })}
                 onClick={() => setReminds(reminds.filter((each) => each !== minutes))}
               >
-                <X size={14} />
+                <X size={11} />
               </button>
             </span>
           ))}

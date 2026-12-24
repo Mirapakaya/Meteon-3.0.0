@@ -155,7 +155,7 @@ export function Grouped({
                         aria-expanded={subOpen}
                         onClick={() => toggle(subKey)}
                       >
-                        <ChevronRight size={14} className={`db-group-chevron${subOpen ? ' is-open' : ''}`} />
+                        <ChevronRight size={13} className={`db-group-chevron${subOpen ? ' is-open' : ''}`} />
                         <span className={`chip color-${sub.color}`}>{sub.label}</span>
                       </button>
                       <GroupCalcButton

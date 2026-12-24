@@ -109,7 +109,7 @@ export function FilterRuleEditor({
           />
         ))}
       <button type="button" className="icon-button tiny" aria-label={removeLabel} onClick={onRemove}>
-        <X size={14} />
+        <X size={13} />
       </button>
     </div>
   );

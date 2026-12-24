@@ -138,7 +138,7 @@ export function FindBar({ editor, seed, onClose }: Props) {
           aria-pressed={find.caseSensitive}
           onClick={() => update(query, find.regex, !find.caseSensitive)}
         >
-          <CaseSensitive size={16} />
+          <CaseSensitive size={15} />
         </button>
         <button
           type="button"
@@ -148,7 +148,7 @@ export function FindBar({ editor, seed, onClose }: Props) {
           aria-pressed={find.regex}
           onClick={() => update(query, !find.regex)}
         >
-          <Regex size={16} />
+          <Regex size={15} />
         </button>
         <button
           type="button"
@@ -156,7 +156,7 @@ export function FindBar({ editor, seed, onClose }: Props) {
           aria-label={t('editor.previousMatch')}
           onClick={() => step(-1)}
         >
-          <ChevronUp size={16} />
+          <ChevronUp size={15} />
         </button>
         <button
           type="button"
@@ -164,7 +164,7 @@ export function FindBar({ editor, seed, onClose }: Props) {
           aria-label={t('editor.nextMatch')}
           onClick={() => step(1)}
         >
-          <ChevronDown size={16} />
+          <ChevronDown size={15} />
         </button>
         <button
           type="button"
@@ -173,7 +173,7 @@ export function FindBar({ editor, seed, onClose }: Props) {
           aria-pressed={replacing}
           onClick={() => setReplacing((value) => !value)}
         >
-          <Replace size={16} />
+          <Replace size={15} />
         </button>
         <button
           type="button"
@@ -181,7 +181,7 @@ export function FindBar({ editor, seed, onClose }: Props) {
           aria-label={t('editor.closeFind')}
           onClick={close}
         >
-          <X size={16} />
+          <X size={15} />
         </button>
       </div>
       {replacing && (
@@ -261,7 +261,7 @@ export function FindBar({ editor, seed, onClose }: Props) {
               title={t('editor.replaceEveryMatch')}
               onClick={() => narrow({ from: '', to: '' })}
             >
-              <X size={14} />
+              <X size={13} />
             </button>
           )}
         </div>

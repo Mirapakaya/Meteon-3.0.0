@@ -118,7 +118,7 @@ export function LockedPage({ page }: { page: PageMeta }) {
         void unlock();
       }}
     >
-      <Lock size={28} strokeWidth={1.75} />
+      <Lock size={28} strokeWidth={1.5} />
       <p>{t('encrypt.lockedHint')}</p>
       <div className="locked-row">
         <input

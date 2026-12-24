@@ -36,7 +36,7 @@ export function PlaceLink({ value }: { value: PropValue }) {
       onClick={open}
       onKeyDown={(event) => event.key === 'Enter' && open(event)}
     >
-      <MapPin size={14} />
+      <MapPin size={12} />
       <span className="prop-place-text">{text}</span>
     </span>
   );
@@ -70,7 +70,7 @@ export function PlaceInput({
       >
         {text ? (
           <span className="prop-text prop-place" title={text}>
-            <MapPin size={14} />
+            <MapPin size={12} />
             <span className="prop-place-text">{text}</span>
           </span>
         ) : (
@@ -228,7 +228,7 @@ export function PlacePicker({
                   onMouseEnter={() => setActive(index)}
                   onClick={() => choose(choice)}
                 >
-                  <MapPin size={14} />
+                  <MapPin size={13} />
                   <span>
                     {choice.kind === 'typed'
                       ? t('database.placeUse', { address: choice.text })
@@ -250,7 +250,7 @@ export function PlacePicker({
             disabled={found?.status === 'searching'}
             onClick={() => void lookUp()}
           >
-            <Search size={14} /> {t('database.placeLookUp')}
+            <Search size={13} /> {t('database.placeLookUp')}
           </button>
           <p className="muted small" role="status">
             {found?.status === 'searching'
@@ -282,7 +282,7 @@ export function PlacePicker({
                 title={t('database.placeMapNotice')}
                 onClick={() => void showMap()}
               >
-                <MapIcon size={14} /> {t('database.placeShowMap')}
+                <MapIcon size={13} /> {t('database.placeShowMap')}
               </button>
             )
           ) : (
@@ -291,14 +291,14 @@ export function PlacePicker({
           <div className="place-buttons">
             {href && (
               <button type="button" className="button small" onClick={() => openExternal(href)}>
-                <ExternalLink size={14} /> {t('database.placeOpenInMaps')}
+                <ExternalLink size={13} /> {t('database.placeOpenInMaps')}
               </button>
             )}
             <button type="button" className="button small" onClick={() => void copy()}>
-              <Copy size={14} /> {t('database.placeCopy')}
+              <Copy size={13} /> {t('database.placeCopy')}
             </button>
             <button type="button" className="button small" onClick={() => save(null)}>
-              <X size={14} /> {t('database.clear')}
+              <X size={13} /> {t('database.clear')}
             </button>
           </div>
         </div>

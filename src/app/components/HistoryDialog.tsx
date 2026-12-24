@@ -135,7 +135,7 @@ export function HistoryDialog({ pageId }: { pageId: PageId }) {
         <p className="muted">{t('history.loadingVersions')}</p>
       ) : versions.length === 0 ? (
         <div className="empty-state compact">
-          <History size={24} strokeWidth={1.75} />
+          <History size={24} strokeWidth={1.5} />
           <p>{t('history.empty')}</p>
         </div>
       ) : (

@@ -165,14 +165,14 @@ export function PropertyDisplay({
     case 'checkbox':
       return (
         <span className="prop-check">
-          <Check size={14} /> {prop.name}
+          <Check size={12} /> {prop.name}
         </span>
       );
     // a formula that gives true is ticked like a checkbox property, false already shows nothing above
     case 'formula':
       return value === true ? (
         <span className="prop-check">
-          <Check size={14} /> {prop.name}
+          <Check size={12} /> {prop.name}
         </span>
       ) : (
         <span className="prop-text">{formatValue(prop, value)}</span>
@@ -459,7 +459,7 @@ export function PropertyInput({
               aria-label={t('editor.openLink')}
               onClick={() => openExternal(value)}
             >
-              <ExternalLink size={14} />
+              <ExternalLink size={13} />
             </button>
           )}
         </span>
@@ -1243,7 +1243,7 @@ function RelationPicker({
               >
                 <PageIcon page={page} />
                 <span>{title}</span>
-                {on && <Check size={14} />}
+                {on && <Check size={13} />}
               </button>
             </li>
           );

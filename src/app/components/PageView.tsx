@@ -167,7 +167,7 @@ export function PageView({ id, find, anchor }: { id: PageId; find: string | null
       <div className="view">
         <TopBar />
         <div className="empty-state">
-          <FileWarning size={28} strokeWidth={1.75} />
+          <FileWarning size={28} strokeWidth={1.5} />
           <h1>{t('page.pageNotFoundTitle')}</h1>
           <p>{t('page.pageNotFoundBody')}</p>
           <button type="button" className="button" onClick={() => navigate({ name: 'home' })}>
@@ -731,7 +731,7 @@ function FoldHeading({
   return (
     <h2 className="section-label">
       <button type="button" className="section-fold" aria-expanded={!folded} onClick={onToggle}>
-        <ChevronRight size={14} className={`section-fold-chevron${folded ? '' : ' is-open'}`} />
+        <ChevronRight size={13} className={`section-fold-chevron${folded ? '' : ' is-open'}`} />
         {children}
       </button>
     </h2>
@@ -812,7 +812,7 @@ function Backlinks({
                   onClick={() => openPage(source.id, title)}
                 >
                   <span className="link-row-title">
-                    {displayTitle(source)} <ArrowUpRight size={14} />
+                    {displayTitle(source)} <ArrowUpRight size={13} />
                   </span>
                   <span className="backlink-context">{context}</span>
                 </button>
@@ -837,7 +837,7 @@ function Backlinks({
               <li key={source.id}>
                 <button type="button" className="link-row backlink" onClick={() => openPage(source.id)}>
                   <span className="link-row-title">
-                    {displayTitle(source)} <ArrowUpRight size={14} />
+                    {displayTitle(source)} <ArrowUpRight size={13} />
                   </span>
                   {contexts[0] && <span className="backlink-context">{contexts[0]}</span>}
                 </button>
@@ -1009,7 +1009,7 @@ function Outline({ doc }: { doc: DocNode }) {
                 aria-label={folded.has(index) ? t('common.expand') : t('common.collapse')}
                 onClick={() => toggle(index)}
               >
-                <ChevronRight size={14} />
+                <ChevronRight size={12} />
               </button>
             )}
             <button type="button" className="outline-link" onClick={() => jump(index)}>

@@ -36,7 +36,7 @@ export function DailyNav({ page }: { page: PageMeta }) {
         }
         onClick={() => previous && openPage(previous.id)}
       >
-        <ChevronLeft size={16} />
+        <ChevronLeft size={15} />
         {previous && <span>{shortDate(previous.dailyDate!)}</span>}
       </button>
       <button
@@ -45,7 +45,7 @@ export function DailyNav({ page }: { page: PageMeta }) {
         aria-haspopup="dialog"
         onClick={(event) => setCalendar(calendar ? null : event.currentTarget)}
       >
-        <CalendarDays size={16} /> {key === today ? t('daily.today') : t('daily.calendar')}
+        <CalendarDays size={15} /> {key === today ? t('daily.today') : t('daily.calendar')}
       </button>
       <button
         type="button"
@@ -55,7 +55,7 @@ export function DailyNav({ page }: { page: PageMeta }) {
         onClick={() => next && openPage(next.id)}
       >
         {next && <span>{shortDate(next.dailyDate!)}</span>}
-        <ChevronRight size={16} />
+        <ChevronRight size={15} />
       </button>
       {key !== today && (
         <button type="button" className="button small daily-nav-today" onClick={() => openToday()}>

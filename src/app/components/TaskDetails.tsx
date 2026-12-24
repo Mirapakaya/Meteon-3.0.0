@@ -499,10 +499,10 @@ export function TaskDetails({ task, onClose }: { task: TaskRef; onClose: () => v
             className="button small"
             onClick={() => openPage(task.pageId, null, `task:${task.index}`)}
           >
-            <ExternalLink size={14} /> {t('tasks.openIn', { title: page ? displayTitle(page) : '' })}
+            <ExternalLink size={13} /> {t('tasks.openIn', { title: page ? displayTitle(page) : '' })}
           </button>
           <button type="button" className="button small" onClick={makePage}>
-            <FilePlus2 size={14} /> {t('tasks.createPage')}
+            <FilePlus2 size={13} /> {t('tasks.createPage')}
           </button>
           <span className="task-details-actions">
             <button type="button" className="button" onClick={onClose}>

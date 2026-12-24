@@ -165,7 +165,7 @@ export function ReviewView({ deck }: { deck: PageId | null }) {
 
           {cards.length === 0 ? (
             <section className="review-empty">
-              <GraduationCap size={28} strokeWidth={1.75} />
+              <GraduationCap size={28} strokeWidth={1.5} />
               <h2>{t('review.emptyTitle')}</h2>
               <p className="muted">{t('review.emptyHelp')}</p>
               <code className="review-example">{t('review.emptyExample')}</code>
@@ -173,11 +173,11 @@ export function ReviewView({ deck }: { deck: PageId | null }) {
             </section>
           ) : !current ? (
             <section className="review-empty">
-              <PartyPopper size={28} strokeWidth={1.75} />
+              <PartyPopper size={28} strokeWidth={1.5} />
               <h2>{done > 0 ? tp('review.allDone', done) : t('review.nothingDue')}</h2>
               {next ? (
                 <p className="muted review-next">
-                  <CalendarClock size={16} />{' '}
+                  <CalendarClock size={15} />{' '}
                   {describeDay(next.day) === t('review.intervals.tomorrow').toLowerCase()
                     ? tp('review.cardsDueTomorrow', next.count)
                     : tp('review.cardsDueDay', next.count, { day: describeDay(next.day) })}
@@ -196,7 +196,7 @@ export function ReviewView({ deck }: { deck: PageId | null }) {
                     title={t('review.openCardPage')}
                     onClick={() => openPage(source.id, current.front)}
                   >
-                    {displayTitle(source)} <ArrowUpRight size={14} />
+                    {displayTitle(source)} <ArrowUpRight size={13} />
                   </button>
                 )}
                 <p className="review-front">{current.front}</p>

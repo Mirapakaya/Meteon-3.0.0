@@ -32,7 +32,7 @@ export function TagsView() {
           </header>
           {tags.length === 0 ? (
             <div className="empty-state compact">
-              <Hash size={24} strokeWidth={1.75} />
+              <Hash size={24} strokeWidth={1.5} />
               <p>{t('tags.empty')}</p>
             </div>
           ) : (
@@ -203,7 +203,7 @@ export function PageTags({ page, editable }: { page: PageMeta; editable: boolean
               aria-label={t('tags.removeTag', { tag })}
               onClick={() => save(page.tags.filter((item) => item !== tag))}
             >
-              <X size={14} />
+              <X size={11} />
             </button>
           )}
         </span>
@@ -272,7 +272,7 @@ export function PageTags({ page, editable }: { page: PageMeta; editable: boolean
           </span>
         ) : (
           <button type="button" className="add-tag" onClick={() => setAdding(true)}>
-            <Plus size={14} /> {page.tags.length ? t('page.tag') : t('page.addTag')}
+            <Plus size={12} /> {page.tags.length ? t('page.tag') : t('page.addTag')}
           </button>
         ))}
       {colouring && (

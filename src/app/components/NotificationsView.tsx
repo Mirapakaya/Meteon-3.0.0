@@ -123,7 +123,7 @@ export function NotificationsView() {
           </header>
           {entries.length === 0 ? (
             <div className="empty-state compact">
-              <Bell size={24} strokeWidth={1.75} />
+              <Bell size={24} strokeWidth={1.5} />
               <p>{t('notifications.empty')}</p>
             </div>
           ) : (
@@ -195,7 +195,7 @@ export function NotificationsView() {
                           title={t('notifications.dismiss')}
                           onClick={() => dismissNotification(entry.id)}
                         >
-                          <X size={16} />
+                          <X size={15} />
                         </button>
                       </div>
                     </li>

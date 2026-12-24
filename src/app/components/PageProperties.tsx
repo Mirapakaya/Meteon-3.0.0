@@ -217,7 +217,7 @@ export function PageProperties({
                   title={t('properties.makeColumn')}
                   onClick={() => addColumnsFromPages(database.id, [key])}
                 >
-                  <Columns3 size={14} />
+                  <Columns3 size={13} />
                 </button>
               )}
               <button
@@ -230,7 +230,7 @@ export function PageProperties({
                   setExtra(rest);
                 }}
               >
-                <X size={14} />
+                <X size={13} />
               </button>
             </span>
           )}
@@ -524,7 +524,7 @@ function ExtraValue({
       title={t('editor.openLink')}
       onClick={() => openUrl(address)}
     >
-      <ExternalLink size={14} />
+      <ExternalLink size={12} />
     </button>
   );
   if (type === 'url' && typeof value === 'string' && value.trim() && (editingUrl || autoFocus))
@@ -563,7 +563,7 @@ function ExtraValue({
             title={t('properties.editLink')}
             onClick={() => setEditingUrl(true)}
           >
-            <Pencil size={14} />
+            <Pencil size={12} />
           </button>
         )}
       </span>
@@ -728,7 +728,7 @@ function ExtraOptionPicker({
               title={t('tags.colour', { tag: option })}
               onClick={(event) => setColouring({ name: option, at: event.currentTarget })}
             >
-              <Palette size={14} />
+              <Palette size={13} />
             </button>
           </li>
         ))}
