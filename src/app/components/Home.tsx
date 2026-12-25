@@ -5,7 +5,7 @@ import { activityWeeks, dayLabel, onThisDay, rediscover, streak, totalWords } fr
 import { docToPlainText } from '../../core/doc';
 import { displayTitle } from '../../core/model';
 import type { PageMeta, WorkspaceState } from '../../core/model';
-import { ancestorsOf, childrenOf, livePages } from '../../core/tree';
+import { childrenOf, livePages } from '../../core/tree';
 import { openAssistant } from '../assistant/open';
 import { importMarkdown } from '../importFiles';
 import { createPage, openToday } from '../operations';
@@ -22,7 +22,6 @@ import { getSession, useWorkspace } from '../workspace';
 import { useCover } from './Cover';
 import { dateLocale, tp, useTranslation } from '../i18n';
 import type { TranslationKey } from '../i18n';
-import { relativeTime } from './primitives';
 import { PageIcon } from './Sidebar';
 import { TopBar } from './TopBar';
 import { TaskList } from './Views';
@@ -55,30 +54,20 @@ function greeting(date: Date, t: (key: TranslationKey) => string): string {
   return t('home.greetings.evening');
 }
 
-function PageCard({ page }: { page: PageMeta }) {
-  const state = useWorkspace();
+function RecentCard({ page }: { page: PageMeta }) {
   const { className, image } = useCover(page.cover);
-  const path = ancestorsOf(state.pages, page.id).reverse().map(displayTitle).join(' / ');
   return (
-    <button type="button" className={`home-card${page.cover ? ' has-cover' : ''}`} onClick={() => openPage(page.id)}>
+    <button type="button" className={`recent-tile${page.cover ? ' has-cover' : ''}`} onClick={() => openPage(page.id)}>
       {page.cover && (
         <span
-          className={`home-card-cover ${className}`}
+          className={`recent-tile-cover ${className}`}
           style={image ? { backgroundImage: `url("${image}")` } : undefined}
         />
       )}
-      <span className="home-card-row">
-        <span className="home-card-icon">
-          <PageIcon page={page} />
-        </span>
-        <span className="home-card-body">
-          <span className="home-card-title">{displayTitle(page)}</span>
-          <span className="home-card-meta">
-            {path ? `${path} · ` : ''}
-            {relativeTime(Math.max(page.updatedAt, page.lastOpenedAt ?? 0))}
-          </span>
-        </span>
+      <span className="recent-tile-icon">
+        <PageIcon page={page} />
       </span>
+      <span className="recent-tile-title">{displayTitle(page)}</span>
     </button>
   );
 }
@@ -207,6 +196,14 @@ function MobileHome() {
         .sort((a, b) => displayTitle(a).localeCompare(displayTitle(b))),
     [live],
   );
+  const mobileRecent = useMemo(
+    () =>
+      [...live]
+        .filter((page) => page.kind !== 'journal' && page.kind !== 'templates')
+        .sort((a, b) => Math.max(b.lastOpenedAt ?? 0, b.updatedAt) - Math.max(a.lastOpenedAt ?? 0, a.updatedAt))
+        .slice(0, 6),
+    [live],
+  );
   const rootPages = useMemo(
     () =>
       childrenOf(state.pages, null).filter(
@@ -280,6 +277,18 @@ function MobileHome() {
       </header>
 
       <div className="page-scroll mhome-scroll">
+        {mobileRecent.length > 0 && (
+          <section className="mhome-section mhome-recent-section">
+            <div className="mhome-section-head">
+              <span className="mhome-section-label">Recently visited</span>
+            </div>
+            <div className="recent-strip">
+              {mobileRecent.map((page) => (
+                <RecentCard key={page.id} page={page} />
+              ))}
+            </div>
+          </section>
+        )}
         {favorites.length > 0 && (
           <section className="mhome-section">
             <div className="mhome-section-head">
@@ -468,115 +477,111 @@ function DesktopHome() {
         <span className="topbar-title">{t('home.title')}</span>
       </TopBar>
       <div className="page-scroll">
-        <div className="home">
-          <header className="home-header">
-            <div className="home-hello">
-              <p className="home-date">
-                {now.toLocaleDateString(locale, {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                })}
-              </p>
-              <h1 className="home-greeting">
-                {greeting(now, t)}
-                {prefs.name ? `, ${prefs.name}` : ''}.
-              </h1>
-            </div>
-            {!prefs.hiddenModules.includes('daily') && (
-              <button type="button" className="button primary home-today" onClick={() => openToday()}>
-                <CalendarDays size={15} /> {t('home.todayNote')}
-              </button>
-            )}
+        <div className="home home-unified">
+          <header className="home-hero">
+            <span className="home-hero-badge" aria-hidden="true">
+              <Sparkles size={18} strokeWidth={1.75} />
+            </span>
+            <h1 className="home-greeting">
+              {greeting(now, t)}
+              {prefs.name ? `, ${prefs.name}` : ''}
+            </h1>
           </header>
 
           <form
-            className="home-ask-bar"
+            className="home-composer"
             onSubmit={(event) => {
               event.preventDefault();
               submitAsk();
             }}
           >
-            <span className="home-ask-badge" aria-hidden="true">
-              <Sparkles size={16} strokeWidth={1.85} />
-            </span>
             <input
               type="text"
               value={askText}
               onChange={(event) => setAskText(event.target.value)}
-              placeholder="Ask, search, or make anything..."
+              placeholder="Ask or find anything from your workspace..."
               aria-label="Ask Assistant"
             />
-            <button
-              type="submit"
-              className="home-ask-send"
-              aria-label="Ask Assistant"
-              title="Open Assistant"
-            >
-              <ArrowUp size={15} strokeWidth={2} />
-            </button>
+            <div className="home-composer-bar">
+              <div className="home-composer-chips">
+                <span className="home-composer-mode">
+                  <Sparkles size={13} strokeWidth={1.75} /> Ask
+                </span>
+                {!prefs.hiddenModules.includes('daily') && (
+                  <button type="button" className="home-composer-chip" onClick={() => openToday()}>
+                    <CalendarDays size={13} strokeWidth={1.75} /> {t('home.todayNote')}
+                  </button>
+                )}
+                <button type="button" className="home-composer-chip" onClick={() => createPage()}>
+                  <Plus size={13} strokeWidth={1.75} /> New page
+                </button>
+              </div>
+              <button
+                type="submit"
+                className="home-ask-send"
+                aria-label="Ask Assistant"
+                title="Open Assistant"
+              >
+                <ArrowUp size={15} strokeWidth={2} />
+              </button>
+            </div>
           </form>
 
-          <div className="home-inline-stats" aria-label="Workspace summary">
-            <span className="home-inline-pill">
-              <Flame size={14} strokeWidth={1.75} />
-              <strong>{days}</strong> {t('home.writingStreak')}
-            </span>
-            <span className="home-inline-pill">
-              <FileText size={14} strokeWidth={1.75} />
-              <strong>{live.length.toLocaleString()}</strong> {live.length === 1 ? t('home.pageSingle') : t('home.pagePlural')}
-            </span>
-            <span className="home-inline-pill">
-              <PenLine size={14} strokeWidth={1.75} />
-              <strong>{words.toLocaleString()}</strong> {words === 1 ? t('home.wordSingle') : t('home.wordPlural')}
-            </span>
-            <button
-              type="button"
-              className="home-inline-pill is-link"
-              onClick={() => navigate({ name: 'tasks' })}
-            >
-              <CircleCheckBig size={14} strokeWidth={1.75} />
-              <strong>{openTasks.length}</strong> {openTasks.length === 1 ? t('home.openTaskSingle') : t('home.openTaskPlural')}
-            </button>
-          </div>
+          {live.length === 0 ? (
+            <section className="home-empty">
+              <h2>{t('home.emptyVaultTitle')}</h2>
+              <p>{t('home.emptyVaultBody')}</p>
+              <div className="button-row">
+                <button type="button" className="button primary" onClick={() => createPage()}>
+                  <Plus size={15} /> {t('home.createPageButton')}
+                </button>
+                <button type="button" className="button" onClick={() => void importMarkdown()}>
+                  <FileUp size={15} /> {t('home.importButton')}
+                </button>
+              </div>
+            </section>
+          ) : (
+            <section className="home-section" aria-labelledby="recent-heading">
+              <h2 id="recent-heading" className="section-label">
+                Recently visited
+              </h2>
+              <div className="recent-strip">
+                {recent.map((page) => (
+                  <RecentCard key={page.id} page={page} />
+                ))}
+              </div>
+            </section>
+          )}
 
-          {/* what was written lately beside the tasks still open, when there is room for both */}
-          <div className={`home-columns${openTasks.length > 0 && live.length > 0 ? ' has-tasks' : ''}`}>
-            {live.length === 0 ? (
-              <section className="home-empty">
-                <h2>{t('home.emptyVaultTitle')}</h2>
-                <p>{t('home.emptyVaultBody')}</p>
-                <div className="button-row">
-                  <button type="button" className="button primary" onClick={() => createPage()}>
-                    <Plus size={15} /> {t('home.createPageButton')}
-                  </button>
-                  <button type="button" className="button" onClick={() => void importMarkdown()}>
-                    <FileUp size={15} /> {t('home.importButton')}
-                  </button>
-                </div>
-              </section>
-            ) : (
-              <section className="home-section" aria-labelledby="recent-heading">
-                <h2 id="recent-heading" className="section-label">
-                  {t('home.jumpBackIn')}
-                </h2>
-                <div className="home-cards">
-                  {recent.map((page) => (
-                    <PageCard key={page.id} page={page} />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {openTasks.length > 0 && (
-              <section className="home-section home-tasks" aria-labelledby="tasks-heading">
+          {openTasks.length > 0 && (
+            <section className="home-section home-tasks-panel" aria-labelledby="tasks-heading">
+              <div className="home-tasks-head">
                 <h2 id="tasks-heading" className="section-label">
                   {t('home.openTasks')} <span className="section-count">{openTasks.length}</span>
                 </h2>
+                <button type="button" className="home-tasks-all" onClick={() => navigate({ name: 'tasks' })}>
+                  View all
+                </button>
+              </div>
+              <div className="home-tasks-card">
                 <TaskList tasks={openTasks.slice(0, 6)} state={state} />
-              </section>
-            )}
+              </div>
+            </section>
+          )}
+
+          <div className="home-inline-stats quiet" aria-label="Workspace summary">
+            <span className="home-inline-pill">
+              <Flame size={13} strokeWidth={1.75} />
+              <strong>{days}</strong> {t('home.writingStreak')}
+            </span>
+            <span className="home-inline-pill">
+              <FileText size={13} strokeWidth={1.75} />
+              <strong>{live.length.toLocaleString()}</strong> {live.length === 1 ? t('home.pageSingle') : t('home.pagePlural')}
+            </span>
+            <span className="home-inline-pill">
+              <PenLine size={13} strokeWidth={1.75} />
+              <strong>{words.toLocaleString()}</strong> {words === 1 ? t('home.wordSingle') : t('home.wordPlural')}
+            </span>
           </div>
 
           <section className="home-section" aria-labelledby="activity-heading">
