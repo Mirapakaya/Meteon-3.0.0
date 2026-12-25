@@ -298,7 +298,7 @@ export function PageView({ id, find, anchor }: { id: PageId; find: string | null
         {page.kind !== 'database' && !unreadable && outlineShown(prefs, page.id) && <Outline doc={doc} />}
         <CoverBanner page={page} editable={!trashed && !reading} />
         <article
-          className={`page font-${prefs.font} width-${prefs.pageWidths[page.id] ?? prefs.width}${page.cover ? ' has-cover' : ''}${hasSide && !unreadable ? ' has-side' : ''}`}
+          className={`page font-${prefs.pageFonts[page.id] ?? prefs.font} width-${prefs.pageWidths[page.id] ?? prefs.width}${prefs.pageSmallText[page.id] ? ' is-small-text' : ''}${prefs.pageLocks[page.id] ? ' is-locked' : ''}${page.cover ? ' has-cover' : ''}${hasSide && !unreadable ? ' has-side' : ''}`}
         >
           {!trashed && <ConflictBanner id={id} />}
           {page.icon && (

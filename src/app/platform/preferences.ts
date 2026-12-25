@@ -120,6 +120,9 @@ export interface Preferences {
   canvasSizes: Record<string, CanvasSize>;
   // pages shown wider or narrower than the width set for every page
   pageWidths: Record<string, PageWidth>;
+  pageLocks: Record<string, boolean>;
+  pageSmallText: Record<string, boolean>;
+  pageFonts: Record<string, 'sans' | 'serif' | 'mono'>;
   // pages that leave out the On this page list of headings
   hiddenOutlines: string[];
   // whether long pages show their outline beside them unless turned off for one, off shows it only on the
@@ -232,6 +235,9 @@ const OF_PAGES = [
   'foldedSections',
   'canvasSizes',
   'pageWidths',
+  'pageLocks',
+  'pageSmallText',
+  'pageFonts',
   'hiddenOutlines',
   'shownOutlines',
   'reminders',
@@ -267,6 +273,9 @@ const defaults: Preferences = {
   name: '',
   canvasSizes: {},
   pageWidths: {},
+  pageLocks: {},
+  pageSmallText: {},
+  pageFonts: {},
   hiddenOutlines: [],
   outlines: true,
   shownOutlines: [],
@@ -471,6 +480,18 @@ function read(): Preferences {
       hiddenOutlines: Array.isArray(parsed.hiddenOutlines)
         ? parsed.hiddenOutlines.filter((id): id is string => typeof id === 'string').slice(0, 2000)
         : [],
+      pageLocks:
+        parsed.pageLocks && typeof parsed.pageLocks === 'object'
+          ? (parsed.pageLocks as Record<string, boolean>)
+          : {},
+      pageSmallText:
+        parsed.pageSmallText && typeof parsed.pageSmallText === 'object'
+          ? (parsed.pageSmallText as Record<string, boolean>)
+          : {},
+      pageFonts:
+        parsed.pageFonts && typeof parsed.pageFonts === 'object'
+          ? (parsed.pageFonts as Record<string, 'sans' | 'serif' | 'mono'>)
+          : {},
       pageWidths: Object.fromEntries(
         Object.entries(parsed.pageWidths ?? {})
           .filter(([, width]) => PAGE_WIDTHS.includes(width as PageWidth))

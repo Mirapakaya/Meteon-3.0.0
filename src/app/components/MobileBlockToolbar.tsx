@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useKeyboardOpen } from '../platform/breakpoints';
 import { useRoute } from '../router';
-import { undoRedo } from '../workspace';
+import { undoRedo } from '../editor/commits';
 
 function exec(cmd: string, value?: string) {
   try {
