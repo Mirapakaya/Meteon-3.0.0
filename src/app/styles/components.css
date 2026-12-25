@@ -1624,3 +1624,155 @@
   background: var(--surface);
   border-radius: 999px;
 }
+
+/* === Reference Polish Pass (v2.8.1) === */
+/* Subtle top tint band on Recent cards with icon overlapping cleanly (matches 0540) */
+.recent-tile.has-cover {
+  padding-top: 22px;
+  min-height: 108px;
+  background: var(--popover);
+}
+
+:root[data-theme='dark'] .recent-tile.has-cover {
+  background: #252525;
+}
+
+.recent-tile-band {
+  background: rgba(55, 53, 47, 0.055);
+}
+
+:root[data-theme='dark'] .recent-tile-band {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.recent-tile-cover {
+  height: 36px;
+}
+
+.recent-tile-icon {
+  width: 28px;
+  height: 28px;
+  margin-top: 0;
+  border-radius: 7px;
+  background: transparent;
+}
+
+/* Soft-tinted Select / Status pills with subtle leading dot (matches 0400) */
+.chip[class*="color-"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  background: color-mix(in srgb, var(--tint, #787774) 16%, transparent) !important;
+  color: var(--tint-text, var(--text)) !important;
+  border: 0 !important;
+}
+
+:root[data-theme='dark'] .chip[class*="color-"] {
+  background: color-mix(in srgb, var(--tint, #a3a3a0) 22%, transparent) !important;
+}
+
+.chip[class*="color-"]::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.78;
+}
+
+/* Single crisp grouped rounded container for phone Settings index (matches 0320 / 0560) */
+@media (max-width: 699px) {
+  .settings-dialog.is-phone-index::before,
+  .assistant-panel::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(15, 15, 15, 0.16);
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  :root[data-theme='dark'] .settings-dialog.is-phone-index::before,
+  :root[data-theme='dark'] .assistant-panel::before {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .settings-dialog.is-phone-index .settings-nav-head {
+    padding-top: 12px !important;
+  }
+
+  .settings-dialog.is-phone-index .settings-nav-group {
+    display: flex;
+    flex-direction: column;
+    background: var(--popover);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .settings-dialog.is-phone-index .settings-nav-item {
+    min-height: 50px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  .settings-dialog.is-phone-index .settings-nav-item:last-child {
+    border-bottom: 0 !important;
+  }
+
+  .settings-dialog.is-phone-index .settings-nav-item:active {
+    background: var(--hover) !important;
+  }
+
+  .assistant-header {
+    padding-top: 12px !important;
+    height: 60px !important;
+  }
+}
+
+/* Floating menus, popovers & dark toast card (matches 0540 / 0080 / 0360) */
+.menu,
+.popover {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 12px rgba(15, 15, 15, 0.08), 0 14px 34px rgba(15, 15, 15, 0.12);
+}
+
+.menu {
+  padding: 6px;
+}
+
+.menu-item {
+  border-radius: 8px;
+}
+
+.toast {
+  border-radius: 14px;
+  background: #2a2a29;
+  color: #f6f6f4;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+/* Desktop Settings nav group inherits clean layout */
+@media (min-width: 700px) {
+  .settings-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+}

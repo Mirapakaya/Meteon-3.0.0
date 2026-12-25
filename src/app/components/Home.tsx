@@ -57,13 +57,11 @@ function greeting(date: Date, t: (key: TranslationKey) => string): string {
 function RecentCard({ page }: { page: PageMeta }) {
   const { className, image } = useCover(page.cover);
   return (
-    <button type="button" className={`recent-tile${page.cover ? ' has-cover' : ''}`} onClick={() => openPage(page.id)}>
-      {page.cover && (
-        <span
-          className={`recent-tile-cover ${className}`}
-          style={image ? { backgroundImage: `url("${image}")` } : undefined}
-        />
-      )}
+    <button type="button" className="recent-tile has-cover" onClick={() => openPage(page.id)}>
+      <span
+        className={`recent-tile-cover${page.cover ? ` ${className}` : ' recent-tile-band'}`}
+        style={image ? { backgroundImage: `url("${image}")` } : undefined}
+      />
       <span className="recent-tile-icon">
         <PageIcon page={page} />
       </span>
