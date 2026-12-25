@@ -1,13 +1,16 @@
-import { CalendarDays, CircleCheckBig, FileText, FileUp, Flame, PenLine, Plus, Shuffle } from 'lucide-react';
-import { useMemo } from 'react';
+import { BookOpen, CalendarDays, ChevronDown, ChevronRight, CircleCheckBig, FileText, FileUp, Flame, FolderOpen, GitBranch, GraduationCap, Hash, Home as HomeIcon, Inbox, LayoutTemplate, PenLine, Plus, Settings, Shuffle, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { collectTasks } from '../../core/tasks';
 import { activityWeeks, dayLabel, onThisDay, rediscover, streak, totalWords } from '../../core/insights';
 import { docToPlainText } from '../../core/doc';
 import { displayTitle } from '../../core/model';
 import type { PageMeta, WorkspaceState } from '../../core/model';
-import { ancestorsOf, livePages } from '../../core/tree';
+import { ancestorsOf, childrenOf, livePages } from '../../core/tree';
 import { importMarkdown } from '../importFiles';
 import { createPage, openToday } from '../operations';
+import { useUnreadCount } from '../notifications';
+import { useViewportTier } from '../platform/breakpoints';
+import { openDialog } from '../ui';
 import { getPreferences, usePreferences } from '../platform/preferences';
 import { navigate, openPage } from '../router';
 import { getSession, useWorkspace } from '../workspace';
@@ -129,7 +132,250 @@ function Heatmap({ activity, locale }: { activity: Record<string, number>; local
   );
 }
 
+
+function MobilePageRow({
+  page,
+  state,
+  depth = 0,
+}: {
+  page: PageMeta;
+  state: WorkspaceState;
+  depth?: number;
+}) {
+  const kids = childrenOf(state.pages, page.id).filter(
+    (item) => item.kind !== 'journal' && item.kind !== 'templates',
+  );
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className="mhome-row" style={{ paddingInlineStart: 16 + depth * 18 }}>
+        {kids.length > 0 ? (
+          <button
+            type="button"
+            className="mhome-chevron"
+            aria-label={open ? 'Collapse' : 'Expand'}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <ChevronDown size={16} strokeWidth={1.75} /> : <ChevronRight size={16} strokeWidth={1.75} />}
+          </button>
+        ) : (
+          <span className="mhome-chevron-gap" aria-hidden="true" />
+        )}
+        <button type="button" className="mhome-row-main" onClick={() => openPage(page.id)}>
+          <span className="mhome-row-icon">
+            <PageIcon page={page} open={open} />
+          </span>
+          <span className="mhome-row-title">{displayTitle(page)}</span>
+        </button>
+      </div>
+      {open &&
+        kids.map((child) => (
+          <MobilePageRow key={child.id} page={child} state={state} depth={depth + 1} />
+        ))}
+    </>
+  );
+}
+
+function MobileHome() {
+  const { t } = useTranslation();
+  const state = useWorkspace();
+  const prefs = usePreferences();
+  const unread = useUnreadCount();
+  const [favOpen, setFavOpen] = useState(true);
+  const [pagesOpen, setPagesOpen] = useState(true);
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  const live = useMemo(() => livePages(state.pages), [state.pages]);
+  const favorites = useMemo(
+    () =>
+      live
+        .filter((page) => page.favorite && page.kind !== 'journal' && page.kind !== 'templates')
+        .sort((a, b) => displayTitle(a).localeCompare(displayTitle(b))),
+    [live],
+  );
+  const rootPages = useMemo(
+    () =>
+      childrenOf(state.pages, null).filter(
+        (page) => page.kind !== 'journal' && page.kind !== 'templates',
+      ),
+    [state.pages],
+  );
+  const openTaskCount = factsOf(state).openTasks.length;
+  const initial = (prefs.name?.trim()?.[0] || 'M').toUpperCase();
+
+  return (
+    <div className="view mhome">
+      <header className="mhome-topbar" aria-label="Workspace navigation">
+        <button
+          type="button"
+          className="mhome-avatar"
+          aria-label="Workspace settings"
+          onClick={() => openDialog({ kind: 'settings' })}
+        >
+          {initial}
+        </button>
+        <div className="mhome-pills">
+          <button type="button" className="mhome-pill is-active" aria-current="page">
+            <HomeIcon size={16} strokeWidth={2} />
+            <span>{t('home.title')}</span>
+          </button>
+          <button
+            type="button"
+            className="mhome-pill-icon"
+            aria-label="Tasks"
+            onClick={() => navigate({ name: 'tasks' })}
+          >
+            <CircleCheckBig size={18} strokeWidth={1.75} />
+            {openTaskCount > 0 && <span className="mhome-dot" aria-hidden="true" />}
+          </button>
+          <button
+            type="button"
+            className="mhome-pill-icon"
+            aria-label="Journal"
+            onClick={() => navigate({ name: 'journal' })}
+          >
+            <BookOpen size={18} strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            className="mhome-pill-icon"
+            aria-label="Inbox"
+            onClick={() => navigate({ name: 'notifications' })}
+          >
+            <Inbox size={18} strokeWidth={1.75} />
+            {unread > 0 && <span className="mhome-dot" aria-hidden="true" />}
+          </button>
+        </div>
+        <button
+          type="button"
+          className="mhome-pill-icon"
+          aria-label="Settings"
+          onClick={() => openDialog({ kind: 'settings' })}
+        >
+          <Settings size={18} strokeWidth={1.75} />
+        </button>
+      </header>
+
+      <div className="page-scroll mhome-scroll">
+        {favorites.length > 0 && (
+          <section className="mhome-section">
+            <div className="mhome-section-head">
+              <button
+                type="button"
+                className="mhome-section-toggle"
+                onClick={() => setFavOpen((v) => !v)}
+              >
+                <span>Favourites</span>
+                {favOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+              </button>
+            </div>
+            {favOpen && (
+              <div className="mhome-list">
+                {favorites.map((page) => (
+                  <button
+                    key={page.id}
+                    type="button"
+                    className="mhome-row-flat"
+                    onClick={() => openPage(page.id)}
+                  >
+                    <span className="mhome-row-icon">
+                      <PageIcon page={page} />
+                    </span>
+                    <span className="mhome-row-title">{displayTitle(page)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        <section className="mhome-section">
+          <div className="mhome-section-head">
+            <button
+              type="button"
+              className="mhome-section-toggle"
+              onClick={() => setPagesOpen((v) => !v)}
+            >
+              <span>Pages</span>
+              {pagesOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+            </button>
+            <button
+              type="button"
+              className="mhome-section-add"
+              aria-label="New page"
+              onClick={() => createPage()}
+            >
+              <Plus size={18} strokeWidth={1.75} />
+            </button>
+          </div>
+          {pagesOpen && (
+            <div className="mhome-list">
+              {rootPages.length === 0 ? (
+                <div className="mhome-empty">
+                  <p>{t('home.emptyVaultBody')}</p>
+                  <button type="button" className="button primary" onClick={() => createPage()}>
+                    <Plus size={15} /> {t('home.createPageButton')}
+                  </button>
+                </div>
+              ) : (
+                rootPages.map((page) => <MobilePageRow key={page.id} page={page} state={state} />)
+              )}
+            </div>
+          )}
+        </section>
+
+        <section className="mhome-section">
+          <div className="mhome-section-head">
+            <button
+              type="button"
+              className="mhome-section-toggle"
+              onClick={() => setMoreOpen((v) => !v)}
+            >
+              <span>Workspace</span>
+              {moreOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+            </button>
+          </div>
+          {moreOpen && (
+            <div className="mhome-list">
+              <button type="button" className="mhome-row-flat" onClick={() => navigate({ name: 'templates' })}>
+                <span className="mhome-row-icon"><LayoutTemplate size={16} strokeWidth={1.75} /></span>
+                <span className="mhome-row-title">Templates</span>
+              </button>
+              <button type="button" className="mhome-row-flat" onClick={() => navigate({ name: 'tags' })}>
+                <span className="mhome-row-icon"><Hash size={16} strokeWidth={1.75} /></span>
+                <span className="mhome-row-title">Tags</span>
+              </button>
+              <button type="button" className="mhome-row-flat" onClick={() => navigate({ name: 'graph', focus: null })}>
+                <span className="mhome-row-icon"><GitBranch size={16} strokeWidth={1.75} /></span>
+                <span className="mhome-row-title">Graph</span>
+              </button>
+              <button type="button" className="mhome-row-flat" onClick={() => navigate({ name: 'files' })}>
+                <span className="mhome-row-icon"><FolderOpen size={16} strokeWidth={1.75} /></span>
+                <span className="mhome-row-title">Files</span>
+              </button>
+              <button type="button" className="mhome-row-flat" onClick={() => navigate({ name: 'review' })}>
+                <span className="mhome-row-icon"><GraduationCap size={16} strokeWidth={1.75} /></span>
+                <span className="mhome-row-title">Review</span>
+              </button>
+              <button type="button" className="mhome-row-flat" onClick={() => navigate({ name: 'trash' })}>
+                <span className="mhome-row-icon"><Trash2 size={16} strokeWidth={1.75} /></span>
+                <span className="mhome-row-title">Trash</span>
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export function HomeView() {
+  const isPhone = useViewportTier() === 'phone';
+  if (isPhone) return <MobileHome />;
+  return <DesktopHome />;
+}
+
+function DesktopHome() {
   const { t, locale } = useTranslation();
   const state = useWorkspace();
   const now = new Date();

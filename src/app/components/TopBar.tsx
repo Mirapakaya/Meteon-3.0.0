@@ -1,20 +1,16 @@
-import {
-  AlertTriangle,
+import { ChevronLeft, AlertTriangle,
   ArrowLeft,
   ArrowRight,
   ArrowRightLeft,
   Check,
   Columns2,
   Loader2,
-  Maximize2,
-  Menu as MenuIcon,
-  MoreHorizontal,
+  Maximize2, MoreHorizontal,
   PanelLeftOpen,
   Pencil,
   Star,
   X,
-  Eye,
-} from 'lucide-react';
+  Eye, } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { displayTitle } from '../../core/model';
@@ -40,10 +36,13 @@ export function SidebarToggle() {
       <button
         type="button"
         className="icon-button mobile-only"
-        aria-label={t('topBar.openSidebar')}
-        onClick={() => setUi({ mobileSidebar: true })}
+        aria-label={t('home.title')}
+        onClick={() => {
+          setUi({ mobileSidebar: false });
+          runAction('go.home');
+        }}
       >
-        <MenuIcon size={18} strokeWidth={1.75} />
+        <ChevronLeft size={20} strokeWidth={1.75} />
       </button>
       {!prefs.sidebarOpen && (
         <button
