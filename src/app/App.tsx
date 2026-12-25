@@ -741,6 +741,8 @@ export function App() {
         </Suspense>
       )}
       {ui.palette && <CommandPalette key={ui.paletteForSide ? 'side' : 'main'} />}
+      <MobileBlockToolbar />
+      <MobileNav />
       <Dialogs />
       <Toasts />
       <ZoomLevel />
