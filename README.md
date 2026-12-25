@@ -75,7 +75,7 @@ No account, no cloud, no telemetry.
 
 ## Download
 
-Version **2.7.2**, on the [release page](https://github.com/Mirapakaya/Meteon/releases/latest):
+Version **2.7.3**, on the [release page](https://github.com/Mirapakaya/Meteon/releases/latest):
 
 | Your computer or phone                | File ending in      |
 | ------------------------------------- | ------------------- |
