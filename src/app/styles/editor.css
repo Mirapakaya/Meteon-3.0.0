@@ -1,3 +1,4 @@
+@layer views {
 .editor-host {
   position: relative;
 }
@@ -1425,4 +1426,6 @@ html.is-resizing-columns * {
   font: var(--text-xs) var(--font-ui);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
+}
+
 }

@@ -1,3 +1,4 @@
+@layer base {
 *,
 *::before,
 *::after {
@@ -2446,4 +2447,6 @@ html.is-printing .window-controls {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
 }

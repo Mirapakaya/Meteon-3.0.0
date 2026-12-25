@@ -1,3 +1,4 @@
+@layer views {
 /* columns */
 
 .prose .columns {
@@ -1942,4 +1943,6 @@ button.db-group-calc:hover {
 }
 .prose .tabs-item:has(.tabs-close) .tabs-tab {
   padding-right: 20px;
+}
+
 }

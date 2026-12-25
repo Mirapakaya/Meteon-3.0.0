@@ -1,3 +1,4 @@
+@layer tokens {
 /* colour themes, picked in settings. each changes the page, the sidebar, text and lines in light and in dark,
    the accent stays the one picked beside it */
 
@@ -140,4 +141,6 @@
   --hover: rgba(246, 242, 234, 0.06);
   --active: rgba(246, 242, 234, 0.1);
   --code-bg: #14101d;
+}
+
 }

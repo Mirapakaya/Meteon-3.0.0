@@ -1,3 +1,4 @@
+@layer views {
 /* colours shared by select options, canvas cards and chips */
 
 :root {
@@ -6215,4 +6216,6 @@ video.file-preview-player {
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
+}
+
 }

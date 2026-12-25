@@ -1,3 +1,4 @@
+@layer views {
 /* accent colours, chosen in settings */
 :root[data-accent='custom'] {
   --accent: var(--custom-accent, #5b2ee0);
@@ -2189,4 +2190,6 @@ button.home-stat:hover {
 .single-file .topbar-actions > .icon-button[aria-pressed]:has(.lucide-star),
 .single-file .page-section {
   display: none;
+}
+
 }
