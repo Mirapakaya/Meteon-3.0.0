@@ -59,6 +59,8 @@ export const VIEW_LABELS: Record<ViewType, string> = {
   timeline: 'Timeline',
   form: 'Form',
   chart: 'Chart',
+  map: 'Map',
+  feed: 'Feed',
 };
 
 export function filterOpsFor(type: PropType | 'title'): FilterOp[] {

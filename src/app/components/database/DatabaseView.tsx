@@ -1,37 +1,4 @@
-import {
-  ArrowDown,
-  ArrowDownUp,
-  ArrowUp,
-  Calendar,
-  ChartColumn,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardList,
-  Columns3,
-  Database,
-  Download,
-  Eye,
-  EyeOff,
-  FileText,
-  Filter,
-  GalleryVerticalEnd,
-  GanttChart,
-  GripVertical,
-  LayoutDashboard,
-  LayoutList,
-  LayoutTemplate,
-  Maximize2,
-  Pencil,
-  Paintbrush,
-  Plus,
-  Settings,
-  Settings2,
-  Table2,
-  Trash2,
-  Upload,
-  X,
-  Zap,
-} from 'lucide-react';
+import { ArrowDown, ArrowDownUp, ArrowUp, Calendar, ChartColumn, ChevronLeft, ChevronRight, ClipboardList, Columns3, Database, Download, Eye, EyeOff, FileText, Filter, GalleryVerticalEnd, GanttChart, GripVertical, LayoutDashboard, LayoutList, LayoutTemplate, Map as MapIcon, Maximize2, Newspaper, Paintbrush, Pencil, Plus, Settings, Settings2, Table2, Trash2, Upload, X, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -106,7 +73,9 @@ import { FilterRuleEditor } from './FilterRuleEditor';
 import { ChartSettings, ChartView } from './ChartView';
 import { DashboardView } from './DashboardView';
 import { DatabaseSettings } from './DatabaseSettings';
+import { FeedView } from './FeedView';
 import { FormView } from './FormView';
+import { MapView } from './MapView';
 import { TimelineView } from './TimelineView';
 import { LinkedRowsSettings, NestToggle, nestIndent, useExpanded } from './SubItems';
 import {
@@ -133,6 +102,8 @@ const VIEW_ICONS: Record<ViewType, LucideIcon> = {
   timeline: GanttChart,
   form: ClipboardList,
   chart: ChartColumn,
+  map: MapIcon,
+  feed: Newspaper,
 };
 
 const viewKey = (id: PageId) => `meteon.view.${id}`;
@@ -522,6 +493,14 @@ export function DatabaseView({
         <FormView dbId={page.id} database={database} hidden={view.hidden} editable={editable} />
       )}
       {view.type === 'chart' && <ChartView database={database} view={view} rows={rows} />}
+      {view.type === 'map' && (
+        <MapView
+          rows={rows}
+          placePropId={database.properties.find((prop) => prop.type === 'place')?.id ?? ''}
+          onOpenRow={(id) => openRow(id)}
+        />
+      )}
+      {view.type === 'feed' && <FeedView rows={rows} onOpenRow={(id) => openRow(id)} />}
       {/* a chart draws its rows rather than showing them, so a new one would be made out of sight */}
       {!['table', 'dashboard', 'form', 'chart'].includes(view.type) && editable && (
         <span className="db-new-rows">

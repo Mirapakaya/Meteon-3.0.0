@@ -1,14 +1,22 @@
-import { CheckSquare, Home, Layers, Search, SquarePen } from 'lucide-react';
+import { Home, Inbox, Search, SquarePen } from 'lucide-react';
 import { runAction } from '../actions';
+import { useUnreadCount } from '../notifications';
+import { useKeyboardOpen } from '../platform/breakpoints';
 import { useRoute } from '../router';
 import { setUi, useUi } from '../ui';
 
 export function MobileNav() {
   const route = useRoute();
   const ui = useUi();
+  const unread = useUnreadCount();
+  const keyboardOpen = useKeyboardOpen();
 
   return (
-    <nav className="mobile-bottom-nav" aria-label="Primary navigation">
+    <nav
+      className={`mobile-bottom-nav${keyboardOpen ? ' is-hidden' : ''}`}
+      aria-label="Primary navigation"
+      aria-hidden={keyboardOpen}
+    >
       <button
         type="button"
         className={`mobile-nav-btn${route.name === 'home' && !ui.mobileSidebar ? ' is-active' : ''}`}
@@ -20,10 +28,11 @@ export function MobileNav() {
         }}
       >
         <Home size={20} strokeWidth={1.75} />
+        <span>Home</span>
       </button>
       <button
         type="button"
-        className="mobile-nav-btn"
+        className={`mobile-nav-btn${route.name === 'search' ? ' is-active' : ''}`}
         aria-label="Search"
         onClick={() => {
           setUi({ mobileSidebar: false });
@@ -31,38 +40,37 @@ export function MobileNav() {
         }}
       >
         <Search size={20} strokeWidth={1.75} />
+        <span>Search</span>
       </button>
       <button
         type="button"
-        className={`mobile-nav-btn${route.name === 'tasks' && !ui.mobileSidebar ? ' is-active' : ''}`}
-        aria-label="Tasks"
-        aria-current={route.name === 'tasks' ? 'page' : undefined}
+        className={`mobile-nav-btn${route.name === 'notifications' && !ui.mobileSidebar ? ' is-active' : ''}`}
+        aria-label="Inbox"
+        aria-current={route.name === 'notifications' ? 'page' : undefined}
         onClick={() => {
           setUi({ mobileSidebar: false });
-          runAction('go.tasks');
+          runAction('go.notifications');
         }}
       >
-        <CheckSquare size={20} strokeWidth={1.75} />
+        <Inbox size={20} strokeWidth={1.75} />
+        {unread > 0 && (
+          <span className="mobile-nav-badge" aria-label={`${unread} unread`}>
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
+        <span>Inbox</span>
       </button>
       <button
         type="button"
-        className={`mobile-nav-btn${ui.mobileSidebar ? ' is-active' : ''}`}
-        aria-label="Pages"
-        aria-pressed={ui.mobileSidebar}
-        onClick={() => setUi({ mobileSidebar: !ui.mobileSidebar })}
-      >
-        <Layers size={20} strokeWidth={1.75} />
-      </button>
-      <button
-        type="button"
-        className="mobile-nav-btn is-compose"
+        className="mobile-nav-btn"
         aria-label="New page"
         onClick={() => {
           setUi({ mobileSidebar: false });
           runAction('page.new');
         }}
       >
-        <SquarePen size={19} strokeWidth={1.9} />
+        <SquarePen size={20} strokeWidth={1.75} />
+        <span>New</span>
       </button>
     </nav>
   );

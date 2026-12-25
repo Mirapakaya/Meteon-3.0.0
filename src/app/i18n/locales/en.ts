@@ -2586,6 +2586,8 @@ export const en = {
     viewTimeline: 'Timeline',
     viewForm: 'Form',
     viewChart: 'Chart',
+    viewMap: 'Map',
+    viewFeed: 'Feed',
     chart: {
       settings: 'Chart',
       kind: 'Chart type',

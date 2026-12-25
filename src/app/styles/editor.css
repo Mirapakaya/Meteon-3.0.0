@@ -1,3 +1,4 @@
+@layer views {
 .editor-host {
   position: relative;
 }
@@ -1326,7 +1327,6 @@ html.is-resizing-columns * {
   flex-direction: column;
   background: rgba(15, 15, 15, 0.82);
   animation: lightbox-in 140ms var(--ease);
-  -webkit-app-region: no-drag;
 }
 @keyframes lightbox-in {
   from {
@@ -1425,4 +1425,6 @@ html.is-resizing-columns * {
   font: var(--text-xs) var(--font-ui);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
+}
+
 }

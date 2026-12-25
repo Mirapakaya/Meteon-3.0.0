@@ -48,6 +48,8 @@ const VIEW: Record<ViewType, TranslationKey> = {
   timeline: 'database.viewTimeline',
   form: 'database.viewForm',
   chart: 'database.viewChart',
+  map: 'database.viewMap',
+  feed: 'database.viewFeed',
 };
 
 const FILTER: Record<FilterOp, TranslationKey> = {

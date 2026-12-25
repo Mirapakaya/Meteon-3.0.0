@@ -1,3 +1,4 @@
+import { PHONE_MAX } from './platform/breakpoints';
 import type { LucideIcon } from 'lucide-react';
 import {
   Archive,
@@ -681,7 +682,7 @@ export const ACTIONS: Action[] = [
     icon: PanelLeft,
     shortcut: 'Mod+\\',
     run: () => {
-      if (window.matchMedia('(max-width: 800px)').matches) setUi({ mobileSidebar: !getUi().mobileSidebar });
+      if (window.matchMedia(`(max-width: ${PHONE_MAX}px)`).matches) setUi({ mobileSidebar: !getUi().mobileSidebar });
       else setPreferences({ sidebarOpen: !getPreferences().sidebarOpen });
     },
   },

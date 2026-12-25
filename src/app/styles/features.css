@@ -1,3 +1,4 @@
+@layer views {
 /* colours shared by select options, canvas cards and chips */
 
 :root {
@@ -2844,10 +2845,6 @@ span.prop-place-cell {
   padding: 0 8px 0 14px;
   border-bottom: 1px solid var(--border);
   color: var(--text);
-  -webkit-app-region: drag;
-}
-.assistant-header button {
-  -webkit-app-region: no-drag;
 }
 /* the window's own buttons sit at the end of this row while the panel is open */
 [data-desktop] .assistant-header {
@@ -4392,7 +4389,6 @@ span.prop-place-cell {
   color: var(--text-muted);
   font-size: var(--text-sm);
   user-select: none;
-  -webkit-app-region: drag;
 }
 .quick-capture-head .logo {
   color: var(--accent);
@@ -5129,7 +5125,6 @@ button.calendar-chip {
 .acp-floating-window .acp-header,
 .acp-embedded-chat .acp-header {
   padding-right: 10px;
-  -webkit-app-region: no-drag;
 }
 .acp-header-select {
   max-width: 148px;
@@ -6215,4 +6210,6 @@ video.file-preview-player {
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
+}
+
 }

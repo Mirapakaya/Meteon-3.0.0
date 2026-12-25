@@ -2609,6 +2609,8 @@ export const es: TranslationSchema = {
     viewTimeline: 'Cronología',
     viewForm: 'Formulario',
     viewChart: 'Gráfico',
+    viewMap: 'Mapa',
+    viewFeed: 'Canal',
     chart: {
       settings: 'Gráfico',
       kind: 'Tipo de gráfico',

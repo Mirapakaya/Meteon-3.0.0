@@ -283,7 +283,7 @@ export interface SortRule {
 }
 
 export type ViewType =
-  'table' | 'board' | 'calendar' | 'list' | 'gallery' | 'dashboard' | 'timeline' | 'form' | 'chart';
+  'table' | 'board' | 'calendar' | 'list' | 'gallery' | 'dashboard' | 'timeline' | 'form' | 'chart' | 'map' | 'feed';
 
 // a tile of a dashboard view: a number worked out from the rows, or a chart of them by a property
 export type WidgetKind = 'count' | 'sum' | 'average' | 'min' | 'max' | 'bar' | 'hbar' | 'donut' | 'line';
@@ -306,6 +306,8 @@ export const VIEW_TYPES: readonly ViewType[] = [
   'timeline',
   'form',
   'chart',
+  'map',
+  'feed',
 ];
 export const WIDGET_KINDS: readonly WidgetKind[] = [
   'count',

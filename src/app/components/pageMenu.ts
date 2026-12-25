@@ -1,39 +1,4 @@
-import {
-  Archive,
-  ArchiveRestore,
-  ArrowRightLeft,
-  Copy,
-  Database,
-  Eye,
-  Folder,
-  FolderOpen,
-  Lock,
-  LockOpen,
-  Globe,
-  LayoutTemplate,
-  Network,
-  FileCode2,
-  FileType,
-  ImageDown,
-  FileDown,
-  FileText,
-  FileUp,
-  GraduationCap,
-  History,
-  ListChecks,
-  ListX,
-  MoveHorizontal,
-  Pencil,
-  Plus,
-  Repeat2,
-  Smile,
-  Star,
-  StarOff,
-  Trash2,
-  ListTree,
-  ListPlus,
-  Sheet,
-} from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowRightLeft, Copy, Database, Eye, FileCode2, FileDown, FileText, FileType, FileUp, Folder, FolderOpen, Globe, GraduationCap, History, ImageDown, LayoutTemplate, ListChecks, ListPlus, ListTree, ListX, Lock, LockOpen, MoveHorizontal, Network, Pencil, Plus, Repeat2, Sheet, Smile, Star, StarOff, Trash2, Type } from 'lucide-react';
 import { cardsInDeck, collectCards } from '../../core/flashcards';
 import { canBeFolder } from '../../core/commands';
 import type { PageId } from '../../core/model';
@@ -192,6 +157,41 @@ export function pageMenuEntries(pageId: PageId, rename: () => void): MenuEntry[]
                 setPreferences({ pageWidths: next === prefs.width ? others : { ...others, [pageId]: next } });
               },
             })),
+            { heading: 'Font style' },
+            ...(['sans', 'serif', 'mono'] as const).map((nextFont) => ({
+              label: nextFont === 'sans' ? 'Default' : nextFont === 'serif' ? 'Serif' : 'Mono',
+              icon: Type,
+              checked: (getPreferences().pageFonts[pageId] ?? getPreferences().font) === nextFont,
+              onSelect: () => {
+                const prefs = getPreferences();
+                const { [pageId]: _was, ...others } = prefs.pageFonts;
+                setPreferences({ pageFonts: nextFont === prefs.font ? others : { ...others, [pageId]: nextFont } });
+              },
+            })),
+            {
+              label: 'Small text',
+              icon: Type,
+              checked: Boolean(getPreferences().pageSmallText[pageId]),
+              onSelect: () => {
+                const prefs = getPreferences();
+                const next = { ...prefs.pageSmallText };
+                if (next[pageId]) delete next[pageId];
+                else next[pageId] = true;
+                setPreferences({ pageSmallText: next });
+              },
+            },
+            {
+              label: 'Lock page (read-only)',
+              icon: Lock,
+              checked: Boolean(getPreferences().pageLocks[pageId]),
+              onSelect: () => {
+                const prefs = getPreferences();
+                const next = { ...prefs.pageLocks };
+                if (next[pageId]) delete next[pageId];
+                else next[pageId] = true;
+                setPreferences({ pageLocks: next });
+              },
+            },
             { separator: true as const },
           ]
         : []),

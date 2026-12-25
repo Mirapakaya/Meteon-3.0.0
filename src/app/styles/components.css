@@ -1,0 +1,104 @@
+@layer components {
+  /* Unified quiet radius across controls (no blur/gradients/lift-on-hover in chrome) */
+  .button,
+  .icon-button,
+  .text-input,
+  .select-trigger,
+  .nav-item,
+  .tree-row,
+  .menu-item,
+  .settings-nav-item,
+  .tab {
+    border-radius: var(--radius);
+  }
+
+  .popover,
+  .menu,
+  .dialog,
+  .settings-dialog,
+  .palette {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+  }
+
+  .popover,
+  .menu {
+    box-shadow: var(--shadow-popover);
+  }
+
+  .dialog,
+  .settings-dialog,
+  .palette {
+    box-shadow: var(--shadow-dialog);
+  }
+
+  /* Reusable Sheet primitive */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 920;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--scrim);
+    padding: 16px;
+  }
+
+  .sheet-surface {
+    width: min(480px, 100%);
+    max-height: min(600px, 84vh);
+    max-height: min(600px, 84dvh);
+    display: flex;
+    flex-direction: column;
+    background: var(--popover);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sheet);
+    box-shadow: var(--shadow-dialog);
+    overflow: hidden;
+    transition: transform 160ms var(--ease);
+  }
+
+  .sheet-handle-zone {
+    display: none;
+    padding: 8px 0 4px;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .sheet-handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+
+  /* Quiet hairline containers instead of heavy cards */
+  .home-section,
+  .settings-group {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+
+  .nav-item.is-active,
+  .tree-row.is-active,
+  .settings-nav-item.is-active,
+  .db-tab.is-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .model-filter-chip,
+  .model-badge,
+  .tag-chip {
+    border-radius: 999px;
+  }
+
+  .model-filter-chip.is-active {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+    color: var(--accent);
+  }
+}
