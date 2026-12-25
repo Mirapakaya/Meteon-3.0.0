@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { collectTasks } from '../../core/tasks';
 import { activityWeeks, dayLabel, onThisDay, rediscover, streak, totalWords } from '../../core/insights';
 import { docToPlainText } from '../../core/doc';
-import { COVER_GRADIENTS, displayTitle } from '../../core/model';
+import { displayTitle } from '../../core/model';
 import type { PageMeta, WorkspaceState } from '../../core/model';
 import { ancestorsOf, livePages } from '../../core/tree';
 import { importMarkdown } from '../importFiles';
@@ -47,13 +47,6 @@ function greeting(date: Date, t: (key: TranslationKey) => string): string {
   return t('home.greetings.evening');
 }
 
-// pages without a cover still get one of the gradients, the same one every time
-function cardGradient(page: PageMeta): string {
-  let hash = 0;
-  for (const char of page.id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return `cover-gradient-${(hash % COVER_GRADIENTS) + 1}`;
-}
-
 function PageCard({ page }: { page: PageMeta }) {
   const state = useWorkspace();
   const { className, image } = useCover(page.cover);
@@ -61,7 +54,7 @@ function PageCard({ page }: { page: PageMeta }) {
   return (
     <button type="button" className="home-card" onClick={() => openPage(page.id)}>
       <span
-        className={`home-card-cover ${page.cover ? className : cardGradient(page)}`}
+        className={`home-card-cover ${page.cover ? className : 'is-plain'}`}
         style={image ? { backgroundImage: `url("${image}")` } : undefined}
       >
         <span className="home-card-icon">
@@ -187,24 +180,24 @@ export function HomeView() {
           </header>
 
           <div className="home-stats">
-            <div className="home-stat tint-orange">
+            <div className="home-stat">
               <Flame size={18} />
               <strong>{days}</strong>
               <span>{t('home.writingStreak')}</span>
             </div>
-            <div className="home-stat tint-blue">
+            <div className="home-stat">
               <FileText size={18} />
               <strong>{live.length.toLocaleString()}</strong>
               <span>{live.length === 1 ? t('home.pageSingle') : t('home.pagePlural')}</span>
             </div>
-            <div className="home-stat tint-green">
+            <div className="home-stat">
               <PenLine size={18} />
               <strong>{words.toLocaleString()}</strong>
               <span>{words === 1 ? t('home.wordSingle') : t('home.wordPlural')}</span>
             </div>
             <button
               type="button"
-              className="home-stat tint-purple"
+              className="home-stat"
               onClick={() => navigate({ name: 'tasks' })}
             >
               <CircleCheckBig size={18} />

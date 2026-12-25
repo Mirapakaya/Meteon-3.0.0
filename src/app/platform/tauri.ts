@@ -124,7 +124,7 @@ async function badgeImage(count: number): Promise<Image | null> {
   const context = canvas.getContext('2d');
   if (!context) return null;
   const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-  context.fillStyle = accent || '#5b2ee0';
+  context.fillStyle = accent || '#37352f';
   context.beginPath();
   context.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
   context.fill();
