@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, ChevronDown, ChevronRight, CircleCheckBig, FileText, FileUp, Flame, FolderOpen, GitBranch, GraduationCap, Hash, Home as HomeIcon, Inbox, LayoutTemplate, PenLine, Plus, Settings, Shuffle, Trash2 } from 'lucide-react';
+import { ArrowUp, BookOpen, CalendarDays, ChevronDown, ChevronRight, CircleCheckBig, FileText, FileUp, Flame, FolderOpen, FolderPlus, GitBranch, GraduationCap, Hash, Home as HomeIcon, Inbox, LayoutTemplate, PenLine, Plus, Settings, Shuffle, Sparkles, Trash2, Vault } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { collectTasks } from '../../core/tasks';
 import { activityWeeks, dayLabel, onThisDay, rediscover, streak, totalWords } from '../../core/insights';
@@ -6,9 +6,14 @@ import { docToPlainText } from '../../core/doc';
 import { displayTitle } from '../../core/model';
 import type { PageMeta, WorkspaceState } from '../../core/model';
 import { ancestorsOf, childrenOf, livePages } from '../../core/tree';
+import { openAssistant } from '../assistant/open';
 import { importMarkdown } from '../importFiles';
 import { createPage, openToday } from '../operations';
 import { useUnreadCount } from '../notifications';
+import { canOpenFolders, desktop } from '../platform/desktop';
+import { useVaultLook, vaultIcon } from '../platform/vault';
+import { chooseVaultFolder, switchVault } from '../vaults';
+import { Menu } from './Menu';
 import { useViewportTier } from '../platform/breakpoints';
 import { openDialog } from '../ui';
 import { getPreferences, usePreferences } from '../platform/preferences';
@@ -55,20 +60,23 @@ function PageCard({ page }: { page: PageMeta }) {
   const { className, image } = useCover(page.cover);
   const path = ancestorsOf(state.pages, page.id).reverse().map(displayTitle).join(' / ');
   return (
-    <button type="button" className="home-card" onClick={() => openPage(page.id)}>
-      <span
-        className={`home-card-cover ${page.cover ? className : 'is-plain'}`}
-        style={image ? { backgroundImage: `url("${image}")` } : undefined}
-      >
+    <button type="button" className={`home-card${page.cover ? ' has-cover' : ''}`} onClick={() => openPage(page.id)}>
+      {page.cover && (
+        <span
+          className={`home-card-cover ${className}`}
+          style={image ? { backgroundImage: `url("${image}")` } : undefined}
+        />
+      )}
+      <span className="home-card-row">
         <span className="home-card-icon">
           <PageIcon page={page} />
         </span>
-      </span>
-      <span className="home-card-body">
-        <span className="home-card-title">{displayTitle(page)}</span>
-        <span className="home-card-meta">
-          {path ? `${path} · ` : ''}
-          {relativeTime(Math.max(page.updatedAt, page.lastOpenedAt ?? 0))}
+        <span className="home-card-body">
+          <span className="home-card-title">{displayTitle(page)}</span>
+          <span className="home-card-meta">
+            {path ? `${path} · ` : ''}
+            {relativeTime(Math.max(page.updatedAt, page.lastOpenedAt ?? 0))}
+          </span>
         </span>
       </span>
     </button>
@@ -184,6 +192,12 @@ function MobileHome() {
   const [favOpen, setFavOpen] = useState(true);
   const [pagesOpen, setPagesOpen] = useState(true);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [vaultMenu, setVaultMenu] = useState<{
+    anchor: HTMLElement;
+    recent: Array<{ path: string; name: string; icon?: string | null; exists: boolean }>;
+  } | null>(null);
+  const location = getSession().location;
+  const { name: shownVaultName } = useVaultLook(location);
 
   const live = useMemo(() => livePages(state.pages), [state.pages]);
   const favorites = useMemo(
@@ -201,7 +215,7 @@ function MobileHome() {
     [state.pages],
   );
   const openTaskCount = factsOf(state).openTasks.length;
-  const initial = (prefs.name?.trim()?.[0] || 'M').toUpperCase();
+  const initial = (shownVaultName?.trim()?.[0] || prefs.name?.trim()?.[0] || 'M').toUpperCase();
 
   return (
     <div className="view mhome">
@@ -209,8 +223,17 @@ function MobileHome() {
         <button
           type="button"
           className="mhome-avatar"
-          aria-label="Workspace settings"
-          onClick={() => openDialog({ kind: 'settings' })}
+          aria-label={t('sidebar.switchVaultAria', { name: shownVaultName || 'Meteon' })}
+          aria-haspopup="menu"
+          aria-expanded={vaultMenu !== null}
+          onClick={(event) => {
+            const anchor = event.currentTarget;
+            if (desktop?.vault) {
+              void desktop.vault.state().then((vaults) => setVaultMenu({ anchor, recent: vaults.recent }));
+            } else {
+              setVaultMenu({ anchor, recent: [] });
+            }
+          }}
         >
           {initial}
         </button>
@@ -266,7 +289,7 @@ function MobileHome() {
                 onClick={() => setFavOpen((v) => !v)}
               >
                 <span>Favourites</span>
-                {favOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                <ChevronRight size={15} className={`mhome-sec-chev${favOpen ? ' is-open' : ''}`} />
               </button>
             </div>
             {favOpen && (
@@ -297,7 +320,7 @@ function MobileHome() {
               onClick={() => setPagesOpen((v) => !v)}
             >
               <span>Pages</span>
-              {pagesOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+              <ChevronRight size={15} className={`mhome-sec-chev${pagesOpen ? ' is-open' : ''}`} />
             </button>
             <button
               type="button"
@@ -332,7 +355,7 @@ function MobileHome() {
               onClick={() => setMoreOpen((v) => !v)}
             >
               <span>Workspace</span>
-              {moreOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+              <ChevronRight size={15} className={`mhome-sec-chev${moreOpen ? ' is-open' : ''}`} />
             </button>
           </div>
           {moreOpen && (
@@ -365,6 +388,42 @@ function MobileHome() {
           )}
         </section>
       </div>
+      {vaultMenu && (
+        <Menu
+          anchor={vaultMenu.anchor}
+          label={t('sidebar.vaultsMenu')}
+          onClose={() => setVaultMenu(null)}
+          entries={[
+            { heading: t('sidebar.vaultsHeading') },
+            ...vaultMenu.recent
+              .filter((item) => item.exists)
+              .map((item) => ({
+                label: item.name,
+                icon: Vault,
+                emoji: vaultIcon(item.icon),
+                checked: item.path === location,
+                onSelect: () => {
+                  if (item.path !== location) void switchVault(item.path);
+                },
+              })),
+            ...(vaultMenu.recent.length > 0 ? [{ separator: true as const }] : []),
+            ...(!canOpenFolders
+              ? []
+              : [
+                  {
+                    label: t('sidebar.openAnotherFolder'),
+                    icon: FolderOpen,
+                    onSelect: () => void chooseVaultFolder(),
+                  },
+                ]),
+            {
+              label: t('sidebar.createNewVault'),
+              icon: FolderPlus,
+              onSelect: () => openDialog({ kind: 'newVault' }),
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }
@@ -395,9 +454,16 @@ function DesktopHome() {
   const activity = getSession().activity();
   const days = streak(activity, now);
   const prefs = usePreferences();
+  const [askText, setAskText] = useState('');
+
+  const submitAsk = () => {
+    const q = askText.trim();
+    setAskText('');
+    openAssistant(q || undefined);
+  };
 
   return (
-    <div className="view">
+    <div className="view home-desktop">
       <TopBar>
         <span className="topbar-title">{t('home.title')}</span>
       </TopBar>
@@ -425,30 +491,53 @@ function DesktopHome() {
             )}
           </header>
 
-          <div className="home-stats">
-            <div className="home-stat">
-              <Flame size={18} />
-              <strong>{days}</strong>
-              <span>{t('home.writingStreak')}</span>
-            </div>
-            <div className="home-stat">
-              <FileText size={18} />
-              <strong>{live.length.toLocaleString()}</strong>
-              <span>{live.length === 1 ? t('home.pageSingle') : t('home.pagePlural')}</span>
-            </div>
-            <div className="home-stat">
-              <PenLine size={18} />
-              <strong>{words.toLocaleString()}</strong>
-              <span>{words === 1 ? t('home.wordSingle') : t('home.wordPlural')}</span>
-            </div>
+          <form
+            className="home-ask-bar"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submitAsk();
+            }}
+          >
+            <span className="home-ask-badge" aria-hidden="true">
+              <Sparkles size={16} strokeWidth={1.85} />
+            </span>
+            <input
+              type="text"
+              value={askText}
+              onChange={(event) => setAskText(event.target.value)}
+              placeholder="Ask, search, or make anything..."
+              aria-label="Ask Assistant"
+            />
+            <button
+              type="submit"
+              className="home-ask-send"
+              aria-label="Ask Assistant"
+              title="Open Assistant"
+            >
+              <ArrowUp size={15} strokeWidth={2} />
+            </button>
+          </form>
+
+          <div className="home-inline-stats" aria-label="Workspace summary">
+            <span className="home-inline-pill">
+              <Flame size={14} strokeWidth={1.75} />
+              <strong>{days}</strong> {t('home.writingStreak')}
+            </span>
+            <span className="home-inline-pill">
+              <FileText size={14} strokeWidth={1.75} />
+              <strong>{live.length.toLocaleString()}</strong> {live.length === 1 ? t('home.pageSingle') : t('home.pagePlural')}
+            </span>
+            <span className="home-inline-pill">
+              <PenLine size={14} strokeWidth={1.75} />
+              <strong>{words.toLocaleString()}</strong> {words === 1 ? t('home.wordSingle') : t('home.wordPlural')}
+            </span>
             <button
               type="button"
-              className="home-stat"
+              className="home-inline-pill is-link"
               onClick={() => navigate({ name: 'tasks' })}
             >
-              <CircleCheckBig size={18} />
-              <strong>{openTasks.length}</strong>
-              <span>{openTasks.length === 1 ? t('home.openTaskSingle') : t('home.openTaskPlural')}</span>
+              <CircleCheckBig size={14} strokeWidth={1.75} />
+              <strong>{openTasks.length}</strong> {openTasks.length === 1 ? t('home.openTaskSingle') : t('home.openTaskPlural')}
             </button>
           </div>
 

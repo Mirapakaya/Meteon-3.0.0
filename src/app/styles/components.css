@@ -294,11 +294,6 @@
   }
 
 
-  /* Mobile floating dock (hidden >= 700px) */
-  .mobile-floating-dock {
-    display: none;
-  }
-
   @media (max-width: 699px) {
     /* Mobile Home: clean pill top bar + calm page tree (zero hamburger menu, zero stat tiles) */
     .mhome {
@@ -521,68 +516,6 @@
       align-items: flex-start;
     }
 
-    /* Floating circular Search + pill + circular New bottom bar */
-    .mobile-floating-dock {
-      position: fixed;
-      inset-inline: 14px;
-      bottom: max(12px, env(safe-area-inset-bottom));
-      z-index: 30;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .mobile-floating-dock.is-hidden {
-      display: none;
-    }
-
-    .mobile-dock-circle {
-      width: 48px;
-      height: 48px;
-      flex: none;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 2px 10px rgba(15, 15, 15, 0.08);
-      cursor: pointer;
-    }
-
-    :root[data-theme='dark'] .mobile-dock-circle {
-      background: #252525;
-      box-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
-    }
-
-    .mobile-dock-circle.is-active {
-      background: var(--text);
-      color: var(--bg);
-      border-color: var(--text);
-    }
-
-    .mobile-dock-pill {
-      flex: 1;
-      min-width: 0;
-      height: 48px;
-      padding: 0 16px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text-muted);
-      font-size: 15px;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      box-shadow: 0 2px 10px rgba(15, 15, 15, 0.08);
-      cursor: pointer;
-    }
-
-    :root[data-theme='dark'] .mobile-dock-pill {
-      background: #252525;
-      box-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -592,5 +525,653 @@
     .home-stat {
       transition: none !important;
     }
+  }
+}
+
+/* === Unified Ask Assistant dock, desktop/tablet Home & smooth motion === */
+@keyframes meteonFadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes meteonSlideLeft {
+  from {
+    opacity: 1;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes meteonSheetUp {
+  from {
+    opacity: 1;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes meteonDockIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Desktop & Tablet Home — calm header, Ask Assistant bar, inline summary, compact cards */
+.home-desktop .home {
+  animation: meteonFadeRise 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-ask-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 6px 0 8px;
+  margin: 18px 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(15, 15, 15, 0.04);
+  transition:
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-ask-bar:focus-within {
+  border-color: var(--text-muted);
+  box-shadow: 0 4px 18px rgba(15, 15, 15, 0.08);
+}
+
+:root[data-theme='dark'] .home-ask-bar {
+  background: #232323;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+
+.home-ask-badge,
+.mobile-dock-badge,
+.search-ask-badge,
+.assistant-title-badge {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.assistant-title-badge {
+  width: 26px;
+  height: 26px;
+}
+
+.home-ask-bar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  font-family: var(--font-ui);
+}
+
+.home-ask-bar input::placeholder {
+  color: var(--text-faint);
+}
+
+.home-ask-send {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 999px;
+  border: 0;
+  background: var(--text);
+  color: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+}
+
+.home-ask-send:hover {
+  opacity: 0.9;
+}
+
+.home-ask-send:active {
+  transform: scale(0.92);
+}
+
+.home-inline-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+
+.home-inline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-family: var(--font-ui);
+  transition: background 150ms ease, color 150ms ease, transform 140ms ease;
+}
+
+.home-inline-pill strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.home-inline-pill.is-link {
+  cursor: pointer;
+}
+
+.home-inline-pill.is-link:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.home-inline-pill.is-link:active {
+  transform: scale(0.96);
+}
+
+/* Compact clean page cards — no giant blank grey cover boxes */
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.home-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(15, 15, 15, 0.06);
+}
+
+.home-card:active {
+  transform: scale(0.985);
+}
+
+.home-card-cover {
+  height: 44px;
+  background-color: var(--tint, var(--hover));
+  background-size: cover;
+  background-position: center;
+}
+
+.home-card-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.home-card-icon {
+  position: static;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  border-radius: 10px;
+  background: var(--hover);
+  box-shadow: none;
+}
+
+.home-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  min-width: 0;
+  flex: 1;
+}
+
+/* TopBar Assistant button (desktop & tablet only) */
+.desktop-tablet-only {
+  display: inline-flex;
+}
+
+@media (max-width: 699px) {
+  .desktop-tablet-only {
+    display: none !important;
+  }
+}
+
+.topbar-assistant-btn.is-active {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Mobile Home smooth chevron & scroll entrance */
+.mhome-scroll {
+  animation: meteonFadeRise 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  padding-bottom: 92px;
+}
+
+.mhome-sec-chev {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mhome-sec-chev.is-open {
+  transform: rotate(90deg);
+}
+
+.mhome-list {
+  animation: meteonFadeRise 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mhome-pill,
+.mhome-pill-icon,
+.mhome-avatar,
+.mhome-row-main,
+.mhome-row-flat {
+  transition:
+    background 140ms ease,
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mhome-pill:active,
+.mhome-pill-icon:active,
+.mhome-avatar:active {
+  transform: scale(0.93);
+}
+
+/* Search — Ask Assistant row & compact bottom floating search dock */
+.search-ask-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.search-ask-row:hover {
+  background: var(--hover);
+  border-color: var(--border-strong);
+}
+
+.search-ask-row:active {
+  transform: scale(0.985);
+}
+
+.search-ask-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.is-compact-search .page-scroll {
+  padding-bottom: 96px;
+}
+
+.search-bottom-dock {
+  position: fixed;
+  inset-inline: 14px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 32;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+  margin-inline: auto;
+  animation: meteonDockIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.search-filter-pop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 8px 28px rgba(15, 15, 15, 0.14);
+  animation: meteonSheetUp 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.search-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.search-filter-chip.is-active {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.search-bottom-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-bottom-pill {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 8px 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 18px rgba(15, 15, 15, 0.10);
+}
+
+:root[data-theme='dark'] .search-bottom-pill {
+  background: #252525;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+}
+
+.search-bottom-pill input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.search-pill-clear,
+.search-pill-filter {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.search-pill-clear {
+  background: var(--hover);
+}
+
+.search-pill-filter.is-active {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Floating dock on BOTH Phone & Tablet (hidden on Desktop >= 1100px) */
+.mobile-floating-dock {
+  display: none;
+}
+
+@media (max-width: 1099px) {
+  .home-desktop .page-scroll {
+    padding-bottom: 92px;
+  }
+
+  .mobile-floating-dock {
+    position: fixed;
+    inset-inline: 14px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    max-width: 440px;
+    margin-inline: auto;
+    pointer-events: auto;
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: meteonDockIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mobile-floating-dock.is-hidden {
+    opacity: 0;
+    transform: translateY(18px);
+    pointer-events: none;
+  }
+
+  .mobile-dock-circle {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(15, 15, 15, 0.10);
+    cursor: pointer;
+    transition:
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      background 140ms ease,
+      box-shadow 140ms ease;
+  }
+
+  :root[data-theme='dark'] .mobile-dock-circle {
+    background: #252525;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  .mobile-dock-circle:active,
+  .mobile-dock-pill:active {
+    transform: scale(0.93);
+  }
+
+  .mobile-dock-pill {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 0 16px 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 4px 16px rgba(15, 15, 15, 0.10);
+    cursor: pointer;
+    transition:
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      background 140ms ease,
+      box-shadow 140ms ease;
+  }
+
+  :root[data-theme='dark'] .mobile-dock-pill {
+    background: #252525;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* Assistant Panel — smooth slide-in, badge header, rounded pill sheet on phone */
+.assistant-panel {
+  animation: meteonSlideLeft 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.assistant-title-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.assistant-input {
+  border-radius: 20px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(15, 15, 15, 0.05);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.assistant-send {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+}
+
+.assistant-send:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.assistant-user {
+  border-radius: 18px 18px 4px 18px;
+}
+
+@media (max-width: 699px) {
+  .assistant-panel {
+    top: max(12px, env(safe-area-inset-top));
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -10px 36px rgba(15, 15, 15, 0.16);
+    animation: meteonSheetUp 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .assistant-header {
+    height: 54px;
+    padding: 0 12px 0 16px;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-desktop .home,
+  .mhome-scroll,
+  .mhome-list,
+  .mobile-floating-dock,
+  .search-bottom-dock,
+  .search-filter-pop,
+  .assistant-panel,
+  .mhome-sec-chev,
+  .home-ask-bar,
+  .home-card,
+  .home-ask-send,
+  .mobile-dock-circle,
+  .mobile-dock-pill,
+  .mhome-pill,
+  .mhome-pill-icon,
+  .mhome-avatar,
+  .assistant-send {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.logo {
+  color: #111111;
+}
+
+:root[data-theme='dark'] .logo {
+  color: #f5f5f5;
+}
+
+/* === Polish fixes from visual QA === */
+.search-bottom-pill input::-webkit-search-cancel-button,
+.search-bottom-pill input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.is-compact-search .save-status {
+  display: none;
+}
+
+/* On tablet (700-1099px), only show floating dock when sidebar is collapsed so it never overlaps heatmap/sidebar */
+@media (min-width: 700px) and (max-width: 1099px) {
+  .app:not(.sidebar-collapsed) .mobile-floating-dock {
+    display: none;
+  }
+}
+
+/* Guarantee 100% solid opaque Assistant sheet background on phone */
+@media (max-width: 699px) {
+  .assistant-panel {
+    background: #ffffff;
+  }
+  :root[data-theme='dark'] .assistant-panel {
+    background: #1f1f1f;
   }
 }

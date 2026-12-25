@@ -1,26 +1,33 @@
-import { Search, SquarePen } from 'lucide-react';
+import { Search, Sparkles, SquarePen } from 'lucide-react';
 import { runAction } from '../actions';
+import { openAssistant } from '../assistant/open';
 import { useKeyboardOpen } from '../platform/breakpoints';
-import { useRoute } from '../router';
+import { usePreferences } from '../platform/preferences';
+import { navigate, useRoute } from '../router';
 import { setUi } from '../ui';
 
 export function MobileNav() {
   const route = useRoute();
   const keyboardOpen = useKeyboardOpen();
+  const prefs = usePreferences();
+  const hidden =
+    keyboardOpen ||
+    route.name === 'search' ||
+    (prefs.assistant && prefs.assistantOpen);
 
   return (
     <nav
-      className={`mobile-floating-dock${keyboardOpen ? ' is-hidden' : ''}`}
+      className={`mobile-floating-dock${hidden ? ' is-hidden' : ''}`}
       aria-label="Quick actions"
-      aria-hidden={keyboardOpen}
+      aria-hidden={hidden}
     >
       <button
         type="button"
-        className={`mobile-dock-circle${route.name === 'search' ? ' is-active' : ''}`}
+        className="mobile-dock-circle"
         aria-label="Search"
         onClick={() => {
           setUi({ mobileSidebar: false });
-          runAction('search');
+          navigate({ name: 'search', query: '' });
         }}
       >
         <Search size={20} strokeWidth={1.75} />
@@ -28,14 +35,13 @@ export function MobileNav() {
       <button
         type="button"
         className="mobile-dock-pill"
-        aria-label="Search or jump to page"
-        onClick={() => {
-          setUi({ mobileSidebar: false });
-          runAction('search');
-        }}
+        aria-label="Ask Assistant"
+        onClick={() => openAssistant()}
       >
-        <Search size={16} strokeWidth={1.75} />
-        <span>Search pages...</span>
+        <span className="mobile-dock-badge" aria-hidden="true">
+          <Sparkles size={15} strokeWidth={1.85} />
+        </span>
+        <span>Ask Assistant</span>
       </button>
       <button
         type="button"
