@@ -112,6 +112,7 @@ export function SettingsDialog({ section }: { section?: SettingsSection }) {
             </button>
           )}
         </div>
+        <div className="settings-nav-group">
         {SECTIONS.map((item) => {
           const Icon = item.icon;
           const label = t(item.key);
@@ -132,6 +133,7 @@ export function SettingsDialog({ section }: { section?: SettingsSection }) {
             </button>
           );
         })}
+        </div>
       </nav>
       <div className="settings-page" key={current}>
         <header className="settings-page-head">
