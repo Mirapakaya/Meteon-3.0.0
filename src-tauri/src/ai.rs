@@ -1787,7 +1787,10 @@ fn embedded_body_error(body: &Value) -> Option<Failure> {
     if err.is_null() {
         return None;
     }
-    let status = err["code"].as_u64().and_then(|c| u16::try_from(c).ok()).unwrap_or(400);
+    let status = err["code"]
+        .as_u64()
+        .and_then(|c| u16::try_from(c).ok())
+        .unwrap_or(400);
     let raw = err.to_string();
     Some(error_of(status, &raw, false))
 }
@@ -1999,13 +2002,18 @@ async fn compatible_turn(
                         continue;
                     }
                     if !folded_system
-                        && payload["messages"]
-                            .as_array()
-                            .is_some_and(|ms| ms.iter().any(|m| m["role"].as_str() == Some("system")))
+                        && payload["messages"].as_array().is_some_and(|ms| {
+                            ms.iter().any(|m| m["role"].as_str() == Some("system"))
+                        })
                         && should_strip_unsupported(
                             status,
                             &detail,
-                            &["system role", "system message", "developer instruction", "developer role"],
+                            &[
+                                "system role",
+                                "system message",
+                                "developer instruction",
+                                "developer role",
+                            ],
                         )
                     {
                         if let Some(ms) = payload["messages"].as_array() {
@@ -2244,22 +2252,50 @@ mod tests {
             "Model not found",
             &["tool", "endpoint that support"]
         ));
-        assert!(openrouter_free_tier_only(&json!({ "data": { "is_free_tier": true } })));
-        assert!(openrouter_free_tier_only(&json!({ "data": { "limit_remaining": 0 } })));
-        assert!(!openrouter_free_tier_only(&json!({ "data": { "is_free_tier": false, "limit_remaining": 5.0 } })));
+        assert!(openrouter_free_tier_only(
+            &json!({ "data": { "is_free_tier": true } })
+        ));
+        assert!(openrouter_free_tier_only(
+            &json!({ "data": { "limit_remaining": 0 } })
+        ));
+        assert!(!openrouter_free_tier_only(
+            &json!({ "data": { "is_free_tier": false, "limit_remaining": 5.0 } })
+        ));
         assert_eq!(claude_max_tokens("claude-3-haiku-20240307"), 4096);
         assert_eq!(claude_max_tokens("claude-3-5-sonnet-20241022"), 8192);
         assert_eq!(claude_max_tokens("claude-3-7-sonnet-20250219"), MAX_TOKENS);
-        assert!(!is_chat_model("gemini", "gemini-2.0-flash-live-001", &json!({})));
+        assert!(!is_chat_model(
+            "gemini",
+            "gemini-2.0-flash-live-001",
+            &json!({})
+        ));
         assert!(!is_chat_model("gemini", "lyria-realtime-exp", &json!({})));
         assert!(!is_chat_model("gemini", "aqa", &json!({})));
-        assert!(!is_chat_model("huggingface", "org/model", &json!({ "providers": [] })));
-        assert!(is_chat_model("huggingface", "org/model", &json!({ "providers": [{ "provider": "hf-inference" }] })));
+        assert!(!is_chat_model(
+            "huggingface",
+            "org/model",
+            &json!({ "providers": [] })
+        ));
+        assert!(is_chat_model(
+            "huggingface",
+            "org/model",
+            &json!({ "providers": [{ "provider": "hf-inference" }] })
+        ));
         assert!(!is_chat_model("openai", "ft:gpt-4o:org:custom", &json!({})));
-        assert!(!is_chat_model("openrouter", "openai/gpt-4o:batch", &json!({})));
+        assert!(!is_chat_model(
+            "openrouter",
+            "openai/gpt-4o:batch",
+            &json!({})
+        ));
         assert!(is_chat_model("openrouter", "openrouter/free", &json!({})));
-        assert_eq!(model_pricing_free("openrouter/free", &json!({})), Some(true));
-        assert!(embedded_body_error(&json!({ "error": { "code": 429, "message": "Rate limited" } })).is_some());
+        assert_eq!(
+            model_pricing_free("openrouter/free", &json!({})),
+            Some(true)
+        );
+        assert!(embedded_body_error(
+            &json!({ "error": { "code": 429, "message": "Rate limited" } })
+        )
+        .is_some());
         assert!(embedded_body_error(&json!({ "choices": [] })).is_none());
         let folded = fold_system_into_user(&[
             json!({ "role": "system", "content": "Be brief." }),
