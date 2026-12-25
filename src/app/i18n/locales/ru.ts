@@ -2600,6 +2600,8 @@ export const ru: TranslationSchema = {
     viewTimeline: 'Хронология',
     viewForm: 'Форма',
     viewChart: 'Диаграмма',
+    viewMap: 'Карта',
+    viewFeed: 'Лента',
     chart: {
       settings: 'Диаграмма',
       kind: 'Тип диаграммы',

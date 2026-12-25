@@ -34,6 +34,8 @@ const VIEW_TYPES: readonly ViewType[] = [
   'chart',
   'form',
   'dashboard',
+  'map',
+  'feed',
 ];
 
 export const EXTENDED_TOOL_SPECS: AssistantToolSpec[] = [

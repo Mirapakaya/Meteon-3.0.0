@@ -1,19 +1,5 @@
-import {
-  HardDrive,
-  Info,
-  MessageSquareText,
-  Palette,
-  Puzzle,
-  RefreshCw,
-  SlidersHorizontal,
-  Languages,
-  X,
-  GripVertical,
-  Trash2,
-  ArrowDown,
-  ArrowUp,
-  Vault,
-} from 'lucide-react';
+import { useViewportTier } from '../platform/breakpoints';
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight, GripVertical, HardDrive, Info, Languages, MessageSquareText, Palette, Puzzle, RefreshCw, SlidersHorizontal, Trash2, Vault, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatShortcut } from '../actions';
@@ -98,18 +84,34 @@ const SECTIONS: SectionDef[] = [
 
 export function SettingsDialog({ section }: { section?: SettingsSection }) {
   const { t } = useTranslation();
+  const isPhone = useViewportTier() === 'phone';
   const [current, setCurrent] = useState<SettingsSection>(section ?? 'general');
+  const [showingIndex, setShowingIndex] = useState<boolean>(!section);
   const shown = SECTIONS.find((item) => item.id === current) ?? SECTIONS[0]!;
+  const navOnly = isPhone && showingIndex;
+  const pageOnly = isPhone && !showingIndex;
   return (
     <Dialog
       title={t('settings.title')}
       size="large"
-      className="settings-dialog"
+      className={`settings-dialog${navOnly ? ' is-phone-index' : ''}${pageOnly ? ' is-phone-page' : ''}`}
       hideTitle
       onClose={closeDialog}
     >
       <nav className="settings-nav" aria-label={t('settings.title')}>
-        <p className="settings-nav-title">{t('settings.title')}</p>
+        <div className="settings-nav-head">
+          <p className="settings-nav-title">{t('settings.title')}</p>
+          {isPhone && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={t('settings.closeSettings')}
+              onClick={closeDialog}
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
         {SECTIONS.map((item) => {
           const Icon = item.icon;
           const label = t(item.key);
@@ -119,15 +121,30 @@ export function SettingsDialog({ section }: { section?: SettingsSection }) {
               type="button"
               className={`settings-nav-item${item.id === current ? ' is-active' : ''}`}
               aria-current={item.id === current ? 'page' : undefined}
-              onClick={() => setCurrent(item.id)}
+              onClick={() => {
+                setCurrent(item.id);
+                setShowingIndex(false);
+              }}
             >
-              <Icon size={15} /> {label}
+              <Icon size={15} />
+              <span className="settings-nav-label">{label}</span>
+              {isPhone && <ChevronRight size={15} className="settings-nav-chevron" aria-hidden="true" />}
             </button>
           );
         })}
       </nav>
       <div className="settings-page" key={current}>
         <header className="settings-page-head">
+          {pageOnly && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={t('settings.title')}
+              onClick={() => setShowingIndex(true)}
+            >
+              <ArrowLeft size={16} />
+            </button>
+          )}
           <h3>{t(shown.key)}</h3>
           <button
             type="button"

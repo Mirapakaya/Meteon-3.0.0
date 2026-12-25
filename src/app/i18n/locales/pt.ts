@@ -2606,6 +2606,8 @@ export const pt: TranslationSchema = {
     viewTimeline: 'Linha do tempo',
     viewForm: 'Formulário',
     viewChart: 'Gráfico',
+    viewMap: 'Mapa',
+    viewFeed: 'Feed',
     chart: {
       settings: 'Gráfico',
       kind: 'Tipo de gráfico',
