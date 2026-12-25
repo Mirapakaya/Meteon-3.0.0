@@ -1776,3 +1776,119 @@
     gap: 2px;
   }
 }
+
+/* === App-Wide Parity Pass (v2.9.0) === */
+/* Real semantic soft-tinted status/select pills with leading dot (matches 0400) */
+.chip.color-gray { --pill-c: var(--c-gray-text, #787774); }
+.chip.color-brown { --pill-c: var(--c-brown-text, #9f6b53); }
+.chip.color-orange { --pill-c: var(--c-orange-text, #d9730d); }
+.chip.color-yellow { --pill-c: var(--c-yellow-text, #cb912f); }
+.chip.color-green { --pill-c: var(--c-green-text, #448361); }
+.chip.color-blue { --pill-c: var(--c-blue-text, #337ea9); }
+.chip.color-purple { --pill-c: var(--c-purple-text, #9065b0); }
+.chip.color-pink { --pill-c: var(--c-pink-text, #c14c8a); }
+.chip.color-red { --pill-c: var(--c-red-text, #d44c47); }
+
+.chip[class*="color-"] {
+  background: color-mix(in srgb, var(--pill-c, var(--text-muted)) 15%, transparent) !important;
+  color: var(--pill-c, var(--text)) !important;
+}
+
+:root[data-theme='dark'] .chip[class*="color-"] {
+  background: color-mix(in srgb, var(--pill-c, var(--text-muted)) 22%, transparent) !important;
+}
+
+/* Mobile Menus become clean rounded-top bottom sheets with drag pill (matches 0500) */
+@media (max-width: 699px) {
+  .menu.popover.floating-layer {
+    inset: auto 0 0 0 !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    max-height: 80dvh !important;
+    overflow-y: auto;
+    padding: 20px 12px max(18px, env(safe-area-inset-bottom)) !important;
+    border-radius: 20px 20px 0 0 !important;
+    border-bottom: 0 !important;
+    background: var(--bg-sidebar) !important;
+    box-shadow: 0 -10px 36px rgba(15, 15, 15, 0.22) !important;
+    animation: meteonSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .menu.popover.floating-layer::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(15, 15, 15, 0.16);
+  }
+
+  :root[data-theme='dark'] .menu.popover.floating-layer::before {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  .menu.popover.floating-layer .menu-item {
+    min-height: 48px;
+    padding: 0 14px;
+    font-size: 15.5px;
+    border-radius: 12px;
+    background: var(--popover);
+    margin-bottom: 2px;
+  }
+
+  .menu.popover.floating-layer .menu-separator {
+    margin: 10px 4px;
+    opacity: 0.4;
+  }
+
+  /* Mobile Block Toolbar above keyboard as floating rounded pill (matches 0220) */
+  .mobile-block-toolbar {
+    position: fixed;
+    inset-inline: 12px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    height: 46px;
+    padding: 0 6px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--popover);
+    box-shadow: 0 4px 18px rgba(15, 15, 15, 0.12);
+    gap: 2px;
+    z-index: 36;
+  }
+
+  .mobile-block-toolbar button {
+    min-width: 36px;
+    height: 36px;
+    border-radius: 999px;
+  }
+}
+
+/* Calm unified empty states across Inbox, Tasks, Tags, Files, Trash, Review (matches 0550) */
+.empty-state {
+  padding: 56px 24px;
+  gap: 8px;
+}
+
+.empty-state svg {
+  color: var(--text-faint);
+  opacity: 0.72;
+}
+
+.empty-state strong,
+.empty-state h2,
+.empty-state h3 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Mobile tab pages using MobileTopPills get clean bottom padding above floating dock */
+@media (max-width: 699px) {
+  .mhome-topbar {
+    background: var(--bg-sidebar);
+  }
+}

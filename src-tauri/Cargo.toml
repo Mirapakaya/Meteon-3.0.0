@@ -1,6 +1,6 @@
 [package]
 name = "meteon"
-version = "2.8.1"
+version = "2.9.0"
 description = "A free, open source, local first workspace for notes, databases and canvases."
 authors = ["Mirapakaya"]
 license = "Apache-2.0"

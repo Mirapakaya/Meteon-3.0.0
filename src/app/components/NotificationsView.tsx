@@ -31,6 +31,8 @@ import { getState } from '../workspace';
 import { eventFocusKey } from './TasksCalendar';
 import { Menu } from './Menu';
 import { exactTime, useShowMore } from './primitives';
+import { useViewportTier } from '../platform/breakpoints';
+import { MobileTopPills } from './MobileTopPills';
 import { TopBar } from './TopBar';
 
 const KIND_ICONS: Record<NotificationKind, LucideIcon> = {
@@ -95,6 +97,7 @@ export function openNotification(entry: NotificationEntry): void {
 
 export function NotificationsView() {
   const { t } = useTranslation();
+  const isPhone = useViewportTier() === 'phone';
   const entries = useNotifications();
   const listed = useShowMore(entries, 60);
   const [snoozeMenu, setSnoozeMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
@@ -102,9 +105,11 @@ export function NotificationsView() {
 
   return (
     <div className="view">
-      <TopBar>
-        <span className="topbar-title">{t('notifications.title')}</span>
-      </TopBar>
+      {isPhone ? <MobileTopPills active="inbox" /> : (
+        <TopBar>
+          <span className="topbar-title">{t('notifications.title')}</span>
+        </TopBar>
+      )}
       <div className="page-scroll">
         <div className="collection">
           <header className="collection-header">

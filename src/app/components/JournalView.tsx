@@ -18,6 +18,8 @@ import { DailyCalendar } from './DailyNav';
 import { Popover } from './Popover';
 import { relativeTime } from './primitives';
 import { PageIcon } from './Sidebar';
+import { useViewportTier } from '../platform/breakpoints';
+import { MobileTopPills } from './MobileTopPills';
 import { TopBar } from './TopBar';
 
 // what a daily note starts with, a line of it under its date
@@ -37,6 +39,7 @@ function opening(doc: DocNode | undefined): string {
 // every daily note in one place rather than in the sidebar, folded into this week, last week and so on.
 // the search matches a note's date and words, #tag its tags, and the calendar opens any day
 export function JournalView() {
+  const isPhone = useViewportTier() === 'phone';
   const state = useWorkspace();
   const { weekStart } = usePreferences();
   useTagColors();
@@ -75,9 +78,11 @@ export function JournalView() {
 
   return (
     <div className="view">
-      <TopBar>
-        <span className="topbar-title">{t('journal.title')}</span>
-      </TopBar>
+      {isPhone ? <MobileTopPills active="journal" /> : (
+        <TopBar>
+          <span className="topbar-title">{t('journal.title')}</span>
+        </TopBar>
+      )}
       <div className="page-scroll">
         <div className="collection journal-view">
           <header className="collection-header">
