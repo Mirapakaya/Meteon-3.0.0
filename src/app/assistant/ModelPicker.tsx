@@ -1,5 +1,6 @@
 import { Search, Star, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Sheet } from '../components/Sheet';
 import type { AssistantModelMeta } from '../platform/desktop';
 import { setPreferences, usePreferences } from '../platform/preferences';
 
@@ -118,13 +119,7 @@ export function ModelPicker({
   };
 
   return (
-    <div className="model-picker-backdrop" onClick={onClose}>
-      <div
-        className="model-picker-sheet"
-        role="dialog"
-        aria-label="Choose model"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Sheet open label="Choose model" onClose={onClose} className="model-picker-sheet">
         <div className="model-picker-head">
           <strong>Choose model</strong>
           <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
@@ -197,7 +192,6 @@ export function ModelPicker({
             );
           })}
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }
