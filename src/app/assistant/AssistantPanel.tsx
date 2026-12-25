@@ -17,6 +17,7 @@ import { openDialog } from '../ui';
 import { getState } from '../workspace';
 import { SEARCH_NAMES, SETTINGS_CHANGED } from './AssistantSettings';
 import { AgentClientView } from './AgentClientView';
+import { ASSISTANT_DRAFT_EVENT, consumeAssistantDraft } from './open';
 import { answerProposal, newChat, retryLastMessage, searchesItself, sendMessage, stopTurn, undoChange, useChat } from './chat';
 import { consentKey, dataPolicySummary, isLocalEndpoint } from './consent';
 import { ModelPicker as ModelPickerSheet } from './ModelPicker';
@@ -218,7 +219,7 @@ function ApiAssistantPanel({
   const prefs = usePreferences();
   const assistantConsent = prefs.assistantConsent;
   const [settings, setSettings] = useState<AssistantSettings | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => consumeAssistantDraft() ?? '');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerModels, setPickerModels] = useState<AssistantModelMeta[]>([]);
   const [pickerFreeTierOnly, setPickerFreeTierOnly] = useState(false);
@@ -231,6 +232,18 @@ function ApiAssistantPanel({
     load();
     window.addEventListener(SETTINGS_CHANGED, load);
     return () => window.removeEventListener(SETTINGS_CHANGED, load);
+  }, []);
+
+  useEffect(() => {
+    const onDraft = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      if (detail) {
+        setText(detail);
+        requestAnimationFrame(() => input.current?.focus());
+      }
+    };
+    window.addEventListener(ASSISTANT_DRAFT_EVENT, onDraft);
+    return () => window.removeEventListener(ASSISTANT_DRAFT_EVENT, onDraft);
   }, []);
 
   useEffect(() => {
@@ -293,7 +306,12 @@ function ApiAssistantPanel({
         onDoubleClick={() => setPreferences({ assistantWidth: 380 })}
       />
       <header className="assistant-header">
-        <strong>{t('settings.sections.assistant')}</strong>
+        <span className="assistant-title-pill">
+          <span className="assistant-title-badge" aria-hidden="true">
+            <Sparkles size={14} strokeWidth={1.85} />
+          </span>
+          <strong>{t('settings.sections.assistant')}</strong>
+        </span>
         <span className="assistant-header-actions">
           {desktop?.acp && (
             <button

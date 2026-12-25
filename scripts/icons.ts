@@ -6,8 +6,8 @@ import sharp from 'sharp';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sourceSvgPath = path.join(root, 'public', 'icon.svg');
 
-const METEOR_PURPLE = '#5B2EE0';
-const LUNAR_WHITE = '#F6F2EA';
+const METEOR_PURPLE = '#111111';
+const LUNAR_WHITE = '#FFFFFF';
 const MONOCHROME_WHITE = '#FFFFFF';
 
 const SAFE_ZONE_DP = 33;
@@ -190,7 +190,7 @@ async function renderMaskPreview(
     {
       name: 'Themed (Mono)',
       shape: `<circle cx="${tile / 2}" cy="${tile / 2}" r="${tile / 2}" fill="#fff"/>`,
-      bg: '#5B2EE0',
+      bg: '#111111',
       fg: monoResized,
     },
   ];

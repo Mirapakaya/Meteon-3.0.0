@@ -8,6 +8,7 @@ import { ChevronLeft, AlertTriangle,
   Maximize2, MoreHorizontal,
   PanelLeftOpen,
   Pencil,
+  Sparkles,
   Star,
   X,
   Eye, } from 'lucide-react';
@@ -17,6 +18,7 @@ import { displayTitle } from '../../core/model';
 import type { PageMeta } from '../../core/model';
 import { ancestorsOf } from '../../core/tree';
 import { ACTION_SHORTCUTS, formatShortcut, runAction } from '../actions';
+import { toggleAssistant } from '../assistant/open';
 import { toggleFavorite } from '../operations';
 import { usePreferences } from '../platform/preferences';
 import { openPage } from '../router';
@@ -31,15 +33,23 @@ import { exactTime, relativeTime } from './primitives';
 export function SidebarToggle() {
   const { t } = useTranslation();
   const prefs = usePreferences();
+  const pane = usePane();
+  const { tabs, active } = useTabs();
+  const tab = tabs.find((item) => item.id === active);
+  const canBack = tab ? canGo(tab, pane, 'back') : false;
   return (
     <>
       <button
         type="button"
         className="icon-button mobile-only"
-        aria-label={t('home.title')}
+        aria-label={canBack ? t('topBar.goBack') : t('home.title')}
         onClick={() => {
           setUi({ mobileSidebar: false });
-          runAction('go.home');
+          if (canBack) {
+            goBack(pane);
+          } else {
+            runAction('go.home');
+          }
         }}
       >
         <ChevronLeft size={20} strokeWidth={1.75} />
@@ -87,7 +97,7 @@ function HistoryButtons() {
   const back = tab ? canGo(tab, pane, 'back') : false;
   const forward = tab ? canGo(tab, pane, 'forward') : false;
   return (
-    <span className="history-buttons">
+    <span className="history-buttons desktop-tablet-only">
       <button
         type="button"
         className="icon-button"
@@ -232,6 +242,7 @@ export function TopBar({
   children?: ReactNode;
 }) {
   const state = useWorkspace();
+  const prefs = usePreferences();
   const pane = usePane();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const { t } = useTranslation();
@@ -312,6 +323,18 @@ export function TopBar({
               <Star size={16} strokeWidth={1.75} />
             </button>
           </>
+        )}
+        {pane === 'main' && (
+          <button
+            type="button"
+            className={`icon-button topbar-assistant-btn desktop-tablet-only${prefs.assistant && prefs.assistantOpen ? ' is-active' : ''}`}
+            aria-label={t('settings.sections.assistant')}
+            title={`${t('settings.sections.assistant')} (${formatShortcut('Mod+J')})`}
+            aria-pressed={prefs.assistant && prefs.assistantOpen}
+            onClick={() => toggleAssistant()}
+          >
+            <Sparkles size={16} strokeWidth={1.75} />
+          </button>
         )}
         {menu && (
           <button
