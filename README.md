@@ -9,10 +9,29 @@
 Free and open source. Every page is a Markdown file in a folder you choose.<br>
 No account, no cloud, no telemetry.
 
-[**Download**](https://github.com/Mirapakaya/Meteon/releases/latest) · [Features](#features) · [Plugins](PLUGINS.md) · [Contributing](CONTRIBUTING.md)
+[**Download**](https://github.com/Mirapakaya/Meteon/releases/latest) · [Screenshots](#screenshots) · [Features](#features) · [Plugins](PLUGINS.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
+
+## Screenshots
+
+### Desktop (Light & Dark)
+| | |
+| --- | --- |
+| ![Desktop Home Light](docs/screenshots/desktop-home-light.png) | ![Desktop Home Dark](docs/screenshots/desktop-home-dark.png) |
+| ![Desktop Page Light](docs/screenshots/desktop-page-light.png) | ![Desktop Page Dark](docs/screenshots/desktop-page-dark.png) |
+
+### Databases & Tablet
+| | |
+| --- | --- |
+| ![Database Table Dark](docs/screenshots/database-table-dark.png) | ![Database Feed Light](docs/screenshots/database-feed-light.png) |
+| ![Tablet Dark](docs/screenshots/tablet-dark.png) | ![Phone Settings Light](docs/screenshots/phone-settings-light.png) |
+
+### Mobile (Light & Dark)
+| | | |
+| --- | --- | --- |
+| ![Phone Home Light](docs/screenshots/phone-home-light.png) | ![Phone Home Dark](docs/screenshots/phone-home-dark.png) | ![Phone Settings Dark](docs/screenshots/phone-settings-dark.png) |
 
 ## Why Meteon
 
@@ -29,7 +48,7 @@ No account, no cloud, no telemetry.
 | **Write**         | Headings, toggles, callouts, columns, tables, maths, code, diagrams, media and comments  |
 | **Organise**      | Folders, tags, templates, daily notes, tasks, tabs and split panes                       |
 | **Connect**       | `[[links]]`, backlinks, embedded pages and a graph                                       |
-| **Databases**     | Table, board, calendar, timeline, list, gallery, charts, formulas, relations and rollups |
+| **Databases**     | Table, board, calendar, timeline, list, gallery, charts, map, feed, formulas, relations and rollups |
 | **Draw**          | Canvases, mind maps and handwriting                                                      |
 | **Remember**      | Flashcards with spaced repetition, and reminders                                         |
 | **Sync**          | Straight between your computers, encrypted, or through any cloud folder                  |
@@ -56,7 +75,7 @@ No account, no cloud, no telemetry.
 
 ## Download
 
-Version **2.5.3**, on the [release page](https://github.com/Mirapakaya/Meteon/releases/latest):
+Version **2.7.0**, on the [release page](https://github.com/Mirapakaya/Meteon/releases/latest):
 
 | Your computer or phone                | File ending in      |
 | ------------------------------------- | ------------------- |

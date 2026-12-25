@@ -533,7 +533,7 @@ function PageParts() {
 // which views the sidebar lists
 // what each colour theme looks like in light and in dark: the page, the sidebar and the text, as in palettes.css
 const PALETTE_PREVIEW: Record<PaletteName, Record<'light' | 'dark', [string, string, string]>> = {
-  default: { light: ['#fbf9f5', '#f6f2ea', '#16121f'], dark: ['#16121f', '#1b1626', '#f6f2ea'] },
+  default: { light: ['#ffffff', '#f7f7f5', '#37352f'], dark: ['#191919', '#202020', '#e6e6e4'] },
   paper: { light: ['#fbf8f1', '#f3eee3', '#2b2620'], dark: ['#1f1c17', '#26221c', '#ece4d4'] },
   sepia: { light: ['#f4ecd8', '#ebe0c6', '#3d2f1f'], dark: ['#241d16', '#2b231a', '#e9dcc4'] },
   nord: { light: ['#eceff4', '#e5e9f0', '#2e3440'], dark: ['#2e3440', '#3b4252', '#eceff4'] },

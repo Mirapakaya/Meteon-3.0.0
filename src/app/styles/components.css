@@ -1,5 +1,5 @@
 @layer components {
-  /* Unified quiet radius across controls (no blur/gradients/lift-on-hover in chrome) */
+  /* Unified quiet radius across controls (no blur, gradients, or lift-on-hover in chrome) */
   .button,
   .icon-button,
   .text-input,
@@ -12,6 +12,31 @@
     border-radius: var(--radius);
   }
 
+  .button,
+  .icon-button {
+    transition: background 100ms var(--ease), border-color 100ms var(--ease), opacity 100ms var(--ease);
+  }
+
+  .button:active:not(:disabled),
+  .icon-button:active:not(:disabled) {
+    background: var(--active);
+  }
+
+  .button.primary:active:not(:disabled) {
+    opacity: 0.8;
+    background: var(--text);
+  }
+
+  .button:focus-visible,
+  .icon-button:focus-visible,
+  .nav-item:focus-visible,
+  .tree-row:focus-visible,
+  .settings-nav-item:focus-visible,
+  .model-filter-chip:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+
   .popover,
   .menu,
   .dialog,
@@ -19,6 +44,7 @@
   .palette {
     border-radius: var(--radius-lg);
     border: 1px solid var(--border);
+    background: var(--popover);
   }
 
   .popover,
@@ -37,32 +63,33 @@
     position: fixed;
     inset: 0;
     z-index: 920;
+    background: var(--scrim);
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--scrim);
-    padding: 16px;
+    padding: var(--space-6);
   }
 
   .sheet-surface {
-    width: min(480px, 100%);
-    max-height: min(600px, 84vh);
-    max-height: min(600px, 84dvh);
-    display: flex;
-    flex-direction: column;
+    width: min(560px, 100%);
+    max-height: 82vh;
+    max-height: 82dvh;
     background: var(--popover);
     border: 1px solid var(--border);
     border-radius: var(--radius-sheet);
     box-shadow: var(--shadow-dialog);
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
-    transition: transform 160ms var(--ease);
+    will-change: transform;
   }
 
   .sheet-handle-zone {
     display: none;
-    padding: 8px 0 4px;
+    padding: var(--space-4) 0 var(--space-2);
     touch-action: none;
     cursor: grab;
+    flex: none;
   }
 
   .sheet-handle {
@@ -74,20 +101,40 @@
     background: var(--border-strong);
   }
 
-  /* Quiet hairline containers instead of heavy cards */
-  .home-section,
+  /* Quiet hairline containers instead of loud cards */
+  .home-section {
+    background: transparent;
+    border: 0;
+  }
+
   .settings-group {
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
   }
 
+  .palette-list {
+    padding-bottom: var(--space-4);
+  }
+
+  /* Neutral warm-grey selection states */
   .nav-item.is-active,
   .tree-row.is-active,
   .settings-nav-item.is-active,
   .db-tab.is-active {
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: var(--active);
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* Calm coverless recent card surface on Home */
+  .home-card-cover.is-plain {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .home-card-cover.is-plain .home-card-icon {
+    color: var(--text-muted);
   }
 
   .model-filter-chip,
@@ -97,8 +144,17 @@
   }
 
   .model-filter-chip.is-active {
-    background: var(--accent-soft);
-    border-color: var(--accent-line);
-    color: var(--accent);
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet-surface,
+    .button,
+    .icon-button,
+    .home-stat {
+      transition: none !important;
+    }
   }
 }

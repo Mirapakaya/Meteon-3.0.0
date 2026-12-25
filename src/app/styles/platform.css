@@ -195,7 +195,8 @@
     }
 
     .mobile-nav-btn.is-active {
-      color: var(--accent);
+      color: var(--text);
+      font-weight: 600;
     }
 
     .mobile-nav-btn:active {
@@ -211,7 +212,7 @@
       padding: 0 5px;
       border-radius: 999px;
       background: var(--accent);
-      color: #fff;
+      color: var(--bg);
       font-size: 12px;
       line-height: 18px;
       font-weight: 600;

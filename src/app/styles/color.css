@@ -1,7 +1,7 @@
 @layer views {
 /* accent colours, chosen in settings */
 :root[data-accent='custom'] {
-  --accent: var(--custom-accent, #5b2ee0);
+  --accent: var(--custom-accent, #37352f);
   --accent-strong: color-mix(in srgb, var(--accent) 82%, black);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --accent-line: color-mix(in srgb, var(--accent) 38%, transparent);
@@ -168,26 +168,26 @@
   --swatch: #f0a830;
 }
 :root[data-accent='graphite'] {
-  --accent: #4b5563;
-  --accent-strong: #374151;
-  --accent-soft: rgba(75, 85, 99, 0.11);
-  --accent-line: rgba(75, 85, 99, 0.35);
-  --focus: rgba(75, 85, 99, 0.5);
-  --selection: rgba(75, 85, 99, 0.18);
+  --accent: #37352f;
+  --accent-strong: #22201c;
+  --accent-soft: rgba(55, 53, 47, 0.08);
+  --accent-line: rgba(55, 53, 47, 0.24);
+  --focus: rgba(35, 131, 226, 0.45);
+  --selection: rgba(35, 131, 226, 0.16);
 }
 :root[data-accent='graphite'][data-theme='dark'] {
-  --accent: #b4bcc8;
-  --accent-strong: #d1d6de;
-  --accent-soft: rgba(180, 188, 200, 0.15);
-  --accent-line: rgba(180, 188, 200, 0.45);
-  --focus: rgba(180, 188, 200, 0.6);
-  --selection: rgba(180, 188, 200, 0.28);
+  --accent: #e6e6e4;
+  --accent-strong: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.09);
+  --accent-line: rgba(255, 255, 255, 0.24);
+  --focus: rgba(82, 156, 202, 0.55);
+  --selection: rgba(82, 156, 202, 0.26);
 }
 .accent-swatch.accent-graphite {
-  --swatch: #4b5563;
+  --swatch: #37352f;
 }
 :root[data-theme='dark'] .accent-swatch.accent-graphite {
-  --swatch: #b4bcc8;
+  --swatch: #e6e6e4;
 }
 
 .accent-swatches {
@@ -837,10 +837,9 @@
 }
 
 .home-greeting {
-  background: linear-gradient(100deg, var(--text) 30%, var(--accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text);
+  background: none;
+  -webkit-text-fill-color: currentColor;
 }
 .home-stats {
   display: grid;
@@ -852,13 +851,18 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: 14px 16px;
+  gap: var(--space-1);
+  padding: var(--space-5) var(--space-6);
   border-radius: var(--radius-lg);
-  background: var(--tint, var(--hover));
-  color: var(--tint-text, var(--text));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
   text-align: left;
   font-family: var(--font-ui);
+  transition: background 120ms var(--ease);
+}
+.home-stat svg {
+  color: var(--text-muted);
 }
 .home-stat strong {
   font-size: 24px;
