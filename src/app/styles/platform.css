@@ -168,10 +168,23 @@
       z-index: 30;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      height: calc(56px + env(safe-area-inset-bottom));
-      padding: 4px 8px env(safe-area-inset-bottom);
-      background: var(--bg);
+      height: calc(52px + env(safe-area-inset-bottom));
+      padding: 2px 12px env(safe-area-inset-bottom);
+      background: #f8f8f8;
       border-top: 1px solid var(--border);
+    }
+
+    :root[data-theme='dark'] .mobile-bottom-nav {
+      background: var(--bg-sidebar);
+    }
+
+    .toasts {
+      bottom: calc(64px + env(safe-area-inset-bottom));
+    }
+
+    .toast {
+      border-radius: 10px;
+      padding: 10px 14px;
     }
 
     .mobile-bottom-nav.is-hidden {
@@ -196,7 +209,6 @@
 
     .mobile-nav-btn.is-active {
       color: var(--text);
-      font-weight: 600;
     }
 
     .mobile-nav-btn:active {
@@ -328,8 +340,8 @@
       justify-content: flex-start;
       min-height: 48px;
       font-size: var(--text-phone);
-      padding: 0 12px;
-      border-radius: var(--radius);
+      padding: 0 14px;
+      border-radius: 10px;
     }
 
     .settings-dialog.is-phone-page .settings-nav {

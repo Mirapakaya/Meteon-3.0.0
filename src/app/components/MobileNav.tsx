@@ -27,8 +27,8 @@ export function MobileNav() {
           runAction('go.home');
         }}
       >
-        <Home size={20} strokeWidth={1.75} />
-        <span>Home</span>
+        <Home size={22} strokeWidth={route.name === 'home' && !ui.mobileSidebar ? 2.1 : 1.75} />
+        
       </button>
       <button
         type="button"
@@ -39,8 +39,8 @@ export function MobileNav() {
           runAction('search');
         }}
       >
-        <Search size={20} strokeWidth={1.75} />
-        <span>Search</span>
+        <Search size={22} strokeWidth={route.name === 'search' ? 2.1 : 1.75} />
+        
       </button>
       <button
         type="button"
@@ -52,13 +52,13 @@ export function MobileNav() {
           runAction('go.notifications');
         }}
       >
-        <Inbox size={20} strokeWidth={1.75} />
+        <Inbox size={22} strokeWidth={route.name === 'notifications' && !ui.mobileSidebar ? 2.1 : 1.75} />
         {unread > 0 && (
           <span className="mobile-nav-badge" aria-label={`${unread} unread`}>
             {unread > 99 ? '99+' : unread}
           </span>
         )}
-        <span>Inbox</span>
+        
       </button>
       <button
         type="button"
@@ -69,8 +69,8 @@ export function MobileNav() {
           runAction('page.new');
         }}
       >
-        <SquarePen size={20} strokeWidth={1.75} />
-        <span>New</span>
+        <SquarePen size={22} strokeWidth={1.75} />
+        
       </button>
     </nav>
   );
