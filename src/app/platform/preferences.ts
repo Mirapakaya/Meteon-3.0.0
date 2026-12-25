@@ -256,7 +256,7 @@ const defaults: Preferences = {
   sidebarOpen: true,
   sidebarPeek: false,
   readingMode: false,
-  sidebarWidth: 264,
+  sidebarWidth: 240,
   assistantWidth: 380,
   expanded: [],
   foldedSections: [],

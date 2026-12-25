@@ -14,6 +14,44 @@
     border-right: 1px solid var(--border);
   }
 
+  /* Phase 2: quiet desktop 240px sidebar rhythm & 44px top bar */
+  .top-bar {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .tab-bar {
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    height: 28px;
+    font-size: var(--text-sm);
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .tab.is-active {
+    background: var(--bg);
+    border-color: var(--border);
+  }
+
+  .tree-row,
+  .nav-item {
+    min-height: 28px;
+    font-size: var(--text-ui);
+  }
+
+  .page-scroll {
+    scroll-padding-top: 56px;
+  }
+
+  .page {
+    --page-max: 720px;
+  }
+
+
   /* Per-page font style & small text support */
   .page.font-sans {
     --page-font: var(--font-sans);
