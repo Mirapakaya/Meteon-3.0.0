@@ -2762,7 +2762,7 @@ dependencies = [
 
 [[package]]
 name = "meteon"
-version = "2.7.0"
+version = "2.7.1"
 dependencies = [
  "aes-gcm",
  "arboard",
