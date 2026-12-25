@@ -17,7 +17,7 @@ import type {
 } from '../platform/desktop';
 import { setPreferences, usePreferences } from '../platform/preferences';
 import { AcpSettings } from './AcpSettings';
-import { ModelPicker as ModelPickerSheet } from './ModelPicker';
+import { ModelPicker as ModelPickerSheet, pickRecommendedModel } from './ModelPicker';
 import { MemorySettings } from './MemorySettings';
 
 // the open panel listens for this to show the provider and model that were just picked
@@ -80,7 +80,9 @@ export function AssistantSettings() {
   const [refresh, setRefresh] = useState(0);
   const [typing, setTyping] = useState(false);
   const [modelMeta, setModelMeta] = useState<AssistantModelMeta[]>([]);
+  const [freeTierOnly, setFreeTierOnly] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const currentModelRef = { current: settings?.model ?? '' };
   const api = desktop?.assistant;
 
   const [mcpCopied, setMcpCopied] = useState(false);
@@ -114,11 +116,20 @@ export function AssistantSettings() {
     let live = true;
     void api.models().then((result) => {
       if (!live) return;
-      // a local server with a single model needs no choosing
-      if (result.ok && result.models.length === 1 && needsModel)
-        void api.configure({ model: result.models[0]! }).then((next) => live && setSettings(next));
       if (result.ok) {
-        setModelMeta(result.meta ?? result.models.map((id) => ({ id, name: id })));
+        const meta = result.meta ?? result.models.map((id) => ({ id, name: id }));
+        setModelMeta(meta);
+        setFreeTierOnly(result.freeTierOnly === true);
+        const cur = currentModelRef.current;
+        if (result.models.length > 0 && (!cur || !result.models.includes(cur))) {
+          const picked = pickRecommendedModel(meta) ?? result.models[0]!;
+          void api.configure({ model: picked }).then((next) => {
+            if (live) {
+              setSettings(next);
+              window.dispatchEvent(new Event(SETTINGS_CHANGED));
+            }
+          });
+        }
       }
       setChecked({
         for: target,
@@ -130,6 +141,7 @@ export function AssistantSettings() {
     return () => {
       live = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, prefs.assistant, usable, target, needsModel]);
 
   const configure = async (patch: Parameters<NonNullable<typeof api>['configure']>[0]) => {
@@ -359,6 +371,7 @@ export function AssistantSettings() {
                           : modelOptions.map((id) => ({ id, name: id }))
                       }
                       current={settings.model}
+                      freeTierOnly={freeTierOnly}
                       onSelect={(model) => void configure({ model })}
                       onClose={() => setPickerOpen(false)}
                     />

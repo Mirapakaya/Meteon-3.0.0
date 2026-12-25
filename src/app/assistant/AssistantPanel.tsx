@@ -221,6 +221,7 @@ function ApiAssistantPanel({
   const [text, setText] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerModels, setPickerModels] = useState<AssistantModelMeta[]>([]);
+  const [pickerFreeTierOnly, setPickerFreeTierOnly] = useState(false);
   const [pendingConsentText, setPendingConsentText] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -263,6 +264,7 @@ function ApiAssistantPanel({
     const res = await desktop.assistant.models();
     const list: AssistantModelMeta[] = res.meta ?? res.models.map((id) => ({ id, name: id }));
     setPickerModels(list);
+    setPickerFreeTierOnly(res.freeTierOnly === true);
     setPickerOpen(true);
   };
 
@@ -477,6 +479,7 @@ function ApiAssistantPanel({
         <ModelPickerSheet
           models={pickerModels}
           current={settings.model}
+          freeTierOnly={pickerFreeTierOnly}
           onSelect={(model) => {
             void desktop?.assistant?.configure({ model }).then((next) => {
               setSettings(next);

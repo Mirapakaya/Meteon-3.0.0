@@ -60,20 +60,34 @@ export function filterModels(
   });
 }
 
+export function pickRecommendedModel(models: AssistantModelMeta[]): string | null {
+  if (models.length === 0) return null;
+  const freeAndTools = models.find((m) => m.free === true && m.tools === true);
+  if (freeAndTools) return freeAndTools.id;
+  const withTools = models.find((m) => m.tools === true);
+  if (withTools) return withTools.id;
+  const freeOnly = models.find((m) => m.free === true);
+  if (freeOnly) return freeOnly.id;
+  return models[0]!.id;
+}
+
 export function ModelPicker({
   models,
   current,
+  freeTierOnly,
   onSelect,
   onClose,
 }: {
   models: AssistantModelMeta[];
   current: string;
+  freeTierOnly?: boolean;
   onSelect: (id: string) => void;
   onClose: () => void;
 }) {
   const { favoriteModels } = usePreferences();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<ModelFilter>('all');
+  const hasFree = models.some((m) => m.free === true);
+  const [filter, setFilter] = useState<ModelFilter>(freeTierOnly && hasFree ? 'free' : 'all');
 
   const counts = useMemo(() => {
     const map: Record<ModelFilter, number> = {
@@ -150,6 +164,11 @@ export function ModelPicker({
             </button>
           ))}
         </div>
+        {freeTierOnly && (
+          <div className="muted small" style={{ padding: '4px 12px 0' }}>
+            Showing models available on your free-tier API key.
+          </div>
+        )}
         <div className="model-picker-list">
           {visible.length === 0 && <div className="muted small model-picker-empty">No matching models.</div>}
           {visible.map((m) => {

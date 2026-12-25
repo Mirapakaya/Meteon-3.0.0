@@ -227,7 +227,7 @@ export interface DesktopAssistantApi {
     key?: string | null;
     search?: { provider?: AssistantSearchProvider; url?: string; key?: string | null };
   }): Promise<AssistantSettings>;
-  models(): Promise<{ ok: boolean; models: string[]; meta?: AssistantModelMeta[]; error?: string }>;
+  models(): Promise<{ ok: boolean; models: string[]; meta?: AssistantModelMeta[]; freeTierOnly?: boolean; totalModels?: number; error?: string }>;
   turn(request: {
     id: string;
     history: unknown[];

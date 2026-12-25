@@ -73,7 +73,7 @@ const PROVIDERS: [Provider; 18] = [
         label: "Qwen",
         base_url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
         needs_key: true,
-        default_model: "qwen-plus",
+        default_model: "",
         key_url: "https://dashscope.console.aliyun.com/",
     },
     Provider {
@@ -1044,7 +1044,31 @@ pub async fn models() -> Value {
             "error": "Replace ACCOUNT_ID in the Base URL with your Cloudflare Account ID first."
         });
     }
-    let mut request = client.get(format!("{}/models", stored.base_url));
+    let base_url = stored.base_url.trim_end_matches('/').to_string();
+    let free_tier_only = if stored.provider == "openrouter" {
+        if let Some(key) = &key {
+            let check = client
+                .get(format!("{base_url}/auth/key"))
+                .bearer_auth(key)
+                .header("HTTP-Referer", "https://github.com/Mirapakaya/Meteon")
+                .header("X-Title", "Meteon")
+                .timeout(std::time::Duration::from_secs(5))
+                .send()
+                .await;
+            match check {
+                Ok(resp) if resp.status().is_success() => {
+                    let info: Value = resp.json().await.unwrap_or(Value::Null);
+                    openrouter_free_tier_only(&info)
+                }
+                _ => false,
+            }
+        } else {
+            false
+        }
+    } else {
+        false
+    };
+    let mut request = client.get(format!("{base_url}/models"));
     if stored.provider == "openrouter" {
         request = request
             .header("HTTP-Referer", "https://github.com/Mirapakaya/Meteon")
@@ -1119,9 +1143,38 @@ pub async fn models() -> Value {
         }));
         models.push(id);
     }
-    models.sort();
-    meta.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
-    json!({ "ok": true, "models": models, "meta": meta })
+    let total_models = meta.len();
+    let has_free = meta.iter().any(|m| m["free"].as_bool() == Some(true));
+    if free_tier_only && has_free {
+        meta.retain(|m| m["free"].as_bool() == Some(true));
+    }
+    meta.sort_by(|a, b| {
+        let rank = |m: &Value| -> u8 {
+            match (
+                m["free"].as_bool() == Some(true),
+                m["tools"].as_bool() == Some(true),
+            ) {
+                (true, true) => 0,
+                (false, true) => 1,
+                (true, false) => 2,
+                (false, false) => 3,
+            }
+        };
+        rank(a)
+            .cmp(&rank(b))
+            .then_with(|| a["id"].as_str().cmp(&b["id"].as_str()))
+    });
+    models = meta
+        .iter()
+        .filter_map(|m| m["id"].as_str().map(str::to_string))
+        .collect();
+    json!({
+        "ok": true,
+        "models": models,
+        "meta": meta,
+        "freeTierOnly": free_tier_only && has_free,
+        "totalModels": total_models,
+    })
 }
 
 pub fn cancel(id: &str) {
@@ -1273,15 +1326,18 @@ fn claude_body(request: &Value, stored: &Stored, history: &[Value]) -> Value {
             "max_uses": 5,
         }));
     }
+    let max_tokens = claude_max_tokens(&stored.model);
     let mut body = json!({
         "model": stored.model,
-        "max_tokens": MAX_TOKENS,
+        "max_tokens": max_tokens,
         "system": request["system"],
-        "tools": tools,
         "messages": history,
         // the rules and tools stay the same all conversation, so they are read from the cache after the first turn
         "cache_control": { "type": "ephemeral" },
     });
+    if !tools.is_empty() {
+        body["tools"] = json!(tools);
+    }
     if options["reasoning"].as_bool() == Some(true) {
         if older {
             body["thinking"] = json!({ "type": "enabled", "budget_tokens": MAX_TOKENS / 2 });
@@ -1294,6 +1350,9 @@ fn claude_body(request: &Value, stored: &Stored, history: &[Value]) -> Value {
 }
 
 async fn claude_turn(request: &Value, stored: &Stored, key: &str) -> Result<Value, Failure> {
+    if stored.model.trim().is_empty() {
+        return Err("Choose a model in Settings before sending a message.".into());
+    }
     let mut history = request["history"].as_array().cloned().unwrap_or_default();
     let add = &request["add"];
     let images = claude_images(add);
@@ -1337,7 +1396,7 @@ async fn claude_turn(request: &Value, stored: &Stored, key: &str) -> Result<Valu
         let http = client();
         reply = send_json_with_retry(
             || {
-                anthropic(http.post(format!("{ANTHROPIC}/messages?beta=true")), key)
+                anthropic(http.post(format!("{ANTHROPIC}/messages")), key)
                     .header("anthropic-beta", "server-side-fallback-2026-07-01")
                     .json(&body)
             },
@@ -1481,6 +1540,54 @@ fn is_chat_model(provider_id: &str, id: &str, item: &Value) -> bool {
         "computer-use",
         "canary",
         "parakeet",
+        "embedding",
+        "-tts",
+        "-image",
+        "-live",
+        "native-audio",
+        "lyria",
+        "aqa",
+        "bisheng",
+        "robotics",
+        "deep-research",
+        "nano-banana",
+        "learnlm",
+        "bison",
+        "gecko",
+        "babbage",
+        "davinci",
+        "instruct",
+        "omni-moderation",
+        "orpheus",
+        "prompt-guard",
+        "playai",
+        "voxtral",
+        "siglip",
+        "neva",
+        "kosmos",
+        "paligemma",
+        "vila",
+        "fuyu",
+        "deplot",
+        "retriever",
+        "translate",
+        "nllb",
+        "fastpitch",
+        "hifigan",
+        "openfold",
+        "boltz",
+        "molmim",
+        "genmol",
+        "protein",
+        "diffdock",
+        "bionemo",
+        ":extended",
+        ":batch",
+        ":floor",
+        ":nitro",
+        "bodybuilder",
+        "search-preview",
+        "codex-mini",
     ];
     if skip.iter().any(|word| lower.contains(word)) {
         return false;
@@ -1518,6 +1625,27 @@ fn is_chat_model(provider_id: &str, id: &str, item: &Value) -> bool {
             return false;
         }
     }
+    if provider_id == "openai" && lower.starts_with("ft:") {
+        return false;
+    }
+    if provider_id == "huggingface" {
+        if let Some(providers) = item["providers"].as_array() {
+            if providers.is_empty() {
+                return false;
+            }
+        }
+    }
+    if provider_id == "gemini" {
+        if let Some(methods) = item["supportedGenerationMethods"].as_array() {
+            if !methods.is_empty()
+                && !methods
+                    .iter()
+                    .any(|m| m.as_str() == Some("generateContent"))
+            {
+                return false;
+            }
+        }
+    }
     if let Some(tag) = item["pipeline_tag"].as_str() {
         if !matches!(
             tag,
@@ -1529,9 +1657,38 @@ fn is_chat_model(provider_id: &str, id: &str, item: &Value) -> bool {
     true
 }
 
+fn openrouter_free_tier_only(info: &Value) -> bool {
+    let data = if info["data"].is_object() {
+        &info["data"]
+    } else {
+        info
+    };
+    if data["is_free_tier"].as_bool() == Some(true) {
+        return true;
+    }
+    if let Some(rem) = data["limit_remaining"].as_f64() {
+        if rem.is_finite() && rem <= 0.0 {
+            return true;
+        }
+    }
+    false
+}
+
+fn claude_max_tokens(model: &str) -> u64 {
+    let lower = model.to_ascii_lowercase();
+    if lower.starts_with("claude-3-5") {
+        8192
+    } else if lower.starts_with("claude-3-") && !lower.starts_with("claude-3-7") {
+        4096
+    } else {
+        MAX_TOKENS
+    }
+}
+
 fn model_pricing_free(id: &str, item: &Value) -> Option<bool> {
     let lower = id.to_ascii_lowercase();
     if lower.ends_with(":free")
+        || lower == "openrouter/free"
         || item["free"].as_bool() == Some(true)
         || item["is_free"].as_bool() == Some(true)
         || item["pricing"]
@@ -1582,11 +1739,57 @@ fn is_reasoning_model(id: &str, item: &Value) -> bool {
 }
 
 fn should_strip_unsupported(status: u16, body: &str, needles: &[&str]) -> bool {
-    if !matches!(status, 400 | 422) {
+    if !matches!(status, 400 | 404 | 422) {
         return false;
     }
     let lower = body.to_ascii_lowercase();
     needles.iter().any(|n| lower.contains(n))
+}
+
+fn fold_system_into_user(messages: &[Value]) -> Vec<Value> {
+    let mut sys = Vec::new();
+    let mut rest = Vec::new();
+    for msg in messages {
+        if msg["role"].as_str() == Some("system") {
+            if let Some(text) = msg["content"].as_str().filter(|s| !s.is_empty()) {
+                sys.push(text.to_string());
+            }
+        } else {
+            rest.push(msg.clone());
+        }
+    }
+    if sys.is_empty() {
+        return messages.to_vec();
+    }
+    let prefix = sys.join("\n\n");
+    if let Some(first_user) = rest.iter_mut().find(|m| m["role"].as_str() == Some("user")) {
+        match &first_user["content"] {
+            Value::String(text) => {
+                first_user["content"] = json!(format!("{prefix}\n\n{text}"));
+            }
+            Value::Array(parts) => {
+                let mut next = vec![json!({ "type": "text", "text": prefix })];
+                next.extend(parts.iter().cloned());
+                first_user["content"] = Value::Array(next);
+            }
+            _ => {
+                first_user["content"] = json!(prefix);
+            }
+        }
+    } else {
+        rest.insert(0, json!({ "role": "user", "content": prefix }));
+    }
+    rest
+}
+
+fn embedded_body_error(body: &Value) -> Option<Failure> {
+    let err = body.get("error")?;
+    if err.is_null() {
+        return None;
+    }
+    let status = err["code"].as_u64().and_then(|c| u16::try_from(c).ok()).unwrap_or(400);
+    let raw = err.to_string();
+    Some(error_of(status, &raw, false))
 }
 
 fn parse_arguments(raw: Option<&str>) -> Value {
@@ -1655,6 +1858,9 @@ async fn compatible_turn(
             })
         })
         .collect();
+    if stored.model.trim().is_empty() {
+        return Err("Choose a model in Settings before sending a message.".into());
+    }
     if stored.provider == "cloudflare" && stored.base_url.contains("ACCOUNT_ID") {
         return Err(
             "Replace ACCOUNT_ID in the Base URL with your Cloudflare Account ID first.".into(),
@@ -1703,7 +1909,7 @@ async fn compatible_turn(
         body["plugins"] = json!([{ "id": "web" }]);
     }
     let http = client();
-    let url = format!("{}/chat/completions", stored.base_url);
+    let url = format!("{}/chat/completions", stored.base_url.trim_end_matches('/'));
     let local = stored.provider == "custom";
     let is_openrouter = stored.provider == "openrouter";
     let mut payload = body;
@@ -1711,6 +1917,7 @@ async fn compatible_turn(
         let mut stripped_reasoning = false;
         let mut stripped_plugins = false;
         let mut stripped_tools = false;
+        let mut folded_system = false;
         loop {
             let current_payload = payload.clone();
             let attempt = send_json_with_retry(
@@ -1730,7 +1937,28 @@ async fn compatible_turn(
             )
             .await;
             match attempt {
-                Ok(ok) => break ok,
+                Ok(ok) => {
+                    if let Some(failure) = embedded_body_error(&ok) {
+                        let status = failure.status.unwrap_or(0);
+                        let detail = format!("{} {}", failure.message, failure.details);
+                        if !stripped_tools
+                            && payload.get("tools").is_some()
+                            && should_strip_unsupported(
+                                status,
+                                &detail,
+                                &["tool", "function", "endpoint that support"],
+                            )
+                        {
+                            if let Some(obj) = payload.as_object_mut() {
+                                obj.remove("tools");
+                            }
+                            stripped_tools = true;
+                            continue;
+                        }
+                        return Err(failure);
+                    }
+                    break ok;
+                }
                 Err(failure) => {
                     let status = failure.status.unwrap_or(0);
                     let detail = format!("{} {}", failure.message, failure.details);
@@ -1769,6 +1997,22 @@ async fn compatible_turn(
                         }
                         stripped_tools = true;
                         continue;
+                    }
+                    if !folded_system
+                        && payload["messages"]
+                            .as_array()
+                            .is_some_and(|ms| ms.iter().any(|m| m["role"].as_str() == Some("system")))
+                        && should_strip_unsupported(
+                            status,
+                            &detail,
+                            &["system role", "system message", "developer instruction", "developer role"],
+                        )
+                    {
+                        if let Some(ms) = payload["messages"].as_array() {
+                            payload["messages"] = Value::Array(fold_system_into_user(ms));
+                            folded_system = true;
+                            continue;
+                        }
                     }
                     return Err(failure);
                 }
@@ -1990,11 +2234,39 @@ mod tests {
             "Unknown field: reasoning_effort",
             &["reasoning"]
         ));
+        assert!(should_strip_unsupported(
+            404,
+            "No endpoints found that support tool use",
+            &["tool", "endpoint that support"]
+        ));
         assert!(!should_strip_unsupported(
             404,
-            "No endpoints support tools",
-            &["tool"]
+            "Model not found",
+            &["tool", "endpoint that support"]
         ));
+        assert!(openrouter_free_tier_only(&json!({ "data": { "is_free_tier": true } })));
+        assert!(openrouter_free_tier_only(&json!({ "data": { "limit_remaining": 0 } })));
+        assert!(!openrouter_free_tier_only(&json!({ "data": { "is_free_tier": false, "limit_remaining": 5.0 } })));
+        assert_eq!(claude_max_tokens("claude-3-haiku-20240307"), 4096);
+        assert_eq!(claude_max_tokens("claude-3-5-sonnet-20241022"), 8192);
+        assert_eq!(claude_max_tokens("claude-3-7-sonnet-20250219"), MAX_TOKENS);
+        assert!(!is_chat_model("gemini", "gemini-2.0-flash-live-001", &json!({})));
+        assert!(!is_chat_model("gemini", "lyria-realtime-exp", &json!({})));
+        assert!(!is_chat_model("gemini", "aqa", &json!({})));
+        assert!(!is_chat_model("huggingface", "org/model", &json!({ "providers": [] })));
+        assert!(is_chat_model("huggingface", "org/model", &json!({ "providers": [{ "provider": "hf-inference" }] })));
+        assert!(!is_chat_model("openai", "ft:gpt-4o:org:custom", &json!({})));
+        assert!(!is_chat_model("openrouter", "openai/gpt-4o:batch", &json!({})));
+        assert!(is_chat_model("openrouter", "openrouter/free", &json!({})));
+        assert_eq!(model_pricing_free("openrouter/free", &json!({})), Some(true));
+        assert!(embedded_body_error(&json!({ "error": { "code": 429, "message": "Rate limited" } })).is_some());
+        assert!(embedded_body_error(&json!({ "choices": [] })).is_none());
+        let folded = fold_system_into_user(&[
+            json!({ "role": "system", "content": "Be brief." }),
+            json!({ "role": "user", "content": "Hi" }),
+        ]);
+        assert_eq!(folded.len(), 1);
+        assert_eq!(folded[0]["content"], "Be brief.\n\nHi");
         assert!(should_strip_unsupported(
             422,
             "Model does not support tools",
