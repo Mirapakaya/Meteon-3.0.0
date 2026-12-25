@@ -1,4 +1,4 @@
-import { ArrowUp, BookOpen, CalendarDays, ChevronDown, ChevronRight, CircleCheckBig, FileText, FileUp, Flame, FolderOpen, FolderPlus, GitBranch, GraduationCap, Hash, Home as HomeIcon, Inbox, LayoutTemplate, PenLine, Plus, Settings, Shuffle, Sparkles, Trash2, Vault } from 'lucide-react';
+import { ArrowUp, CalendarDays, ChevronDown, ChevronRight, FileText, FileUp, Flame, FolderOpen, GitBranch, GraduationCap, Hash, LayoutTemplate, PenLine, Plus, Shuffle, Sparkles, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { collectTasks } from '../../core/tasks';
 import { activityWeeks, dayLabel, onThisDay, rediscover, streak, totalWords } from '../../core/insights';
@@ -9,13 +9,7 @@ import { childrenOf, livePages } from '../../core/tree';
 import { openAssistant } from '../assistant/open';
 import { importMarkdown } from '../importFiles';
 import { createPage, openToday } from '../operations';
-import { useUnreadCount } from '../notifications';
-import { canOpenFolders, desktop } from '../platform/desktop';
-import { useVaultLook, vaultIcon } from '../platform/vault';
-import { chooseVaultFolder, switchVault } from '../vaults';
-import { Menu } from './Menu';
 import { useViewportTier } from '../platform/breakpoints';
-import { openDialog } from '../ui';
 import { getPreferences, usePreferences } from '../platform/preferences';
 import { navigate, openPage } from '../router';
 import { getSession, useWorkspace } from '../workspace';
@@ -23,6 +17,7 @@ import { useCover } from './Cover';
 import { dateLocale, tp, useTranslation } from '../i18n';
 import type { TranslationKey } from '../i18n';
 import { PageIcon } from './Sidebar';
+import { MobileTopPills } from './MobileTopPills';
 import { TopBar } from './TopBar';
 import { TaskList } from './Views';
 
@@ -174,17 +169,9 @@ function MobilePageRow({
 function MobileHome() {
   const { t } = useTranslation();
   const state = useWorkspace();
-  const prefs = usePreferences();
-  const unread = useUnreadCount();
   const [favOpen, setFavOpen] = useState(true);
   const [pagesOpen, setPagesOpen] = useState(true);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [vaultMenu, setVaultMenu] = useState<{
-    anchor: HTMLElement;
-    recent: Array<{ path: string; name: string; icon?: string | null; exists: boolean }>;
-  } | null>(null);
-  const location = getSession().location;
-  const { name: shownVaultName } = useVaultLook(location);
 
   const live = useMemo(() => livePages(state.pages), [state.pages]);
   const favorites = useMemo(
@@ -209,70 +196,10 @@ function MobileHome() {
       ),
     [state.pages],
   );
-  const openTaskCount = factsOf(state).openTasks.length;
-  const initial = (shownVaultName?.trim()?.[0] || prefs.name?.trim()?.[0] || 'M').toUpperCase();
 
   return (
     <div className="view mhome">
-      <header className="mhome-topbar" aria-label="Workspace navigation">
-        <button
-          type="button"
-          className="mhome-avatar"
-          aria-label={t('sidebar.switchVaultAria', { name: shownVaultName || 'Meteon' })}
-          aria-haspopup="menu"
-          aria-expanded={vaultMenu !== null}
-          onClick={(event) => {
-            const anchor = event.currentTarget;
-            if (desktop?.vault) {
-              void desktop.vault.state().then((vaults) => setVaultMenu({ anchor, recent: vaults.recent }));
-            } else {
-              setVaultMenu({ anchor, recent: [] });
-            }
-          }}
-        >
-          {initial}
-        </button>
-        <div className="mhome-pills">
-          <button type="button" className="mhome-pill is-active" aria-current="page">
-            <HomeIcon size={16} strokeWidth={2} />
-            <span>{t('home.title')}</span>
-          </button>
-          <button
-            type="button"
-            className="mhome-pill-icon"
-            aria-label="Tasks"
-            onClick={() => navigate({ name: 'tasks' })}
-          >
-            <CircleCheckBig size={18} strokeWidth={1.75} />
-            {openTaskCount > 0 && <span className="mhome-dot" aria-hidden="true" />}
-          </button>
-          <button
-            type="button"
-            className="mhome-pill-icon"
-            aria-label="Journal"
-            onClick={() => navigate({ name: 'journal' })}
-          >
-            <BookOpen size={18} strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            className="mhome-pill-icon"
-            aria-label="Inbox"
-            onClick={() => navigate({ name: 'notifications' })}
-          >
-            <Inbox size={18} strokeWidth={1.75} />
-            {unread > 0 && <span className="mhome-dot" aria-hidden="true" />}
-          </button>
-        </div>
-        <button
-          type="button"
-          className="mhome-pill-icon"
-          aria-label="Settings"
-          onClick={() => openDialog({ kind: 'settings' })}
-        >
-          <Settings size={18} strokeWidth={1.75} />
-        </button>
-      </header>
+      <MobileTopPills active="home" />
 
       <div className="page-scroll mhome-scroll">
         {mobileRecent.length > 0 && (
@@ -395,42 +322,6 @@ function MobileHome() {
           )}
         </section>
       </div>
-      {vaultMenu && (
-        <Menu
-          anchor={vaultMenu.anchor}
-          label={t('sidebar.vaultsMenu')}
-          onClose={() => setVaultMenu(null)}
-          entries={[
-            { heading: t('sidebar.vaultsHeading') },
-            ...vaultMenu.recent
-              .filter((item) => item.exists)
-              .map((item) => ({
-                label: item.name,
-                icon: Vault,
-                emoji: vaultIcon(item.icon),
-                checked: item.path === location,
-                onSelect: () => {
-                  if (item.path !== location) void switchVault(item.path);
-                },
-              })),
-            ...(vaultMenu.recent.length > 0 ? [{ separator: true as const }] : []),
-            ...(!canOpenFolders
-              ? []
-              : [
-                  {
-                    label: t('sidebar.openAnotherFolder'),
-                    icon: FolderOpen,
-                    onSelect: () => void chooseVaultFolder(),
-                  },
-                ]),
-            {
-              label: t('sidebar.createNewVault'),
-              icon: FolderPlus,
-              onSelect: () => openDialog({ kind: 'newVault' }),
-            },
-          ]}
-        />
-      )}
     </div>
   );
 }

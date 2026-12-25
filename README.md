@@ -16,22 +16,64 @@ No account, no cloud, no telemetry.
 
 ## Screenshots
 
-### Desktop (Light & Dark)
-| | |
-| --- | --- |
-| ![Desktop Home Light](docs/screenshots/desktop-home-light.png) | ![Desktop Home Dark](docs/screenshots/desktop-home-dark.png) |
-| ![Desktop Page Light](docs/screenshots/desktop-page-light.png) | ![Desktop Page Dark](docs/screenshots/desktop-page-dark.png) |
+All views below are captured in **dark mode**.
 
-### Databases & Tablet
-| | |
-| --- | --- |
-| ![Database Table Dark](docs/screenshots/database-table-dark.png) | ![Database Feed Light](docs/screenshots/database-feed-light.png) |
-| ![Tablet Dark](docs/screenshots/tablet-dark.png) | ![Phone Settings Light](docs/screenshots/phone-settings-light.png) |
+### Desktop
 
-### Mobile (Light & Dark)
-| | | |
-| --- | --- | --- |
-| ![Phone Home Light](docs/screenshots/phone-home-light.png) | ![Phone Home Dark](docs/screenshots/phone-home-dark.png) | ![Phone Settings Dark](docs/screenshots/phone-settings-dark.png) |
+| Home | Page Editor |
+|---|---|
+| ![Desktop Home](docs/screenshots/desktop-home.png) | ![Desktop Page](docs/screenshots/desktop-page.png) |
+
+| Tasks | Journal |
+|---|---|
+| ![Desktop Tasks](docs/screenshots/desktop-tasks.png) | ![Desktop Journal](docs/screenshots/desktop-journal.png) |
+
+| Inbox | Search |
+|---|---|
+| ![Desktop Inbox](docs/screenshots/desktop-inbox.png) | ![Desktop Search](docs/screenshots/desktop-search.png) |
+
+| Assistant | Settings |
+|---|---|
+| ![Desktop Assistant](docs/screenshots/desktop-assistant.png) | ![Desktop Settings](docs/screenshots/desktop-settings.png) |
+
+| Templates | Tags |
+|---|---|
+| ![Desktop Templates](docs/screenshots/desktop-templates.png) | ![Desktop Tags](docs/screenshots/desktop-tags.png) |
+
+| Graph | Files |
+|---|---|
+| ![Desktop Graph](docs/screenshots/desktop-graph.png) | ![Desktop Files](docs/screenshots/desktop-files.png) |
+
+### Databases
+
+| Table | Board |
+|---|---|
+| ![Database Table](docs/screenshots/database-table.png) | ![Database Board](docs/screenshots/database-board.png) |
+
+| Feed | Map |
+|---|---|
+| ![Database Feed](docs/screenshots/database-feed.png) | ![Database Map](docs/screenshots/database-map.png) |
+
+### Tablet
+
+| Tablet Workspace |
+|---|
+| ![Tablet Page](docs/screenshots/tablet-page.png) |
+
+### Phone
+
+| Home | Vaults Sheet | Tasks |
+|---|---|---|
+| <img src="docs/screenshots/phone-home.png" width="240" alt="Phone Home" /> | <img src="docs/screenshots/phone-vault-sheet.png" width="240" alt="Phone Vaults Sheet" /> | <img src="docs/screenshots/phone-tasks.png" width="240" alt="Phone Tasks" /> |
+
+| Journal | Inbox | Search |
+|---|---|---|
+| <img src="docs/screenshots/phone-journal.png" width="240" alt="Phone Journal" /> | <img src="docs/screenshots/phone-inbox.png" width="240" alt="Phone Inbox" /> | <img src="docs/screenshots/phone-search.png" width="240" alt="Phone Search" /> |
+
+| Assistant | Settings | Appearance |
+|---|---|---|
+| <img src="docs/screenshots/phone-assistant.png" width="240" alt="Phone Assistant" /> | <img src="docs/screenshots/phone-settings.png" width="240" alt="Phone Settings" /> | <img src="docs/screenshots/phone-settings-appearance.png" width="240" alt="Phone Appearance Settings" /> |
+
 
 ## Why Meteon
 
@@ -75,7 +117,7 @@ No account, no cloud, no telemetry.
 
 ## Download
 
-Version **2.8.1**, on the [release page](https://github.com/Mirapakaya/Meteon/releases/latest):
+Version **2.9.0**, on the [release page](https://github.com/Mirapakaya/Meteon/releases/latest):
 
 | Your computer or phone                | File ending in      |
 | ------------------------------------- | ------------------- |

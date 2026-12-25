@@ -26,6 +26,8 @@ import { openPage } from '../router';
 import { run, useWorkspace } from '../workspace';
 import { relativeTime, useShowMore } from './primitives';
 import { PageIcon } from './Sidebar';
+import { useViewportTier } from '../platform/breakpoints';
+import { MobileTopPills } from './MobileTopPills';
 import { TopBar } from './TopBar';
 import { t } from '../i18n';
 import {
@@ -146,6 +148,7 @@ function readLayout(): TaskLayout {
 
 // focus opens the calendar on a day, from a notification of an event on it
 export function TasksView({ focus = null }: { focus?: CalendarFocus | null }) {
+  const isPhone = useViewportTier() === 'phone';
   const state = useWorkspace();
   const [filter, setFilter] = useState<TaskFilter>('open');
   const [layout, setLayoutState] = useState<TaskLayout>(() => {
@@ -173,9 +176,11 @@ export function TasksView({ focus = null }: { focus?: CalendarFocus | null }) {
 
   return (
     <div className="view">
-      <TopBar>
-        <span className="topbar-title">{t('tasks.title')}</span>
-      </TopBar>
+      {isPhone ? <MobileTopPills active="tasks" /> : (
+        <TopBar>
+          <span className="topbar-title">{t('tasks.title')}</span>
+        </TopBar>
+      )}
       <div className="page-scroll">
         <div className={`collection${layout === 'list' ? '' : ' is-wide'}`}>
           <header className="collection-header">
