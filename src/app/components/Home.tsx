@@ -1,4 +1,4 @@
-import { ArrowUp, CalendarDays, ChevronDown, ChevronRight, FileText, FileUp, Flame, FolderOpen, GitBranch, GraduationCap, Hash, LayoutTemplate, PenLine, Plus, Shuffle, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowUp, BookOpen, CalendarDays, ChevronDown, ChevronRight, FileText, FileUp, Flame, FolderOpen, GitBranch, GraduationCap, Hash, LayoutTemplate, PenLine, Plus, Shuffle, SlidersHorizontal, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { collectTasks } from '../../core/tasks';
 import { activityWeeks, dayLabel, onThisDay, rediscover, streak, totalWords } from '../../core/insights';
@@ -10,14 +10,17 @@ import { openAssistant } from '../assistant/open';
 import { importMarkdown } from '../importFiles';
 import { createPage, openToday } from '../operations';
 import { useViewportTier } from '../platform/breakpoints';
-import { getPreferences, usePreferences } from '../platform/preferences';
+import { getPreferences, setPreferences, usePreferences } from '../platform/preferences';
+import type { HomeSection } from '../platform/preferences';
 import { navigate, openPage } from '../router';
 import { getSession, useWorkspace } from '../workspace';
 import { useCover } from './Cover';
 import { dateLocale, tp, useTranslation } from '../i18n';
 import type { TranslationKey } from '../i18n';
 import { PageIcon } from './Sidebar';
+import { Menu } from './Menu';
 import { MobileTopPills } from './MobileTopPills';
+import { UserAvatar } from './UserAvatar';
 import { TopBar } from './TopBar';
 import { TaskList } from './Views';
 
@@ -63,6 +66,29 @@ function RecentCard({ page }: { page: PageMeta }) {
       <span className="recent-tile-title">{displayTitle(page)}</span>
     </button>
   );
+}
+
+
+const HOME_SECTION_LABELS: Array<{ id: HomeSection; label: string }> = [
+  { id: 'recent', label: 'Recently visited' },
+  { id: 'favorites', label: 'Favorites' },
+  { id: 'journal', label: 'Journal shortcut' },
+  { id: 'tasks', label: 'Open tasks' },
+  { id: 'templates', label: 'Templates shortcut' },
+  { id: 'stats', label: 'Workspace summary' },
+  { id: 'heatmap', label: 'Writing heatmap' },
+  { id: 'memories', label: 'On this day & Rediscover' },
+];
+
+function toggleHomeSection(id: HomeSection) {
+  const hidden = getPreferences().hiddenHomeSections;
+  setPreferences({
+    hiddenHomeSections: hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id],
+  });
+}
+
+function useHomeShown(id: HomeSection) {
+  return !usePreferences().hiddenHomeSections.includes(id);
 }
 
 const WEEKS = 53;
@@ -169,6 +195,9 @@ function MobilePageRow({
 function MobileHome() {
   const { t } = useTranslation();
   const state = useWorkspace();
+  const prefs = usePreferences();
+  const showRecent = !prefs.hiddenHomeSections.includes('recent');
+  const showFavs = !prefs.hiddenHomeSections.includes('favorites');
   const [favOpen, setFavOpen] = useState(true);
   const [pagesOpen, setPagesOpen] = useState(true);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -202,7 +231,7 @@ function MobileHome() {
       <MobileTopPills active="home" />
 
       <div className="page-scroll mhome-scroll">
-        {mobileRecent.length > 0 && (
+        {showRecent && mobileRecent.length > 0 && (
           <section className="mhome-section mhome-recent-section">
             <div className="mhome-section-head">
               <span className="mhome-section-label">Recently visited</span>
@@ -214,7 +243,7 @@ function MobileHome() {
             </div>
           </section>
         )}
-        {favorites.length > 0 && (
+        {showFavs && favorites.length > 0 && (
           <section className="mhome-section">
             <div className="mhome-section-head">
               <button
@@ -353,6 +382,22 @@ function DesktopHome() {
   const days = streak(activity, now);
   const prefs = usePreferences();
   const [askText, setAskText] = useState('');
+  const [customizeAnchor, setCustomizeAnchor] = useState<HTMLElement | null>(null);
+  const showRecent = useHomeShown('recent');
+  const showFavorites = useHomeShown('favorites');
+  const showJournal = useHomeShown('journal');
+  const showTasks = useHomeShown('tasks');
+  const showTemplates = useHomeShown('templates');
+  const showStats = useHomeShown('stats');
+  const showHeatmap = useHomeShown('heatmap');
+  const showMemories = useHomeShown('memories');
+  const favorites = useMemo(
+    () =>
+      live
+        .filter((page) => page.favorite && page.kind !== 'journal' && page.kind !== 'templates')
+        .sort((a, b) => displayTitle(a).localeCompare(displayTitle(b))),
+    [live],
+  );
 
   const submitAsk = () => {
     const q = askText.trim();
@@ -364,13 +409,43 @@ function DesktopHome() {
     <div className="view home-desktop">
       <TopBar>
         <span className="topbar-title">{t('home.title')}</span>
+        <button
+          type="button"
+          className="icon-button small"
+          aria-label="Customize Home"
+          title="Customize Home sections"
+          aria-haspopup="menu"
+          aria-expanded={customizeAnchor !== null}
+          onClick={(event) => setCustomizeAnchor(event.currentTarget)}
+        >
+          <SlidersHorizontal size={15} strokeWidth={1.75} />
+        </button>
       </TopBar>
+      {customizeAnchor && (
+        <Menu
+          anchor={customizeAnchor}
+          label="Customize Home sections"
+          onClose={() => setCustomizeAnchor(null)}
+          entries={[
+            { heading: 'Show on Home' },
+            ...HOME_SECTION_LABELS.map((item) => ({
+              label: item.label,
+              checked: !prefs.hiddenHomeSections.includes(item.id),
+              onSelect: () => toggleHomeSection(item.id),
+            })),
+          ]}
+        />
+      )}
       <div className="page-scroll">
         <div className="home home-unified">
           <header className="home-hero">
-            <span className="home-hero-badge" aria-hidden="true">
-              <Sparkles size={18} strokeWidth={1.75} />
-            </span>
+            {prefs.avatar ? (
+              <UserAvatar avatar={prefs.avatar} name={prefs.name || prefs.workspaceName || 'Meteon'} size={40} />
+            ) : (
+              <span className="home-hero-badge" aria-hidden="true">
+                <Sparkles size={18} strokeWidth={1.75} />
+              </span>
+            )}
             <h1 className="home-greeting">
               {greeting(now, t)}
               {prefs.name ? `, ${prefs.name}` : ''}
@@ -401,6 +476,16 @@ function DesktopHome() {
                     <CalendarDays size={13} strokeWidth={1.75} /> {t('home.todayNote')}
                   </button>
                 )}
+                {showTemplates && (
+                  <button type="button" className="home-composer-chip" onClick={() => navigate({ name: 'templates' })}>
+                    <LayoutTemplate size={13} strokeWidth={1.75} /> Templates
+                  </button>
+                )}
+                {showJournal && (
+                  <button type="button" className="home-composer-chip" onClick={() => navigate({ name: 'journal' })}>
+                    <BookOpen size={13} strokeWidth={1.75} /> Journal
+                  </button>
+                )}
                 <button type="button" className="home-composer-chip" onClick={() => createPage()}>
                   <Plus size={13} strokeWidth={1.75} /> New page
                 </button>
@@ -429,7 +514,7 @@ function DesktopHome() {
                 </button>
               </div>
             </section>
-          ) : (
+          ) : showRecent ? (
             <section className="home-section" aria-labelledby="recent-heading">
               <h2 id="recent-heading" className="section-label">
                 Recently visited
@@ -440,9 +525,22 @@ function DesktopHome() {
                 ))}
               </div>
             </section>
+          ) : null}
+
+          {showFavorites && favorites.length > 0 && (
+            <section className="home-section" aria-labelledby="favorites-heading">
+              <h2 id="favorites-heading" className="section-label">
+                <Star size={12} strokeWidth={1.75} /> Favorites
+              </h2>
+              <div className="recent-strip">
+                {favorites.slice(0, 6).map((page) => (
+                  <RecentCard key={page.id} page={page} />
+                ))}
+              </div>
+            </section>
           )}
 
-          {openTasks.length > 0 && (
+          {showTasks && openTasks.length > 0 && (
             <section className="home-section home-tasks-panel" aria-labelledby="tasks-heading">
               <div className="home-tasks-head">
                 <h2 id="tasks-heading" className="section-label">
@@ -458,6 +556,7 @@ function DesktopHome() {
             </section>
           )}
 
+          {showStats && (
           <div className="home-inline-stats quiet" aria-label="Workspace summary">
             <span className="home-inline-pill">
               <Flame size={13} strokeWidth={1.75} />
@@ -472,15 +571,18 @@ function DesktopHome() {
               <strong>{words.toLocaleString()}</strong> {words === 1 ? t('home.wordSingle') : t('home.wordPlural')}
             </span>
           </div>
+          )}
 
+          {showHeatmap && (
           <section className="home-section" aria-labelledby="activity-heading">
             <h2 id="activity-heading" className="section-label">
               {t('home.yourWriting')}
             </h2>
             <Heatmap activity={activity} locale={locale} />
           </section>
+          )}
 
-          {(memories.length > 0 || again) && (
+          {showMemories && (memories.length > 0 || again) && (
             <div className="home-pair">
               {memories.length > 0 && (
                 <section className="home-section home-memory" aria-labelledby="memory-heading">

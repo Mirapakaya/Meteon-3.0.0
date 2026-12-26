@@ -82,6 +82,19 @@ export const ACCENTS = [
 // colour themes for the page and sidebar, each with a light and a dark version
 export const PALETTES = ['default', 'paper', 'sepia', 'nord', 'forest', 'midnight'] as const;
 export type Palette = (typeof PALETTES)[number];
+export const HOME_SECTIONS = [
+  "recent",
+  "favorites",
+  "journal",
+  "tasks",
+  "templates",
+  "stats",
+  "heatmap",
+  "memories",
+] as const;
+export type HomeSection = (typeof HOME_SECTIONS)[number];
+export const AVATAR_PRESETS = ["graphite", "blue", "violet", "forest", "amber", "rose"] as const;
+export type AvatarPreset = (typeof AVATAR_PRESETS)[number];
 export const TEXT_SCALES = [0.9, 1, 1.1, 1.25] as const;
 export type TextScale = (typeof TEXT_SCALES)[number];
 export type Accent = (typeof ACCENTS)[number];
@@ -116,6 +129,13 @@ export interface Preferences {
   colorful: boolean;
   // what the home page calls you, empty for no name
   name: string;
+  // local avatar: empty (initial), emoji:<char>, preset:<color>, or resized local data:image/... URL
+  avatar: string;
+  // local workspace display overrides (never renames vault folder or cloud identity)
+  workspaceName: string;
+  workspaceIcon: string;
+  // home sections toggled off by the user
+  hiddenHomeSections: HomeSection[];
   // the size each inline canvas was dragged to
   canvasSizes: Record<string, CanvasSize>;
   // pages shown wider or narrower than the width set for every page
@@ -271,6 +291,10 @@ const defaults: Preferences = {
   textScale: 1,
   colorful: false,
   name: '',
+  avatar: '',
+  workspaceName: '',
+  workspaceIcon: '',
+  hiddenHomeSections: [],
   canvasSizes: {},
   pageWidths: {},
   pageLocks: {},
@@ -616,6 +640,22 @@ function read(): Preferences {
         ? SIDEBAR_MODULES.filter((module) => parsed.hiddenModules!.includes(module))
         : [],
       sidebarOrder: readSidebarOrder(parsed.sidebarOrder),
+      avatar:
+        typeof parsed.avatar === 'string' &&
+        (parsed.avatar === '' ||
+          parsed.avatar.startsWith('emoji:') ||
+          parsed.avatar.startsWith('preset:') ||
+          /^data:image\/(png|jpeg|webp);base64,/.test(parsed.avatar)) &&
+        parsed.avatar.length <= 220_000
+          ? parsed.avatar
+          : '',
+      workspaceName:
+        typeof parsed.workspaceName === 'string' ? parsed.workspaceName.trim().slice(0, 60) : '',
+      workspaceIcon:
+        typeof parsed.workspaceIcon === 'string' ? parsed.workspaceIcon.trim().slice(0, 16) : '',
+      hiddenHomeSections: Array.isArray(parsed.hiddenHomeSections)
+        ? HOME_SECTIONS.filter((section) => parsed.hiddenHomeSections!.includes(section))
+        : [],
     };
   } catch {
     return defaults;

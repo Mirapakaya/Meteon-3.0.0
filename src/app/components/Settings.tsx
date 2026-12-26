@@ -1,5 +1,5 @@
 import { useViewportTier } from '../platform/breakpoints';
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight, GripVertical, HardDrive, Info, Languages, MessageSquareText, Palette, Puzzle, RefreshCw, SlidersHorizontal, Trash2, Vault, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight, GripVertical, HardDrive, Info, Languages, Lock, MessageSquareText, Palette, Puzzle, RefreshCw, ShieldCheck, SlidersHorizontal, Trash2, Upload, User, Vault, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatShortcut } from '../actions';
@@ -24,6 +24,7 @@ import { canOpenFolders, desktop, isMobile } from '../platform/desktop';
 import type { BackgroundSettings } from '../platform/desktop';
 import {
   ACCENTS,
+  AVATAR_PRESETS,
   PALETTES,
   resolvedTheme,
   SIDEBAR_FIXED,
@@ -54,8 +55,9 @@ import {
   useSidebarSections,
 } from '../sidebarSections';
 import { checkForUpdate, installUpdate, useUpdateState } from '../updates';
-import { getSession } from '../workspace';
+import { getSession, useWorkspace } from '../workspace';
 import { Dialog, Logo, Switch } from './primitives';
+import { avatarPresetStyle, resizeAvatarFile, UserAvatar } from './UserAvatar';
 import { Emoji } from './Emoji';
 import { EmojiPicker } from './EmojiPicker';
 import { PluginSettings } from './PluginSettings';
@@ -72,10 +74,12 @@ interface SectionDef {
 }
 
 const SECTIONS: SectionDef[] = [
+  { id: 'profile', key: 'settings.sections.profile', icon: User },
   { id: 'general', key: 'settings.sections.general', icon: SlidersHorizontal },
   { id: 'language', key: 'settings.sections.language', icon: Languages },
   { id: 'appearance', key: 'settings.sections.appearance', icon: Palette },
   { id: 'assistant', key: 'settings.sections.assistant', icon: MessageSquareText },
+  { id: 'privacy', key: 'settings.sections.privacy', icon: ShieldCheck },
   { id: 'sync', key: 'settings.sections.sync', icon: RefreshCw },
   { id: 'vault', key: 'settings.sections.vault', icon: HardDrive },
   { id: 'plugins', key: 'settings.sections.plugins', icon: Puzzle },
@@ -157,10 +161,12 @@ export function SettingsDialog({ section }: { section?: SettingsSection }) {
             <X size={16} />
           </button>
         </header>
+        {current === 'profile' && <ProfileSettings />}
         {current === 'general' && <GeneralSettings />}
         {current === 'language' && <LanguageSettings />}
         {current === 'appearance' && <AppearanceSettings />}
         {current === 'assistant' && <AssistantSettings />}
+        {current === 'privacy' && <PrivacySettings />}
         {current === 'sync' && (
           <>
             <NetworkSettings />
@@ -1237,6 +1243,255 @@ function AboutSettings() {
         </SettingRow>
       </SettingsGroup>
       <p className="settings-group-help">{t('settings.about.footer')}</p>
+    </>
+  );
+}
+
+
+function ProfileSettings() {
+  const prefs = usePreferences();
+  const location = getSession().location;
+  const { name: rawVaultName } = useVaultLook(location);
+  const [busy, setBusy] = useState(false);
+
+  const pickFile = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const dataUrl = await resizeAvatarFile(file);
+      setPreferences({ avatar: dataUrl });
+      toast('Avatar updated locally.');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not load image.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const displayName = prefs.name || prefs.workspaceName || rawVaultName || 'Meteon';
+
+  return (
+    <>
+      <div className="profile-hero-card">
+        <UserAvatar avatar={prefs.avatar} name={displayName} size={56} />
+        <div className="profile-hero-meta">
+          <strong>{prefs.name || 'Personal Workspace'}</strong>
+          <span>{prefs.workspaceName || rawVaultName || 'Local vault'} · Stored on this device only</span>
+        </div>
+      </div>
+
+      <SettingsGroup title="Avatar">
+        <div className="profile-avatar-controls">
+          <label className="button small">
+            <Upload size={14} strokeWidth={1.75} /> {busy ? 'Processing…' : 'Upload photo'}
+            <input
+              type="file"
+              accept="image/*"
+              hidden
+              disabled={busy}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                void pickFile(file);
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className="button small"
+            onClick={() =>
+              openDialog({
+                kind: 'emoji',
+                title: 'Choose avatar emoji',
+                current: prefs.avatar.startsWith('emoji:') ? prefs.avatar.slice(6) : null,
+                onPick: (emoji) => setPreferences({ avatar: emoji ? `emoji:${emoji}` : '' }),
+              })
+            }
+          >
+            Choose emoji
+          </button>
+          {prefs.avatar && (
+            <button
+              type="button"
+              className="button small ghost"
+              onClick={() => setPreferences({ avatar: '' })}
+            >
+              Reset
+            </button>
+          )}
+        </div>
+        <div className="profile-presets" role="group" aria-label="Built-in avatar styles">
+          {AVATAR_PRESETS.map((preset) => {
+            const active = prefs.avatar === `preset:${preset}`;
+            return (
+              <button
+                key={preset}
+                type="button"
+                className={`profile-preset-btn${active ? ' is-active' : ''}`}
+                style={avatarPresetStyle(preset)}
+                aria-label={`${preset} avatar`}
+                aria-pressed={active}
+                onClick={() => setPreferences({ avatar: `preset:${preset}` })}
+              >
+                {(displayName.trim()[0] || 'M').toUpperCase()}
+              </button>
+            );
+          })}
+        </div>
+      </SettingsGroup>
+
+      <SettingsGroup title="Local identity">
+        <SettingRow label="Display name" help="Shown in your Home greeting and avatar fallback. Never uploaded.">
+          <input
+            className="text-input small settings-input"
+            placeholder="Your name"
+            aria-label="Display name"
+            maxLength={60}
+            defaultValue={prefs.name}
+            onBlur={(event) => setPreferences({ name: event.target.value.trim() })}
+            onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+          />
+        </SettingRow>
+        <SettingRow label="Workspace name" help="Custom display label shown in navigation. Does not rename your folder.">
+          <input
+            className="text-input small settings-input"
+            placeholder={rawVaultName || 'Meteon'}
+            aria-label="Workspace name"
+            maxLength={60}
+            defaultValue={prefs.workspaceName}
+            onBlur={(event) => setPreferences({ workspaceName: event.target.value.trim() })}
+            onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+          />
+        </SettingRow>
+        <SettingRow label="Workspace icon" help="Optional emoji shown beside your workspace name in the sidebar.">
+          <div className="button-row">
+            <button
+              type="button"
+              className="button small"
+              onClick={() =>
+                openDialog({
+                  kind: 'emoji',
+                  title: 'Workspace icon',
+                  current: prefs.workspaceIcon || null,
+                  onPick: (emoji) => setPreferences({ workspaceIcon: emoji ?? '' }),
+                })
+              }
+            >
+              {prefs.workspaceIcon ? <Emoji emoji={prefs.workspaceIcon} /> : 'Pick icon'}
+            </button>
+            {prefs.workspaceIcon && (
+              <button
+                type="button"
+                className="button small ghost"
+                onClick={() => setPreferences({ workspaceIcon: '' })}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </SettingRow>
+      </SettingsGroup>
+    </>
+  );
+}
+
+function PrivacySettings() {
+  const prefs = usePreferences();
+  const state = useWorkspace();
+  const pages = Object.values(state.pages);
+  const encryptedCount = pages.filter((p) => p.encrypted && p.trashedAt === null).length;
+  const lockedCount = Object.values(prefs.pageLocks).filter(Boolean).length;
+  const consentCount = Object.keys(prefs.assistantConsent).filter((k) => prefs.assistantConsent[k]).length;
+
+  return (
+    <>
+      <div className="privacy-banner">
+        <ShieldCheck size={18} strokeWidth={1.75} />
+        <div>
+          <strong>Offline-first & private by default</strong>
+          <span>
+            No accounts, no cloud storage, no analytics, and no tracking. Your notes stay as plain Markdown files on this device.
+          </span>
+        </div>
+      </div>
+
+      <SettingsGroup title="Protection">
+        <SettingRow
+          label="Encrypted pages"
+          help="End-to-end encrypted locally with your password. Encrypted content is never sent to AI."
+        >
+          <span className="chip">{encryptedCount}</span>
+        </SettingRow>
+        <SettingRow
+          label="Read-only locked pages"
+          help="Pages locked against accidental edits from the page menu."
+        >
+          <div className="button-row">
+            <span className="chip">
+              <Lock size={12} strokeWidth={1.75} /> {lockedCount}
+            </span>
+            {lockedCount > 0 && (
+              <button
+                type="button"
+                className="button small"
+                onClick={() => {
+                  setPreferences({ pageLocks: {} });
+                  toast('Unlocked all read-only pages.');
+                }}
+              >
+                Unlock all
+              </button>
+            )}
+          </div>
+        </SettingRow>
+        <SettingRow
+          label="Load remote web embeds & favicons"
+          help="Turn off to keep every page strictly offline with zero automatic external requests."
+        >
+          <Switch
+            label="Load remote web embeds & favicons"
+            checked={prefs.webContent}
+            onChange={(webContent) => setPreferences({ webContent })}
+          />
+        </SettingRow>
+      </SettingsGroup>
+
+      <SettingsGroup title="Optional AI data sharing">
+        <SettingRow
+          label="Enable AI assistant"
+          help="Optional and off by default. Only connects to your chosen provider when you explicitly send a prompt."
+        >
+          <Switch
+            label="Enable AI assistant"
+            checked={prefs.assistant}
+            onChange={(assistant) => setPreferences({ assistant })}
+          />
+        </SettingRow>
+        <SettingRow
+          label="Provider consent approvals"
+          help={`${consentCount} provider(s) approved to receive selected page context.`}
+        >
+          <button
+            type="button"
+            className="button small"
+            disabled={consentCount === 0}
+            onClick={() => {
+              setPreferences({ assistantConsent: {} });
+              toast('Cleared saved AI data-sharing approvals.');
+            }}
+          >
+            Reset approvals
+          </button>
+        </SettingRow>
+      </SettingsGroup>
+
+      <SettingsGroup title="Backup">
+        <SettingRow label="Export local backup" help="Save a complete offline archive of your vault and attachments.">
+          <button type="button" className="button small" onClick={() => void exportBackup()}>
+            Export backup
+          </button>
+        </SettingRow>
+      </SettingsGroup>
     </>
   );
 }

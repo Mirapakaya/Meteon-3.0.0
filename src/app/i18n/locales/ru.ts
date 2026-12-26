@@ -134,6 +134,8 @@ export const ru: TranslationSchema = {
     title: 'Настройки',
     closeSettings: 'Закрыть настройки',
     sections: {
+      profile: 'Профиль',
+      privacy: 'Приватность и безопасность',
       language: 'Язык и регион',
       general: 'Общие',
       plugins: 'Плагины',

@@ -1,8 +1,9 @@
-import { CaseSensitive, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { CaseSensitive, Clock, Hash, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { openAssistant } from '../assistant/open';
 import { displayTitle } from '../../core/model';
 import { searchWorkspace } from '../../core/search';
+import { collectTags } from '../../core/tags';
 import type { SearchResult } from '../../core/search';
 import { useViewportTier } from '../platform/breakpoints';
 import { navigate, openPage } from '../router';
@@ -18,6 +19,28 @@ type Order = 'best' | 'recent' | 'title';
 
 const MAX_RESULTS = 200;
 const SNIPPETS_PER_PAGE = 3;
+const RECENT_SEARCHES_KEY = "meteon.recentSearches";
+
+function loadRecentSearches(): string[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) ?? "[]");
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string" && x.trim().length > 0).slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentSearch(q: string): string[] {
+  const clean = q.trim();
+  if (clean.length < 2) return loadRecentSearches();
+  const next = [clean, ...loadRecentSearches().filter((item) => item.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+  try {
+    localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
+  } catch {
+    // ignore quota/unavailable storage
+  }
+  return next;
+}
 
 function sorted(results: SearchResult[], order: Order): SearchResult[] {
   if (order === 'recent') return [...results].sort((a, b) => b.page.updatedAt - a.page.updatedAt);
@@ -41,6 +64,14 @@ export function SearchView({ query }: { query: string }) {
   const [order, setOrder] = useState<Order>('best');
   const [matchCase, setMatchCase] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [recents, setRecents] = useState<string[]>(() => loadRecentSearches());
+  const topTags = useMemo(() => collectTags(state).slice(0, 8), [state]);
+
+  const runSearch = (nextQuery: string) => {
+    setText(nextQuery);
+    if (nextQuery.trim().length >= 2) setRecents(saveRecentSearch(nextQuery));
+    navigate({ name: 'search', query: nextQuery }, { replace: true, pane });
+  };
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -81,8 +112,7 @@ export function SearchView({ query }: { query: string }) {
                   spellCheck={false}
                   onChange={(event) => setText(event.target.value)}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter')
-                      navigate({ name: 'search', query: text }, { replace: true, pane });
+                    if (event.key === 'Enter') runSearch(text);
                   }}
                 />
                 <button
@@ -144,6 +174,65 @@ export function SearchView({ query }: { query: string }) {
             </span>
           </button>
 
+          {!trimmed && (recents.length > 0 || topTags.length > 0) && (
+            <div className="search-discovery">
+              {recents.length > 0 && (
+                <section className="search-discovery-block" aria-label="Recent searches">
+                  <div className="search-recent-head">
+                    <span className="section-label">
+                      <Clock size={12} strokeWidth={1.75} /> Recent searches
+                    </span>
+                    <button
+                      type="button"
+                      className="link-button small"
+                      onClick={() => {
+                        setRecents([]);
+                        try {
+                          localStorage.removeItem(RECENT_SEARCHES_KEY);
+                        } catch {
+                          // ignore
+                        }
+                      }}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                  <div className="search-chip-row">
+                    {recents.map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        className="search-chip"
+                        onClick={() => runSearch(item)}
+                      >
+                        <Clock size={12} strokeWidth={1.75} /> {item}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {topTags.length > 0 && (
+                <section className="search-discovery-block" aria-label="Filter by tag">
+                  <span className="section-label">
+                    <Hash size={12} strokeWidth={1.75} /> Browse by tag
+                  </span>
+                  <div className="search-chip-row">
+                    {topTags.map((entry) => (
+                      <button
+                        key={entry.tag}
+                        type="button"
+                        className="search-chip"
+                        onClick={() => runSearch(`#${entry.tag}`)}
+                      >
+                        #{entry.tag}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
           {query.trim() && results.length === 0 && (
             <div className="empty-state compact">
               <Search size={24} strokeWidth={1.5} />
@@ -158,7 +247,10 @@ export function SearchView({ query }: { query: string }) {
                   className="search-result"
                   data-page-id={result.page.id}
                   title={t('searchView.resultTooltip')}
-                  onClick={() => openPage(result.page.id, result.titleMatch ? null : result.firstMatch)}
+                  onClick={() => {
+                    if (trimmed.length >= 2) setRecents(saveRecentSearch(trimmed));
+                    openPage(result.page.id, result.titleMatch ? null : result.firstMatch);
+                  }}
                 >
                   <span className="search-result-head">
                     <span className="tree-icon">
@@ -225,8 +317,7 @@ export function SearchView({ query }: { query: string }) {
                 spellCheck={false}
                 onChange={(event) => setText(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter')
-                    navigate({ name: 'search', query: text }, { replace: true, pane });
+                  if (event.key === 'Enter') runSearch(text);
                 }}
               />
               {text && (

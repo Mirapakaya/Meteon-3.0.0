@@ -103,6 +103,7 @@ export function JournalView() {
                   }}
                 />
               </label>
+              <div className="journal-bar-actions">
               <button
                 type="button"
                 className="icon-button"
@@ -116,6 +117,7 @@ export function JournalView() {
               <button type="button" className="button primary" onClick={() => openToday()}>
                 {hasToday ? t('journal.openToday') : t('journal.writeToday')}
               </button>
+              </div>
             </div>
           </header>
           {calendar && (

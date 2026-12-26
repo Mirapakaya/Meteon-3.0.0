@@ -20,6 +20,7 @@ import { openDialog } from '../ui';
 import { chooseVaultFolder, switchVault } from '../vaults';
 import { getSession, useWorkspace } from '../workspace';
 import { Menu } from './Menu';
+import { UserAvatar } from './UserAvatar';
 
 export type MobileTab = 'home' | 'tasks' | 'journal' | 'inbox';
 
@@ -38,14 +39,15 @@ export function MobileTopPills({ active }: { active: MobileTab }) {
     () => collectTasks(state).filter((task) => !task.checked).length,
     [state],
   );
-  const initial = (shownVaultName?.trim()?.[0] || prefs.name?.trim()?.[0] || 'M').toUpperCase();
+  const displayWorkspace = prefs.workspaceName || shownVaultName || 'Meteon';
+  const avatarName = prefs.name || displayWorkspace;
 
   return (
     <header className="mhome-topbar" aria-label="Workspace navigation">
       <button
         type="button"
         className="mhome-avatar"
-        aria-label={t('sidebar.switchVaultAria', { name: shownVaultName || 'Meteon' })}
+        aria-label={t('sidebar.switchVaultAria', { name: displayWorkspace })}
         aria-haspopup="menu"
         aria-expanded={vaultMenu !== null}
         onClick={(event) => {
@@ -57,7 +59,7 @@ export function MobileTopPills({ active }: { active: MobileTab }) {
           }
         }}
       >
-        {initial}
+        <UserAvatar avatar={prefs.avatar} name={avatarName} size={34} />
       </button>
 
       <div className="mhome-pills">

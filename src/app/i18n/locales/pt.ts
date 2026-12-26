@@ -134,6 +134,8 @@ export const pt: TranslationSchema = {
     title: 'Configurações',
     closeSettings: 'Fechar configurações',
     sections: {
+      profile: 'Perfil',
+      privacy: 'Privacidade e segurança',
       language: 'Idioma e região',
       general: 'Geral',
       plugins: 'Plugins',

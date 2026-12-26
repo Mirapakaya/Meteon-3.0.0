@@ -131,6 +131,8 @@ export const en = {
     title: 'Settings',
     closeSettings: 'Close settings',
     sections: {
+      profile: 'Profile',
+      privacy: 'Privacy and security',
       language: 'Language and region',
       general: 'General',
       plugins: 'Plugins',

@@ -77,6 +77,7 @@ import { Menu } from './Menu';
 import { pageMenuEntries } from './pageMenu';
 import { Emoji } from './Emoji';
 import { Logo } from './primitives';
+import { UserAvatar } from './UserAvatar';
 import { PAGE_DRAG_TYPE } from '../editor/PageLink';
 import { placeFavorite, sortFavorites, useFavoriteOrder } from '../favoriteOrder';
 
@@ -276,7 +277,9 @@ export function Sidebar() {
     recent: Array<{ path: string; name: string; icon?: string | null; exists: boolean }>;
   } | null>(null);
   const location = getSession().location;
-  const { name: shownVaultName, icon: shownVaultIcon } = useVaultLook(location);
+  const { name: rawVaultName, icon: rawVaultIcon } = useVaultLook(location);
+  const shownVaultName = prefs.workspaceName || rawVaultName;
+  const shownVaultIcon = prefs.workspaceIcon || rawVaultIcon;
   // the journal is lit for its own view and for any daily note open
   const inJournal =
     route.name === 'journal' ||
@@ -641,6 +644,8 @@ export function Sidebar() {
               <span className="brand-icon" aria-hidden>
                 <Emoji emoji={shownVaultIcon} />
               </span>
+            ) : prefs.avatar ? (
+              <UserAvatar avatar={prefs.avatar} name={prefs.name || shownVaultName} size={22} />
             ) : (
               <Logo size={20} />
             )}

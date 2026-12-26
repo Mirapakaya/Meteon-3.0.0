@@ -44,6 +44,17 @@ All views below are captured in **dark mode**.
 |---|---|
 | ![Desktop Graph](docs/screenshots/desktop-graph.png) | ![Desktop Files](docs/screenshots/desktop-files.png) |
 
+
+#### Profile, Privacy & Tablet (Dark Mode)
+
+| Profile | Privacy & Security | Tablet Home |
+| :---: | :---: | :---: |
+| ![Profile](docs/screenshots/desktop-settings-profile.png) | ![Privacy and security](docs/screenshots/desktop-settings-privacy.png) | ![Tablet Home](docs/screenshots/tablet-home.png) |
+
+| Phone Templates | Phone Profile |
+| :---: | :---: |
+| ![Phone Templates](docs/screenshots/phone-templates.png) | ![Phone Profile](docs/screenshots/phone-settings-profile.png) |
+
 ### Databases
 
 | Table | Board |
@@ -117,7 +128,7 @@ All views below are captured in **dark mode**.
 
 ## Download
 
-Version **2.9.0**, on the [release page](https://github.com/Mirapakaya/Meteon/releases/latest):
+Version **3.0.0**, on the [release page](https://github.com/Mirapakaya/Meteon/releases/latest):
 
 | Your computer or phone                | File ending in      |
 | ------------------------------------- | ------------------- |
