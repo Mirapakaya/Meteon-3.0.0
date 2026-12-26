@@ -1,3 +1,10 @@
+> **Meteon 3.0.0 — Legacy application source**
+>
+> This repository preserves the historical Meteon 3.0.0 codebase, releases, tags, and commit history.
+> Active development of the native Rust Android application lives in [Mirapakaya/Meteon](https://github.com/Mirapakaya/Meteon) on branch `android-rust-rewrite`.
+
+---
+
 <div align="center">
 
 <img src="build/icon.png" alt="" width="96">
